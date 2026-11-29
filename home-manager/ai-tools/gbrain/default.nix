@@ -125,6 +125,14 @@ let
         if [ "$(jq -r .file_plane.model <<<"$embedding_status")" = null ]; then
           gbrain embeddings enable --embedding-model ${embeddingModel} --embedding-dimensions ${embeddingDimensions}
         fi
+        # The migration re-embeds no page held for approval (the conversation archive holds its
+        # backfilled days), yet counts the held pages' missing vectors against completion, so it
+        # would never finish. Approval goes one source at a time and needs a cap above $0 (a $0 cap
+        # approves nothing); Ollama bills nothing, so one cent covers every page. Pages the migration
+        # leaves held are approved on the retry after it exits.
+        gbrain sources list --json | jq -r '.sources[].id' | while IFS= read -r source; do
+          gbrain embed --held --source "$source" --max-usd 0.01 </dev/null
+        done
         gbrain migrate embeddings --to ${embeddingModel} --dim ${embeddingDimensions} --yes --max-cost-usd 0
       fi
 
