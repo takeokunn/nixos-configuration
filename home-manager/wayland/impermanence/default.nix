@@ -86,6 +86,11 @@
         mode = "0700";
       }
       ".local/share/opencode"
+      # DSH_HOME default: dsh profiles, credential store and resumable sessions
+      {
+        directory = ".dsh";
+        mode = "0700";
+      }
 
       # Cloud credentials and mail
       ".aws"
