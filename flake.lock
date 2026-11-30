@@ -52,11 +52,11 @@
         "treefmt-nix": "treefmt-nix_5"
       },
       "locked": {
-        "lastModified": 1795953758,
-        "narHash": "sha256-pxWjq/fua2QLuT/0wiVNIzOxLVQvGAGPSI052eujmJs=",
+        "lastModified": 1796052624,
+        "narHash": "sha256-Adu/XdfQRgjhUgQ8oeTZxK/FQ3hnc0bKyPMf4yujVKs=",
         "owner": "nerima-lisp",
         "repo": "aitools",
-        "rev": "1eb6b7ae9bf48afb3f21b8ee610234ef7da3672b",
+        "rev": "a96b8939df42ded0b0e467a93d9d8ea685c4e887",
         "type": "github"
       },
       "original": {
@@ -68,11 +68,11 @@
     "aitools-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1795953758,
-        "narHash": "sha256-pxWjq/fua2QLuT/0wiVNIzOxLVQvGAGPSI052eujmJs=",
+        "lastModified": 1796052624,
+        "narHash": "sha256-Adu/XdfQRgjhUgQ8oeTZxK/FQ3hnc0bKyPMf4yujVKs=",
         "owner": "nerima-lisp",
         "repo": "aitools",
-        "rev": "1eb6b7ae9bf48afb3f21b8ee610234ef7da3672b",
+        "rev": "a96b8939df42ded0b0e467a93d9d8ea685c4e887",
         "type": "github"
       },
       "original": {
@@ -741,11 +741,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795168368,
-        "narHash": "sha256-D35n2Q2v1KrlF9LS/pFl8Z3EBMJW6qvPw5q4HMbXXLg=",
+        "lastModified": 1796026689,
+        "narHash": "sha256-D95UsazXHYGv3cCKoiKAdkWttY+IewbtrCy1IB/b7rQ=",
         "owner": "nix-community",
         "repo": "disko",
-        "rev": "44761d4f745b95e037458a0e57133c5700c8e320",
+        "rev": "b4b178f363e2e301a6137d734414b1c0182690aa",
         "type": "github"
       },
       "original": {
@@ -764,11 +764,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795970815,
-        "narHash": "sha256-lzuAFHZfC/ncE5Szaq/oiMaC44nKLCziU7qg3a8yWok=",
+        "lastModified": 1796021741,
+        "narHash": "sha256-wVKRygkglnL36qCklFn2QxLNzCB3GudKURU1E7Ublg0=",
         "owner": "nix-community",
         "repo": "emacs-overlay",
-        "rev": "51c1da3e68992f9fa9262c702e23c6669996a446",
+        "rev": "e13c4a64f3fde141b3063e4a75ed8950c1c53745",
         "type": "github"
       },
       "original": {
@@ -1065,11 +1065,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795928978,
-        "narHash": "sha256-fdhrEdpcMoM+JKch2G6gvRP9DPQDcRZKHaJvy8Trstc=",
+        "lastModified": 1796022570,
+        "narHash": "sha256-eIdnac9RJmM1G/AlpqaMrMwTcJug5Nce06R9FAeikZU=",
         "owner": "kawarimidoll",
         "repo": "guard-and-guide",
-        "rev": "ef6437cec414e94b16275c280350c19423ff5458",
+        "rev": "7ca3ea0f94aaf424f01cb296a7a6871bc1c7e312",
         "type": "github"
       },
       "original": {
@@ -1085,11 +1085,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795827905,
-        "narHash": "sha256-Udjs2j0EkvK+qGXKHRIQwXWRgzNBIl4oXSUktuOzbmQ=",
+        "lastModified": 1796055841,
+        "narHash": "sha256-FY7SCS7c+1abJPdoQfHdx0H/oWVH5HOeMYM5kRuYwd4=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "5f5abf5eb8de62d954232f3797b5bf4505656b91",
+        "rev": "8773bc13147634e7cbde7342487fb0ee6b16314c",
         "type": "github"
       },
       "original": {
@@ -1156,11 +1156,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795940014,
-        "narHash": "sha256-4b3ruDKTtkiwe87hAB37LqNFZ7850sPsMruqT4h7pFo=",
+        "lastModified": 1796023183,
+        "narHash": "sha256-ztHGYLB6srW8YYeEIFwNIkO5GxJb9gZnSoTh1c2t6d4=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "258e063b4dc28f433c3e3a3ec490905a466513ae",
+        "rev": "e9bd83900ed60d13f70c85a69de5d7e39d2fe2bd",
         "type": "github"
       },
       "original": {
@@ -1287,11 +1287,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795952626,
-        "narHash": "sha256-OWdmQ/qRxmV4mm77AD/uJapJo11rqtjVoB0IZKKG21U=",
+        "lastModified": 1796022594,
+        "narHash": "sha256-Qe8pt4CGwko+PM9q69RPUXo2SzxUH7IRA0hUMj6rzn4=",
         "owner": "nix-community",
         "repo": "nix-index-database",
-        "rev": "c0407c1190fdae51c48d00ee363f04966700007d",
+        "rev": "dc814325a5da6712f1eaa5f99cfa5f9ce4aa3cb5",
         "type": "github"
       },
       "original": {
@@ -1455,11 +1455,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1795866654,
-        "narHash": "sha256-GQaco7rqSvNRvle/ovUilH8+DOKHQCsgecY0SHQp0Ww=",
+        "lastModified": 1795959198,
+        "narHash": "sha256-HunDlGCH5bjca3BHwRWYAEysLtHazGhqteeKXWH04Pk=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "89db5ee865dba0736efc680a51a726e7fb4152d7",
+        "rev": "d9479961b0aad699cf4ab2f6b5b4d8751dabeaea",
         "type": "github"
       },
       "original": {
@@ -1564,11 +1564,11 @@
     },
     "nixpkgs_9": {
       "locked": {
-        "lastModified": 1795926646,
-        "narHash": "sha256-dWGDjjYTf48022O6ABGHb724GG7S3qDf/BiYEHSw5lU=",
+        "lastModified": 1795959198,
+        "narHash": "sha256-HunDlGCH5bjca3BHwRWYAEysLtHazGhqteeKXWH04Pk=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "ebe7efa7572dcf8cac6afe2bba35317d69a76aa6",
+        "rev": "d9479961b0aad699cf4ab2f6b5b4d8751dabeaea",
         "type": "github"
       },
       "original": {
@@ -1673,11 +1673,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795968837,
-        "narHash": "sha256-k/iy9fKxVtLwRPaWuSG8RTyiljsTCuBlyuQSaPHKkcI=",
+        "lastModified": 1796055358,
+        "narHash": "sha256-yJ4mul/2PFYFricbeSiIZ+BZMasMcgV3fo3bWE3ANIk=",
         "owner": "takeokunn",
         "repo": "nur-packages",
-        "rev": "443caa29798f04152a4642c41049ba933333f6c4",
+        "rev": "8e8b4396e4b09e0ba96cb4bb42bba4af3c0f19f1",
         "type": "github"
       },
       "original": {
@@ -1742,11 +1742,11 @@
     "paredit-cli-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1795938983,
-        "narHash": "sha256-Bo53ZJO62ql7mInCWijmFeVvonwRkCGMJidivsVZBRo=",
+        "lastModified": 1796050034,
+        "narHash": "sha256-3nSvR4K2kFlf5836bUav1N/RuUoUwGloxQb7hxHoKTA=",
         "owner": "takeokunn",
         "repo": "paredit-cli",
-        "rev": "b5d31f244ff58497213eb9af6f7299c6cca3e3a1",
+        "rev": "3aef4642b7ed50c1e70f440f01aa93ef17ddb8bc",
         "type": "github"
       },
       "original": {
