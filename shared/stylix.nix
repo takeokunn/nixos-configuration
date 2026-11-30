@@ -5,6 +5,10 @@
   enable = true;
   autoEnable = false;
   polarity = "dark";
+  # Stylix master bumps its release string months after nixpkgs-unstable and home-manager
+  # master do, so the release check warns on every build while all three track unstable.
+  # Home Manager inherits this value from the system module.
+  enableReleaseChecks = false;
   # Inline (from base16-schemes dracula.yaml) rather than a store path: reading a file out of a
   # package during evaluation is import-from-derivation, which CI forbids.
   base16Scheme = {
