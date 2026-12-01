@@ -100,6 +100,34 @@ let
     + "\n"
   );
 
+  # The live subagent and compaction rows sit inside each preset row (the top-level rows of the same
+  # ids are disabled), and a patch row replaces its whole config, so the presets that delegate are
+  # restated here. They are derived from the shipped presets at build time instead of copied, so a
+  # dsh upgrade carries its own preset content; recheck `dsh --profile web --dump-config` after one.
+  # - Subagents otherwise inherit the parent's route, so a v4-pro worker's subagents ran on v4-pro
+  #   and were most of the DeepSeek spend; agentOptions pins them to flash on the same paid route.
+  # - Compaction otherwise fires near 727k tokens of the 1M window; 0.2861 of it is about 300k,
+  #   matching the Claude Code sessions (shared/claude-code-managed-settings.nix).
+  # - customSkillDirs is resolved relative to the shipped preset, so it is rewritten to the store
+  #   path; the ptc preset has no such key.
+  dshModules = "${llmAgentsPkgs.dsh}/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai";
+  presetOverrides =
+    pkgs.runCommand "dsh-preset-overrides.yml"
+      {
+        nativeBuildInputs = [ pkgs.yq-go ];
+        SK = "${dshModules}/dsh-agent-preset/skills";
+      }
+      ''
+        for p in standard ptc cordis; do
+          yq eval '[.[0].insert[0]]
+            | (.[0].config.plugins[] | select(.id=="delegation").config[] | select(.id=="tool-subagent").config.agentOptions) = {"provider":"deepseek-official","model":"deepseek-flash"}
+            | (.[0].config.plugins[] | select(.id=="compaction").config[] | select(.id=="compaction-basic").config) = {"thresholdRatio":0.2861}
+            | (.[0].config.plugins[] | select(.id=="skill-filesystem" and (.config | has("customSkillDirs"))) | .config.customSkillDirs) = [strenv(SK)]' \
+            ${dshModules}/dsh-web-app/presets/$p.patch.yml >> $out
+        done
+      '';
+  patchFile = pkgs.runCommand "dsh-cordis.patch.yml" { } "cat ${patch} ${presetOverrides} > $out";
+
   # The session telemetry switch and the scrubbed environment both belong to the process, so they sit in
   # the wrapper rather than in shell variables: the orchestrator launches dsh from PATH too.
   # --set-default keeps an explicit caller value. On macOS, SSH_AUTH_SOCK is forced to gpg-agent's
@@ -125,6 +153,6 @@ in
   home.packages = [ dsh ];
 
   home.file.".dsh/AGENTS.md".source = pkgs.writeText "dsh-AGENTS.md" instructions;
-  home.file.".dsh/cordis.patch.yml".source = patch;
+  home.file.".dsh/cordis.patch.yml".source = patchFile;
   home.file.".dsh/skills".source = config.programs.agent-skills.targetBundlePaths.claude;
 }
