@@ -121,6 +121,9 @@ let
   codexSettings = {
     model = "gpt-6.1-sol";
     model_reasoning_effort = "medium";
+    # The 32 KiB default truncates larger AGENTS.md files: a 43 KB one reached the model without its
+    # trailing sections, including rules the agent was meant to follow.
+    project_doc_max_bytes = 65536;
     # Nix manages the codex package; disable the built-in updater.
     check_for_update_on_startup = false;
     suppress_unstable_features_warning = true;
