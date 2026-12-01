@@ -4,9 +4,22 @@ input=$(cat)
 
 # used_percentage is null early in a session and right after /compact. The separator is not
 # whitespace: read collapses runs of whitespace IFS characters, so an empty field would shift the rest.
-IFS=$'\x1f' read -r MODEL_DISPLAY CURRENT_DIR USED_PCT < <(
-        echo "$input" | jq -r '[.model.display_name // "", .workspace.current_dir // "", .context_window.used_percentage // ""] | map(tostring) | join("\u001f")'
+# rate_limits arrives only on subscription plans and only after the session's first response.
+IFS=$'\x1f' read -r MODEL_DISPLAY CURRENT_DIR USED_PCT FIVE_HOUR_PCT SEVEN_DAY_PCT RATE_LIMITS < <(
+        echo "$input" | jq -r '[.model.display_name // "", .workspace.current_dir // "", .context_window.used_percentage // "", .rate_limits.five_hour.used_percentage // "", .rate_limits.seven_day.used_percentage // "", .rate_limits // ""] | map(tostring) | join("\u001f")'
 )
+
+# Every session's status line runs this script on each update, so the log takes at most one line a
+# minute across sessions; a race between two sessions can still add a second line for that minute.
+if [ -n "$RATE_LIMITS" ]; then
+        usage_dir=${XDG_STATE_HOME:-$HOME/.local/state}/claude-usage
+        minute=$(date -u +%Y-%m-%dT%H:%MZ)
+        if [ "$(cat "$usage_dir/last-minute" 2>/dev/null)" != "$minute" ] && mkdir -p "$usage_dir"; then
+                echo "$minute" >"$usage_dir/last-minute"
+                jq -cn --arg ts "$minute" --argjson rate_limits "$RATE_LIMITS" '{ts: $ts, rate_limits: $rate_limits}' \
+                        >>"$usage_dir/rate-limits.jsonl"
+        fi
+fi
 
 GIT_BRANCH=""
 
@@ -50,4 +63,12 @@ else
         CONTEXT=$(echo -e "ctx ${color}${percentage}%\033[0m")
 fi
 
-echo "󰚩 ${MODEL_DISPLAY} |  ${CURRENT_DIR##*/}${GIT_BRANCH} |  ${CONTEXT}"
+LIMITS=""
+if [[ $FIVE_HOUR_PCT =~ ^[0-9]+(\.[0-9]*)?$ ]]; then
+        LIMITS=" | 5h ${FIVE_HOUR_PCT%%.*}%"
+fi
+if [[ $SEVEN_DAY_PCT =~ ^[0-9]+(\.[0-9]*)?$ ]]; then
+        LIMITS="${LIMITS:- |} 7d ${SEVEN_DAY_PCT%%.*}%"
+fi
+
+echo "󰚩 ${MODEL_DISPLAY} |  ${CURRENT_DIR##*/}${GIT_BRANCH} |  ${CONTEXT}${LIMITS}"
