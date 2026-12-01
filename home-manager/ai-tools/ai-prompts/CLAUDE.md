@@ -12,6 +12,10 @@ tmux session alone.
 
 Git is for reads only; every VCS write goes through jj (jujutsu skill), and GitHub goes through gh. Pass
 `--ignore-working-copy` to read-only jj history queries, and fetch with explicit `--remote` and `--branch`.
+The guardrail hook rejects these forms, so write them this way from the start: git reads without `-c` or
+other global options, a quoted variable path for git (`git -C "$W"`), jj subcommands spelled in full
+(`status`, not `st`), `jj git push` as one standalone literal command with no `cd`, `export`, pipe, or
+environment prefix, and no credential path (`~/.ssh`, key files, `~/.gnupg`) named in any command.
 In a directory without `.jj/` at its root, do the file work and report the skipped VCS writes unless the task
 names a VCS procedure for it.
 
