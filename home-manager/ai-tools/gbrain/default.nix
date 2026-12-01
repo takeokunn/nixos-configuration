@@ -100,6 +100,10 @@ let
       gbrain config set memory.auto_writeback salient
       # The reranker gbrain's default search mode calls is Voyage's, which has no key here.
       gbrain config set search.reranker.enabled false
+      # The hook pins GBRAIN_SOURCE=default, so without this a session with no facts of its own is
+      # handed the brain's newest facts from any repository; those injections stay in the context and
+      # are re-read on every request. Sessions recall what they need through the MCP tools instead.
+      gbrain config set context.hot_memory.session_only true
       gbrain config set dream.synthesize.session_corpus_dir ${lib.escapeShellArg sessionCorpusDir}
       gbrain config set facts.extraction_model ${chatModel}
       gbrain config set models.dream.triage ${chatModel}
