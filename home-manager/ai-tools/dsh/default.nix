@@ -102,7 +102,10 @@ let
 
   # The session telemetry switch and the scrubbed environment both belong to the process, so they sit in
   # the wrapper rather than in shell variables: the orchestrator launches dsh from PATH too.
-  # --set-default keeps an explicit caller value.
+  # --set-default keeps an explicit caller value. On macOS, SSH_AUTH_SOCK is forced to gpg-agent's
+  # socket because the signing key lives only there: the Reinloom app hands dsh an empty value or
+  # launchd's agent, which holds no key, so every jj and git commit in a dsh worker failed to sign.
+  # It is --set rather than --set-default because that wrong value is not empty.
   dsh = pkgs.symlinkJoin {
     name = "dsh-${llmAgentsPkgs.dsh.version}";
     paths = [ llmAgentsPkgs.dsh ];
@@ -111,6 +114,7 @@ let
       rm $out/bin/dsh
       makeWrapper ${llmAgentsPkgs.dsh}/bin/dsh $out/bin/dsh \
         --set-default DSH_TELEMETRY_DISABLED 1 \
+        ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin "--set SSH_AUTH_SOCK ${lib.escapeShellArg "${config.home.homeDirectory}/.gnupg/S.gpg-agent.ssh"}"} \
         ${lib.concatMapStringsSep " " (
           name: "--unset ${lib.escapeShellArg name}"
         ) shared.agentScrubbedEnvNames}
