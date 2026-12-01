@@ -140,6 +140,13 @@ let
     mcp_servers = lib.mapAttrs (
       _: server: lib.filterAttrs (_: v: v != null && v != [ ] && v != { }) server
     ) codexMcpServers;
+    # Spawned subagents (the built-in worker, explorer and default roles) otherwise inherit the
+    # parent's model and effort, and they used about 69% of Codex tokens in Reinloom runs. An agent
+    # file's own model still overrides these defaults.
+    agents = {
+      default_subagent_model = "gpt-6.1-terra";
+      default_subagent_reasoning_effort = "medium";
+    };
   };
 
   # The wrapper limits automatic trust to the configured owners; see ghq-trust.sh.
