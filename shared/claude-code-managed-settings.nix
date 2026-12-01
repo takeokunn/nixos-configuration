@@ -117,6 +117,10 @@ in
     CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR = "1";
     MCP_TOOL_TIMEOUT = "120000";
     CLAUDE_CODE_MAX_OUTPUT_TOKENS = "32000";
+    # Compacts at 300k instead of near the 1M window. Every request re-reads the whole cached
+    # context, so long-lived sessions (Reinloom orchestrators reached a 434k median context per call)
+    # pay in proportion to their size and were the largest share of usage-limit consumption.
+    CLAUDE_CODE_AUTO_COMPACT_WINDOW = "300000";
     CLAUDE_CODE_AUTO_CONNECT_IDE = "0";
     # Also covers telemetry, error reporting, and the autoupdater (code.claude.com/docs/en/env-vars).
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1";
