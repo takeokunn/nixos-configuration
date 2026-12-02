@@ -1985,7 +1985,7 @@ override rather than assuming it still runs."
 
   (add-hook 'after-init-hook #'global-git-commit-mode)
 
-  (keymap-global-set "C-x g" #'my/magit-status)
+  (keymap-global-set "C-x g" #'magit-status)
   (keymap-global-set "C-x G" #'magit-blame)
 
   (defun my/vcs-root (dir)
@@ -2027,15 +2027,6 @@ shell syntax."
       (if (zerop exit)
           out
         (error "jj %s failed (exit %s): %s" (string-join args " ") exit err))))
-
-  (defun my/magit-status ()
-    "Open majutsu in a jj repository and magit otherwise."
-    (interactive)
-    (let ((vcs (my/vcs-root default-directory)))
-      (if (eq (car vcs) 'jj)
-          (majutsu-log (cdr vcs))
-        (let ((default-directory (locate-dominating-file default-directory ".git")))
-          (magit-status)))))
 
   (defun my/update-magit-repository-directories (&optional roots)
     "Populate `magit-repository-directories' from the same ghq-aware root set
@@ -2152,13 +2143,11 @@ directly instead of recomputing via `my/ghq-project-roots'."
     (setopt gac-debounce-interval (* 60 60 3))
     (setopt gac-default-message "Update"))
 #+end_src
-*** majutsu
+*** my/jj-checkout-pr
 :PROPERTIES:
-:CUSTOM_ID: majutsu
+:CUSTOM_ID: my-jj-checkout-pr
 :END:
 #+begin_src emacs-lisp :tangle yes
-  (autoload-if-found '(majutsu majutsu-log) "majutsu" nil t)
-
   (defun my/jj-checkout-pr (number)
     "Start a new jj change on top of the head branch of pull request NUMBER.
 The head branch is fetched from origin and `jj new' is run on it in the
