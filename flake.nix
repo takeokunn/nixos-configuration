@@ -41,7 +41,6 @@
     # llm-agents and cclens skip nixpkgs follows: their binary caches only hold
     # builds against each flake's own pinned nixpkgs.
     llm-agents.url = "github:numtide/llm-agents.nix";
-    llm-agents.inputs.treefmt-nix.follows = "treefmt-nix";
     cclens.url = "github:lambdalisue/cclens";
     agent-skills.url = "github:Kyure-A/agent-skills-nix";
     agent-skills.inputs.nixpkgs.follows = "nixpkgs";
