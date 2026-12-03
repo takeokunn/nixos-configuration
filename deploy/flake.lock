@@ -566,11 +566,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796228343,
-        "narHash": "sha256-Y+eniadqD4eilsGTieHqgtaSTxH5FcJ+7GkI5mzMxy4=",
+        "lastModified": 1796314665,
+        "narHash": "sha256-l9mjhjZKAVd/fn3AnckFkZFXjfQhTZEoq+9VBqPCW5M=",
         "owner": "takeokunn",
         "repo": "nur-packages",
-        "rev": "08085a59483a0d50d084f887f76777ec8cb49dfe",
+        "rev": "39fc8c1347cb2a6511a6f251bbe2af0b0519129d",
         "type": "github"
       },
       "original": {
