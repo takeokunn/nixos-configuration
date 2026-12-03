@@ -37,6 +37,7 @@
     ".playwright-mcp/"
     ".qa/"
     ".worktrees/"
+    ".reinloom/"
   ];
 
   programs.git.signing.key = "~/.ssh/signing_key.pub";
