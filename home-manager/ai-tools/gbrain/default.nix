@@ -76,6 +76,9 @@ let
       # a KV cache per extra slot on every model Ollama loads). The longer timeout covers a CPU-only
       # host, where one 16-chunk request can take over a minute.
       export GBRAIN_EMBED_CONCURRENCY=2 GBRAIN_AI_EMBED_TIMEOUT_MS=300000
+      # A query embeds under its own 6 s default, which a cold bge-m3 load exceeds; recall then
+      # degrades to keyword search (`embed_timeout`).
+      export GBRAIN_QUERY_EMBED_TIMEOUT_MS=30000
       # The chat model is read from the environment: gbrain's readiness check ignores the
       # database's model settings.
       export GBRAIN_CLAUDE_CLI_BIN=${lib.escapeShellArg claudeCli} GBRAIN_CHAT_MODEL=${chatModel}
