@@ -28,8 +28,8 @@ If a needed role is unavailable, perform its checks yourself and report the limi
 role whose runtime restrictions are unavailable. Verify external library claims by the fact-check skill.
 
 **clarify**: Prioritize and classify the candidate questions as described under
-[Which questions to ask first](#which-questions-to-ask-first). Which questions to ask: the define command when
-it is running, otherwise CLAUDE.md work_selection. Ask with the runtime's question tool when available
+[Which questions to ask first](#which-questions-to-ask-first). Which questions to ask: CLAUDE.md
+work_selection. Ask with the runtime's question tool when available
 (AskUserQuestion in Claude Code, request_user_input in Codex), within its supported option count and with the
 recommended option marked in the user's language; otherwise ask a concise question in text. Every open question
 not asked becomes a recorded assumption in the document, tagged inferred or assumed, and work proceeds.

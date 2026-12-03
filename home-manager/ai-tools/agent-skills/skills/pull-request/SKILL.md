@@ -68,8 +68,9 @@ These hold in every repository, including your own.
   criterion not met, or one whose check cannot be stated in a line.
 - A record the reviewer will not read every time goes in a `<details>` block. A table of review responses
   never goes in the body.
-- As a backstop, keep the body at or below the 90th percentile length of the repository's recent merged
-  bodies, measured with read-only `gh` queries.
+- The target is the shortest body that still lets the reviewer decide. The 90th percentile length of the
+  repository's recent merged bodies, measured with read-only `gh` queries, is only a ceiling: a body under it
+  can still be too long.
 
 ## Commits
 
@@ -157,7 +158,8 @@ uses read-only `gh` queries and authorizes nothing to be opened.
 - Nothing the checks tab, the diff, or the commit log already shows, even where a brief asked for it; the
   report says where that content went.
 - At most five one-line items in the list of changes, one line per completion criterion unless it is unmet,
-  no table of review responses, and the body length at or below the measured 90th percentile.
+  no table of review responses, and the body as short as the decision allows, never above the measured 90th
+  percentile.
 - The body alone tells the reviewer what to look at to confirm the change.
 - No verification described as run that was not run.
 - No estimate presented as a measurement.

@@ -20,7 +20,7 @@ Load requirements-definition, plus fact-check when external claims matter. Follo
 
 ### Questions
 
-Ask the user about every design branch, meaning any decision that changes the specification; this command is the exception to CLAUDE.md work_selection. Use the runtime's question tool when available and put the recommended option first. Investigate unknowns the repository can answer instead of asking. Record each answer in the specification. A branch the user leaves open goes under Outstanding issues, and tasks depending on it are marked blocked.
+Ask only what CLAUDE.md work_selection names: a design branch that would be hard to reverse, an action visible outside this machine, and a fact only the user holds. Use the runtime's question tool when available and put the recommended option first. Investigate unknowns the repository can answer instead of asking. For every other branch, adopt the recommended option and record it in the specification with its tradeoff, so the user can overrule it before /execute. Record each answer too. A branch the user leaves open goes under Outstanding issues, and tasks depending on it are marked blocked.
 
 ### Signals to resolve
 
@@ -44,7 +44,7 @@ Include what the implementation needs and omit empty sections:
 - Constraints.
 - Test requirements: observable acceptance conditions, including failure behavior.
 - Outstanding issues: priority, conflicting evidence or positions, and open design branches; omit when none remain.
-- Task breakdown: phases, affected files, dependencies, references, and constraints. Do not hide unknowns inside implementation tasks.
+- Task breakdown, written for an orchestrator that dispatches the tasks in parallel: phases, and per task the files it owns (no file in two concurrent tasks), its dependencies, its verification command, references, and constraints. Do not hide unknowns inside implementation tasks.
 
 Add nonfunctional requirements only when applicable, an architecture diagram for meaningful multilayer relationships, and data/schema/API contract changes when relevant.
 
