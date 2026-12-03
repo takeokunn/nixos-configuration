@@ -126,7 +126,6 @@ in
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1";
     CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL = "1";
     CLAUDE_CODE_IDE_SKIP_VALID_CHECK = "1";
-    CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "1";
     # Trusts the nixpkgs cacert bundle in /etc/ssl. It guards against CLAUDE_CODE_CERT_STORE=system,
     # which on macOS fails API calls with UNABLE_TO_GET_ISSUER_CERT_LOCALLY; whether it is still
     # needed is unmeasured, and on NixOS it duplicates the system store.
@@ -171,7 +170,6 @@ in
           name:
           {
             type = "command";
-            # `claude` scans a direct jj push before allowing it without a permission prompt.
             command = "${hooksDir}/${name}" + lib.optionalString (name == "block-destructive-git") " claude";
           }
           // lib.optionalAttrs (name == "block-destructive-git") {

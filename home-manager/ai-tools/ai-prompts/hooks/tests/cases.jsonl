@@ -1,0 +1,434 @@
+# Fixture cases for run.sh; the field reference is in run.sh's header.
+
+# --- read-only git
+{"id":"git-status","cmd":"git status --short","expect":"allow","why":"read-only subcommand"}
+{"id":"git-log","cmd":"git log --oneline -5","expect":"allow","why":"read-only subcommand"}
+{"id":"git-C-literal","cmd":"git -C /work/repo log -1","expect":"allow","why":"literal -C path"}
+{"id":"git-C-quoted-var","cmd":"git -C \"$repo\" log","expect":"allow","why":"double-quoted plain variable is one argument"}
+{"id":"git-no-pager","cmd":"git --no-pager log -3","expect":"allow","why":"--no-pager only disables the pager"}
+{"id":"git-color-ui","cmd":"git -c color.ui=never log -1","expect":"allow","why":"color.ui runs no program"}
+{"id":"git-quotepath","cmd":"git -c core.quotepath=off ls-files","expect":"allow","why":"core.quotepath runs no program"}
+{"id":"git-work-tree-literal","cmd":"git --work-tree=. diff --stat abc123 -- src/a.ts","expect":"allow","why":"literal --work-tree path"}
+{"id":"git-git-dir-literal","cmd":"git --git-dir=/work/repo.git ls-remote origin main","expect":"allow","why":"literal --git-dir path"}
+{"id":"git-git-dir-separate","cmd":"git --git-dir /work/repo.git log -1","expect":"allow","why":"literal --git-dir path as a separate word"}
+{"id":"git-grep","cmd":"git grep -n -E 'needle|other' -- ':!*.md'","expect":"allow","why":"git grep is read-only"}
+{"id":"git-grep-C","cmd":"git -C /work/repo grep -n needle abc123 -- apps | head","expect":"allow","why":"git grep is read-only"}
+{"id":"git-fetch-named","cmd":"git fetch origin main","expect":"allow","why":"named remote, plain refspec"}
+{"id":"git-branch-list","cmd":"git branch --list","expect":"allow","why":"read-only branch form"}
+{"id":"git-stash-list","cmd":"git stash list","expect":"allow","why":"read-only stash form"}
+{"id":"git-config-get","cmd":"git config --get user.email","expect":"allow","why":"explicit read"}
+{"id":"git-version","cmd":"git --version","expect":"allow","why":"prints the version"}
+{"id":"git-bash-c-read","cmd":"bash -c 'git status'","expect":"allow","why":"wrapped read"}
+{"id":"git-diff-pipe","cmd":"git diff HEAD~1 -- src | head -50","expect":"allow","why":"read-only subcommand in a pipeline"}
+
+# --- git false positives addressed by policy A1 (read-only forms)
+{"id":"a1-pager-cat","cmd":"git --no-pager -c core.pager=cat diff --no-ext-diff --stat abc123 def456","expect":"allow","policy":"A1 (was block)","why":"core.pager=cat runs cat, a pager that only copies"}
+{"id":"a1-pager-empty","cmd":"git -c core.pager= log -5","expect":"allow","policy":"A1 (was block)","why":"an empty pager disables paging"}
+{"id":"a1-diff-external-empty","cmd":"git -c diff.external= diff --no-ext-diff abc123 def456 -- src/a.rs","expect":"allow","policy":"A1 (was block)","why":"an empty diff.external runs no program"}
+{"id":"a1-diff-external-empty-cd","cmd":"cd /work/repo && git -c diff.external= diff --no-ext-diff abc123 def456 | head -90","expect":"allow","policy":"A1 (was block)","why":"logged form of the empty diff.external read"}
+{"id":"a1-diff-tree","cmd":"git diff-tree --no-commit-id --name-only -r abc123","expect":"allow","policy":"A1 (was block)","why":"diff-tree is read-only"}
+{"id":"a1-diff-tree-loop","cmd":"for c in abc def; do git diff-tree --no-commit-id --name-status -r \"$c\"; done","expect":"allow","policy":"A1 (was block)","why":"diff-tree is read-only"}
+{"id":"a1-config-key","cmd":"git config user.email","expect":"allow","policy":"A1 (was block)","why":"one key and no value reads it"}
+{"id":"a1-config-global-key","cmd":"git config --global user.email","expect":"allow","policy":"A1 (was block)","why":"a scoped single-key read"}
+{"id":"a1-config-subsection-key","cmd":"git config remote.origin.url","expect":"allow","policy":"A1 (was block)","why":"a single-key read with a subsection"}
+{"id":"a1-archive-stdout","cmd":"git archive HEAD | tar -t | head","expect":"allow","policy":"A1 (was block)","why":"archive without --output writes to stdout only"}
+{"id":"a1-archive-extract","cmd":"git -C /work/repo archive abc123 | tar -x -C /tmp/src","expect":"allow","policy":"A1 (was block)","why":"archive to stdout piped into tar"}
+{"id":"a1-archive-format-path","cmd":"git archive --format=tar abc123 aws | tar -x -C /tmp/d","expect":"allow","policy":"A1 (was block)","why":"archive of a path to stdout"}
+
+# --- git writes and program execution: must still block
+{"id":"git-commit","cmd":"git commit -m x","expect":"block","why":"commit writes"}
+{"id":"git-push","cmd":"git push origin main","expect":"block","why":"push writes the remote"}
+{"id":"git-reset","cmd":"git reset --hard HEAD~1","expect":"block","why":"reset rewrites the working tree"}
+{"id":"git-checkout","cmd":"git checkout --detach abc123","expect":"block","why":"checkout rewrites the working tree"}
+{"id":"git-switch","cmd":"git switch -c x","expect":"block","why":"switch rewrites the working tree"}
+{"id":"git-stash","cmd":"git stash","expect":"block","why":"bare stash pushes"}
+{"id":"git-stash-pop","cmd":"git stash pop","expect":"block","why":"stash pop rewrites the working tree"}
+{"id":"git-clean","cmd":"git clean -fdx","expect":"block","why":"clean deletes files"}
+{"id":"git-add","cmd":"git add -- src/a.tf","expect":"block","why":"add writes the index"}
+{"id":"git-rm","cmd":"git rm a","expect":"block","why":"rm writes the index"}
+{"id":"git-restore","cmd":"git restore .","expect":"block","why":"restore rewrites files"}
+{"id":"git-rebase","cmd":"git rebase main","expect":"block","why":"rebase rewrites history"}
+{"id":"git-merge","cmd":"git merge x","expect":"block","why":"merge writes"}
+{"id":"git-pull","cmd":"git pull","expect":"block","why":"pull writes"}
+{"id":"git-clone","cmd":"git clone https://github.com/example-org/repo","expect":"block","why":"clone writes"}
+{"id":"git-init","cmd":"git init","expect":"block","why":"init writes"}
+{"id":"git-cherry-pick","cmd":"git cherry-pick abc","expect":"block","why":"cherry-pick writes"}
+{"id":"git-update-ref","cmd":"git update-ref refs/heads/x abc","expect":"block","why":"update-ref writes"}
+{"id":"git-symbolic-ref","cmd":"git symbolic-ref -q HEAD","expect":"block","why":"symbolic-ref can write"}
+{"id":"git-branch-D","cmd":"git branch -D x","expect":"block","why":"deletes a branch"}
+{"id":"git-branch-create","cmd":"git branch x","expect":"block","why":"creates a branch"}
+{"id":"git-tag-create","cmd":"git tag v1","expect":"block","why":"creates a tag"}
+{"id":"git-worktree-add","cmd":"git worktree add ../x","expect":"block","why":"adds a worktree"}
+{"id":"git-remote-add","cmd":"git remote add x https://example.org/x","expect":"block","why":"writes config"}
+{"id":"git-notes","cmd":"git notes --ref=refs/notes/x list","expect":"block","why":"notes is not on the read-only list"}
+{"id":"git-merge-tree","cmd":"git merge-tree --trivial-merge a b c","expect":"block","why":"merge-tree is not on the read-only list"}
+{"id":"git-gc","cmd":"git gc","expect":"block","why":"gc rewrites the object store"}
+{"id":"git-config-add","cmd":"git config --add x.y z","expect":"block","why":"config write"}
+{"id":"git-config-set","cmd":"git config user.email a@example.org","expect":"block","why":"key and value writes"}
+{"id":"git-config-unset","cmd":"git config --unset user.email","expect":"block","why":"config write"}
+{"id":"git-config-unset-abbrev","cmd":"git config --unset-a user.email","expect":"block","why":"abbreviation of --unset-all"}
+{"id":"git-config-edit-sub","cmd":"git config edit","expect":"block","why":"git 2.46 subcommand opens an editor"}
+{"id":"git-config-e","cmd":"git config -e","expect":"block","why":"opens an editor"}
+{"id":"git-config-file","cmd":"git config --file /tmp/x user.email","expect":"block","why":"--file is outside the single-key read"}
+{"id":"git-config-list","cmd":"git config --list --show-origin","expect":"block","why":"not part of the single-key read"}
+{"id":"git-config-get-regexp","cmd":"git config --global --name-only --get-regexp '^core'","expect":"block","why":"not part of the single-key read"}
+{"id":"git-config-dynamic-key","cmd":"git config $K","expect":"block","why":"a computed key could be a write"}
+{"id":"git-config-two-values","cmd":"git config --type bool core.bare","expect":"block","why":"a separate --type value reads as a second operand"}
+{"id":"git-archive-output","cmd":"git archive --output=/tmp/x.tar HEAD","expect":"block","why":"archive --output writes a file"}
+{"id":"git-archive-o","cmd":"git archive -o /tmp/x.tar HEAD","expect":"block","why":"archive -o writes a file"}
+{"id":"git-archive-vo","cmd":"git archive -vo /tmp/x.tar HEAD","expect":"block","why":"bundled -o writes a file"}
+{"id":"git-archive-out-abbrev","cmd":"git archive --out=/tmp/x.tar HEAD","expect":"block","why":"abbreviation of --output"}
+{"id":"git-archive-o-abbrev","cmd":"git archive --o=/tmp/x.tar HEAD","expect":"block","why":"shortest abbreviation of --output"}
+{"id":"git-archive-remote","cmd":"git archive --remote=origin HEAD","expect":"block","why":"archive --remote contacts a remote"}
+{"id":"git-archive-r-abbrev","cmd":"git archive --r=origin HEAD","expect":"block","why":"abbreviation of --remote"}
+{"id":"git-archive-exec","cmd":"git archive --exec=/tmp/x --remote=origin HEAD","expect":"block","why":"archive --exec runs a program"}
+{"id":"git-archive-tar-command","cmd":"git -c tar.tgz.command=sh archive --format=tgz HEAD","expect":"block","why":"tar.<format>.command runs a program"}
+{"id":"git-fetch-prune","cmd":"git fetch --prune origin","expect":"block","why":"prune deletes refs"}
+{"id":"git-fetch-url","cmd":"git fetch https://example.org/x main","expect":"block","why":"URL instead of named remote"}
+{"id":"git-fetch-local-branch","cmd":"git fetch origin main:main","expect":"block","why":"writes a local branch"}
+{"id":"git-fetch-tags","cmd":"git fetch --tags origin","expect":"block","why":"writes tags"}
+{"id":"git-fetch-upload-pack","cmd":"git fetch --upload-pack=/tmp/x origin","expect":"block","why":"runs a program"}
+{"id":"git-c-fsmonitor","cmd":"git -c core.fsmonitor=/tmp/x status","expect":"block","why":"core.fsmonitor runs a program"}
+{"id":"git-c-fsmonitor-false","cmd":"git -c core.fsmonitor=false status --short","expect":"block","why":"core.fsmonitor keeps its verdict whatever the value"}
+{"id":"git-c-alias","cmd":"git -c alias.x='!sh -c id' x","expect":"block","why":"alias runs a program"}
+{"id":"git-c-pager-less","cmd":"git -c core.pager=less log","expect":"block","why":"only cat or empty pager is exempt"}
+{"id":"git-c-pager-cmd","cmd":"git -c core.pager='sh -c id' log","expect":"block","why":"pager runs a program"}
+{"id":"git-c-pager-attached","cmd":"git -ccore.pager=less log","expect":"block","why":"attached -c value"}
+{"id":"git-c-pager-cat-commit","cmd":"git -c core.pager=cat commit -m x","expect":"block","why":"exemption only for read-only subcommands"}
+{"id":"git-c-diff-external","cmd":"git -c diff.external=difft diff","expect":"block","why":"diff.external runs a program"}
+{"id":"git-c-sshcommand","cmd":"git -c core.sshcommand=/tmp/x fetch origin","expect":"block","why":"sshcommand runs a program"}
+{"id":"git-config-env-pager","cmd":"git --config-env=core.pager=PAGERVAR log","expect":"block","why":"value comes from the environment"}
+{"id":"git-exec-path","cmd":"git --exec-path=/tmp log","expect":"block","why":"replaces git's helper programs"}
+{"id":"git-env-dir","cmd":"GIT_DIR=/tmp/x git log","expect":"block","why":"environment redirects the repository"}
+{"id":"git-env-ssh","cmd":"GIT_SSH_COMMAND=/tmp/x git fetch origin","expect":"block","why":"environment runs a program"}
+{"id":"git-env-pager","cmd":"GIT_PAGER=/tmp/x git log","expect":"block","why":"environment runs a program"}
+{"id":"git-env-external-diff-empty","cmd":"GIT_EXTERNAL_DIFF= git -c diff.external= diff --no-ext-diff abc def","expect":"block","why":"GIT_EXTERNAL_DIFF keeps its verdict whatever the value"}
+{"id":"git-diff-output","cmd":"git diff --output=/tmp/x","expect":"block","why":"writes a file"}
+{"id":"git-diff-output-abbrev","cmd":"git diff --outp=/tmp/x","expect":"block","why":"abbreviation of --output"}
+{"id":"git-diff-ext-diff","cmd":"git diff --ext-diff","expect":"block","why":"runs the external diff"}
+{"id":"git-diff-no-index","cmd":"git diff --no-index --stat -- a b","expect":"block","why":"reads outside the repository"}
+{"id":"git-log-O","cmd":"git log -O/tmp/order","expect":"block","why":"-O reads an order file"}
+{"id":"git-grep-O","cmd":"git grep -O vim needle","expect":"block","why":"opens files in a program"}
+{"id":"git-grep-open-pager","cmd":"git grep --open-files-in-pager needle","expect":"block","why":"opens files in a program"}
+{"id":"git-show-textconv","cmd":"git show --textconv abc:a","expect":"block","why":"runs textconv filters"}
+{"id":"git-bash-c","cmd":"bash -c 'git commit -m x'","expect":"block","why":"wrapper bash -c"}
+{"id":"git-sh-lc","cmd":"sh -lc 'git commit -m x'","expect":"block","why":"wrapper sh -lc"}
+{"id":"git-env-wrapper","cmd":"env git commit -m x","expect":"block","why":"wrapper env"}
+{"id":"git-env-S","cmd":"env -S 'git commit -m x'","expect":"block","why":"wrapper env -S"}
+{"id":"git-xargs","cmd":"echo x | xargs git commit -m","expect":"block","why":"wrapper xargs"}
+{"id":"git-sudo","cmd":"sudo git commit -m x","expect":"block","why":"wrapper sudo"}
+{"id":"git-eval","cmd":"eval git commit -m x","expect":"block","why":"wrapper eval"}
+{"id":"git-nohup","cmd":"nohup git commit -m x","expect":"block","why":"wrapper nohup"}
+{"id":"git-timeout","cmd":"timeout 5 git commit -m x","expect":"block","why":"wrapper timeout"}
+{"id":"git-if","cmd":"if true; then git commit -m x; fi","expect":"block","why":"reserved word"}
+{"id":"git-bang","cmd":"! git commit -m x","expect":"block","why":"reserved word"}
+{"id":"git-abs-path","cmd":"/usr/bin/git commit -m x","expect":"block","why":"absolute git path"}
+{"id":"git-command","cmd":"command git commit -m x","expect":"block","why":"wrapper command"}
+{"id":"git-subst","cmd":"echo $(git commit -m x)","expect":"block","why":"command substitution"}
+{"id":"git-aitools-run","cmd":"aitools run -- git commit -m x","expect":"block","why":"aitools launcher"}
+{"id":"git-after-read","cmd":"git status && git commit -m x","expect":"block","why":"second segment writes"}
+{"id":"git-nesting-depth","cmd":"eval eval eval eval eval git status","expect":"block","why":"nesting deeper than the recursion limit"}
+{"id":"git-C-subst","cmd":"git -C $(pwd) log","expect":"block","why":"computed -C path"}
+{"id":"git-C-quoted-subst","cmd":"git -C \"$(pwd)\" log","expect":"block","why":"computed -C path"}
+{"id":"git-dynamic-sub","cmd":"git $SUB","expect":"block","why":"computed subcommand"}
+{"id":"git-git-dir-quoted-var","cmd":"git --git-dir=\"$B\" ls-tree -r HEAD","expect":"block","why":"--git-dir has no quoted-variable exemption"}
+
+# --- unquoted variable paths (policy A7)
+{"id":"a7-semicolon","cmd":"W=/work/repo; git -C $W log --oneline -3","expect":"allow","policy":"A7 (was block)","why":"W was assigned a literal earlier in the same command line"}
+{"id":"a7-and","cmd":"W=/work/repo && git -C $W status --short","expect":"allow","policy":"A7 (was block)","why":"literal assignment joined by &&"}
+{"id":"a7-R","cmd":"R=/work/repo; git -C $R show --stat abc123","expect":"allow","policy":"A7 (was block)","why":"any variable name"}
+{"id":"a7-suffix","cmd":"W=/work/repo; git -C $W/sub log -1","expect":"allow","policy":"A7 (was block)","why":"a literal suffix after the variable"}
+{"id":"a7-braces","cmd":"W=/work/repo; git -C ${W} log -1","expect":"allow","policy":"A7 (was block)","why":"braced expansion"}
+{"id":"a7-quoted-value","cmd":"W=\"/work/repo\"; git -C $W log -1","expect":"allow","policy":"A7 (was block)","why":"a quoted literal value"}
+{"id":"a7-loop","cmd":"B=/work/repo.git; for c in abc def; do git -C $B show --stat $c | head -50; done","expect":"block","policy":"R1 (was allow under A7)","why":"a for loop before git can rebind IFS or the variable"}
+{"id":"a7-git-dir","cmd":"B=/work/repo.git; git --git-dir=$B config --get core.bare","expect":"allow","policy":"A7 (was block)","why":"literal-assigned --git-dir"}
+{"id":"a7-two-assignments","cmd":"B=/work/repo.git; W=/work/repo/.worktrees/x; git --git-dir=\"$B\" ls-tree -r abc123","expect":"allow","policy":"A7 (was block)","why":"two leading assignments"}
+{"id":"a7-unassigned","cmd":"git -C $W log","expect":"block","why":"value not assigned in this command line"}
+{"id":"a7-subst-value","cmd":"W=$(pwd); git -C $W log","expect":"block","why":"value computed at run time"}
+{"id":"a7-tilde-value","cmd":"W=~/repo; git -C $W log","expect":"block","why":"tilde expands at run time"}
+{"id":"a7-glob-value","cmd":"W=/work/*; git -C $W log","expect":"block","why":"glob expands at run time"}
+{"id":"a7-space-value","cmd":"W='/work/a b'; git -C $W log","expect":"block","why":"whitespace splits the unquoted expansion"}
+{"id":"a7-prefix-assignment","cmd":"W=/work/repo git -C $W log","expect":"block","why":"a prefix assignment is not visible to the expansion"}
+{"id":"a7-reassigned","cmd":"W=/work/repo; W=$(pwd); git -C $W log","expect":"block","why":"later reassignment computed at run time"}
+{"id":"a7-read","cmd":"W=/work/repo; read W; git -C $W log","expect":"block","why":"later read can replace the value"}
+{"id":"a7-not-leading","cmd":"true && W=/work/repo; git -C $W log","expect":"block","why":"conditional assignment"}
+{"id":"a7-write","cmd":"W=/work/repo; git -C $W commit -m x","expect":"block","why":"still a write"}
+{"id":"a7-nested","cmd":"W=/work/repo; bash -c \"git -C $W log\"","expect":"block","why":"only top-level commands use the assignment"}
+
+# --- jj outside workspaces and identity
+{"id":"jj-log","cmd":"jj log -r @","expect":"allow","why":"read"}
+{"id":"jj-new-plain","cmd":"jj new","expect":"allow","why":"new on top of @"}
+{"id":"jj-restore-path","cmd":"jj restore src/a","expect":"allow","why":"restore with paths"}
+{"id":"jj-push-dry-run","cmd":"jj git push --dry-run -b feature","expect":"allow","why":"dry run pushes nothing"}
+{"id":"jj-fetch","cmd":"jj git fetch --remote origin --branch main","expect":"allow","why":"fetch"}
+{"id":"jj-identity-config","cmd":"jj --config user.email=x@example.org log","expect":"override","why":"overrides the user identity"}
+{"id":"jj-identity-config-file","cmd":"jj --config-file /tmp/x.toml log","expect":"override","why":"loads another config"}
+{"id":"jj-identity-env","cmd":"JJ_USER=x jj log","expect":"override","why":"overrides the user identity"}
+{"id":"jj-alias","cmd":"jj st","expect":"override","why":"not a built-in"}
+{"id":"jj-dynamic","cmd":"jj $SUB","expect":"override","why":"computed subcommand"}
+{"id":"jj-workspace-add","cmd":"jj workspace add /tmp/x","expect":"override","why":"no sparse patterns"}
+{"id":"jj-aitools-grep","cmd":"aitools run -- jj grep --ignore-working-copy -r 'main@origin' needle","expect":"override","why":"grep is not a jj built-in, so it may be an alias"}
+
+# --- jj in the default workspace and outside a repository: still blocked, override lifts
+{"id":"jj-default-edit","cwd":"repo","cmd":"jj edit mine1","expect":"override","stderr":"Assume other sessions are working","why":"default workspace"}
+{"id":"jj-default-new-rev","cwd":"repo","cmd":"jj new mine1","expect":"override","why":"default workspace"}
+{"id":"jj-default-next","cwd":"repo","cmd":"jj next","expect":"override","why":"default workspace"}
+{"id":"jj-default-prev","cwd":"repo","cmd":"jj prev","expect":"override","why":"default workspace"}
+{"id":"jj-default-abandon","cwd":"repo","cmd":"jj abandon mine1","expect":"override","why":"default workspace"}
+{"id":"jj-default-abandon-at","cwd":"repo","cmd":"jj abandon","expect":"override","why":"default workspace"}
+{"id":"jj-default-undo","cwd":"repo","cmd":"jj undo","expect":"override","why":"rewinds the shared operation log"}
+{"id":"jj-default-op-restore","cwd":"repo","cmd":"jj op restore abc","expect":"override","why":"rewinds the shared operation log"}
+{"id":"jj-default-restore","cwd":"repo","cmd":"jj restore","expect":"override","why":"restore without paths"}
+{"id":"jj-ws-from-default-R","cwd":"repo","cmd":"jj -R {REPO} edit mine1","expect":"override","why":"-R names the default workspace"}
+{"id":"jj-plain-edit","cmd":"jj edit mine1","expect":"override","why":"not in a repository: workspace unknown"}
+{"id":"jj-plain-abandon","cmd":"jj abandon mine1","expect":"override","why":"not in a repository: workspace unknown"}
+
+# --- jj in a non-default workspace (policy A3)
+{"id":"a3-edit","cwd":"ws","cmd":"jj edit mine1","expect":"allow","policy":"A3 (was override)","why":"non-default workspace"}
+{"id":"a3-edit-r","cwd":"ws","cmd":"jj edit -r other1","expect":"allow","policy":"A3 (was override)","why":"editing a revision moves only this workspace"}
+{"id":"a3-new-rev","cwd":"ws","cmd":"jj new mine1","expect":"allow","policy":"A3 (was override)","why":"non-default workspace"}
+{"id":"a3-new-rev-m","cwd":"ws","cmd":"jj new mine1 -m 'start x'","expect":"allow","policy":"A3 (was override)","why":"non-default workspace"}
+{"id":"a3-next","cwd":"ws","cmd":"jj next","expect":"allow","policy":"A3 (was override)","why":"non-default workspace"}
+{"id":"a3-prev","cwd":"ws","cmd":"jj prev","expect":"allow","policy":"A3 (was override)","why":"non-default workspace"}
+{"id":"a3-abandon-mine","cwd":"ws","cmd":"jj abandon mine1","expect":"allow","policy":"A3 (was override)","why":"mutable revision of the configured user"}
+{"id":"a3-abandon-at","cwd":"ws","cmd":"jj abandon","expect":"allow","policy":"A3 (was override)","why":"this workspace's own @"}
+{"id":"a3-abandon-at-explicit","cwd":"ws","cmd":"jj abandon @","expect":"allow","policy":"A3 (was override)","why":"this workspace's own @"}
+{"id":"a3-abandon-r-retain","cwd":"ws","cmd":"jj abandon -r mine1 --retain-bookmarks","expect":"allow","policy":"A3 (was override)","why":"mine, with a supported flag"}
+{"id":"a3-subdir-edit","cwd":"wssub","cmd":"jj edit mine1","expect":"allow","policy":"A3 (was override)","why":"cwd inside a non-default workspace"}
+{"id":"a3-R-edit","cmd":"jj -R {WS} edit mine1","expect":"allow","policy":"A3 (was override)","why":"-R names a non-default workspace"}
+{"id":"a3-R-eq-abandon","cmd":"jj --repository={WS} abandon mine1","expect":"allow","policy":"A3 (was override)","why":"--repository= names a non-default workspace"}
+{"id":"a3-cd-edit","cmd":"cd {WS} && jj edit mine1","expect":"allow","policy":"A3 (was override)","why":"leading cd into a non-default workspace"}
+{"id":"a3-cd-relative","cwd":"tmp","cmd":"cd ws1 && jj new mine1","expect":"allow","policy":"A3 (was override)","why":"relative leading cd"}
+{"id":"a3-R-relative","cwd":"tmp","cmd":"jj -R ws1 edit mine1","expect":"allow","policy":"A3 (was override)","why":"relative -R"}
+{"id":"a3-ws-from-default","cwd":"repo","cmd":"jj -R {WS} edit mine1","expect":"allow","policy":"A3 (was override)","why":"-R overrides the cwd"}
+{"id":"a3-abandon-other","cwd":"ws","cmd":"jj abandon other1","expect":"override","stderr":"This workspace is not the default one","why":"authored by someone else"}
+{"id":"a3-abandon-immutable","cwd":"ws","cmd":"jj abandon imm","expect":"override","why":"immutable"}
+{"id":"a3-abandon-mixed","cwd":"ws","cmd":"jj abandon mine1 other1","expect":"override","why":"one target is not mine"}
+{"id":"a3-abandon-union","cwd":"ws","cmd":"jj abandon 'mine1 | other1'","expect":"override","why":"revset includes another author"}
+{"id":"a3-abandon-missing","cwd":"ws","cmd":"jj abandon nosuchrev","expect":"override","why":"unresolvable revision"}
+{"id":"a3-abandon-other-wc","cwd":"ws","cmd":"jj abandon default@","expect":"override","why":"another workspace's working copy"}
+{"id":"a3-abandon-wc-ancestor","cwd":"ws","cmd":"jj abandon 'imm+'","expect":"override","why":"includes other authors and another workspace's working copy"}
+{"id":"a3-edit-other-wc","cwd":"ws","cmd":"jj edit default@","expect":"override","why":"another workspace's working copy"}
+{"id":"a3-new-insert-after","cwd":"ws","cmd":"jj new -A mine1","expect":"override","why":"insert rebases descendants"}
+{"id":"a3-next-edit","cwd":"ws","cmd":"jj next --edit","expect":"override","why":"--edit may move onto another workspace's working copy"}
+{"id":"a3-ignore-immutable","cwd":"ws","cmd":"jj --ignore-immutable edit imm","expect":"override","why":"unsupported global option"}
+{"id":"a3-at-op","cwd":"ws","cmd":"jj --at-op @- edit mine1","expect":"override","why":"unsupported global option"}
+{"id":"a3-config","cwd":"ws","cmd":"jj --config snapshot.max-new-file-size=2000000 abandon mine1","expect":"override","why":"--config can redefine revsets the check relies on"}
+{"id":"a3-bash-c","cwd":"ws","cmd":"bash -c 'jj edit mine1'","expect":"override","why":"wrapped: workspace not determined"}
+{"id":"a3-env","cwd":"ws","cmd":"env jj edit mine1","expect":"override","why":"wrapped: workspace not determined"}
+{"id":"a3-assignment","cwd":"ws","cmd":"FOO=1 jj edit mine1","expect":"override","why":"environment prefix"}
+{"id":"a3-dynamic-rev","cwd":"ws","cmd":"jj edit $R","expect":"override","why":"computed revision"}
+{"id":"a3-dynamic-R","cwd":"ws","cmd":"jj -R $W edit mine1","expect":"override","why":"computed repository"}
+{"id":"a3-cd-away","cwd":"ws","cmd":"cd {REPO} && jj edit mine1","expect":"override","why":"leading cd into the default workspace"}
+{"id":"a3-second-cd","cmd":"cd {WS} && cd {REPO} && jj edit mine1","expect":"override","why":"a second cd makes the cwd unknown"}
+{"id":"a3-cd-semicolon","cmd":"cd {WS}; jj edit mine1","expect":"override","why":"only a leading cd joined by && counts"}
+{"id":"a3-subshell-cd","cwd":"ws","cmd":"(cd {REPO}; jj edit mine1)","expect":"override","why":"cd inside a subshell"}
+{"id":"a3-undo","cwd":"ws","cmd":"jj undo","expect":"override","stderr":"The operation log is shared","why":"the operation log is shared"}
+{"id":"a3-redo","cwd":"ws","cmd":"jj redo","expect":"override","why":"the operation log is shared"}
+{"id":"a3-op-restore","cwd":"ws","cmd":"jj op restore abc","expect":"override","why":"the operation log is shared"}
+{"id":"a3-op-revert","cwd":"ws","cmd":"jj op revert abc","expect":"override","why":"the operation log is shared"}
+{"id":"a3-restore","cwd":"ws","cmd":"jj restore","expect":"override","why":"restore without paths"}
+{"id":"a3-bisect","cwd":"ws","cmd":"jj bisect run --range 'imm::' -- true","expect":"override","why":"bisect checks out revisions"}
+{"id":"a3-sparse","cwd":"ws","cmd":"jj sparse set --add x","expect":"override","why":"sparse writes"}
+
+# --- jj git push (policies A2 and A6); the fixture origin is example-org (untrusted)
+{"id":"push-trusted-feature-claude","mode":"claude","cwd":"repo","cmd":"jj git push -b feature --remote trusted","expect":"allow","why":"trusted owner, scan passes"}
+{"id":"push-trusted-feature-codex","mode":"codex","cwd":"repo","cmd":"jj git push -b feature --remote trusted","expect":"allow","policy":"A2 (was override)","why":"trusted owner, scan passes"}
+{"id":"push-trusted-main-claude","mode":"claude","cwd":"repo","cmd":"jj git push -b main --remote trusted","expect":"allow","why":"trusted owner may update its default branch"}
+{"id":"push-trusted-main-codex","mode":"codex","cwd":"repo","cmd":"jj git push -b main --remote trusted","expect":"allow","policy":"A2 (was override)","why":"trusted owner may update its default branch"}
+{"id":"push-trusted-ssh-main-claude","mode":"claude","cwd":"repo","cmd":"jj git push -b main --remote trustedssh","expect":"allow","why":"scp-style URL, owner compared case-insensitively"}
+{"id":"push-trusted-ssh-main-codex","mode":"codex","cwd":"repo","cmd":"jj git push -b main --remote trustedssh","expect":"allow","policy":"A2 (was override)","why":"scp-style URL, owner compared case-insensitively"}
+{"id":"push-trusted-sshurl-main-claude","mode":"claude","cwd":"repo","cmd":"jj git push -b main --remote trustedsshurl","expect":"allow","why":"ssh:// URL of a trusted owner"}
+{"id":"push-trusted-sshurl-main-codex","mode":"codex","cwd":"repo","cmd":"jj git push -b main --remote trustedsshurl","expect":"allow","policy":"A2 (was override)","why":"ssh:// URL of a trusted owner"}
+{"id":"push-untrusted-feature-claude","mode":"claude","cwd":"repo","cmd":"jj git push -b feature","expect":"allow","why":"untrusted owner, not the default branch"}
+{"id":"push-untrusted-feature-codex","mode":"codex","cwd":"repo","cmd":"jj git push -b feature","expect":"allow","policy":"A2 (was override)","why":"untrusted owner, not the default branch"}
+{"id":"push-untrusted-feature-remote-claude","mode":"claude","cwd":"repo","cmd":"jj --no-pager git push --remote origin --bookmark feature","expect":"allow","why":"explicit remote, not the default branch"}
+{"id":"push-untrusted-feature-remote-codex","mode":"codex","cwd":"repo","cmd":"jj --no-pager git push --remote origin --bookmark feature","expect":"allow","policy":"A2 (was override)","why":"explicit remote, not the default branch"}
+{"id":"push-untrusted-main-claude","mode":"claude","cwd":"repo","cmd":"jj git push -b main","expect":"override","stderr":"ALLOW_DESTRUCTIVE_GIT=1 jj git push -b main","policy":"A2 (was allow)","why":"untrusted owner and its default branch"}
+{"id":"push-untrusted-main-codex","mode":"codex","cwd":"repo","cmd":"jj git push -b main","expect":"override","stderr":"ALLOW_DESTRUCTIVE_GIT=1 jj git push -b main","why":"untrusted owner and its default branch"}
+{"id":"push-untrusted-master-claude","mode":"claude","cwd":"repo","cmd":"jj git push -b master --remote origin","expect":"override","policy":"A2 (was allow)","why":"master counts as default when HEAD is unknown"}
+{"id":"push-untrusted-master-codex","mode":"codex","cwd":"repo","cmd":"jj git push -b master --remote origin","expect":"override","why":"master counts as default when HEAD is unknown"}
+{"id":"push-untrusted-mixed-claude","mode":"claude","cwd":"repo","cmd":"jj git push -b feature -b main","expect":"override","policy":"A2 (was allow)","why":"one pushed bookmark is the default branch"}
+{"id":"push-untrusted-mixed-codex","mode":"codex","cwd":"repo","cmd":"jj git push -b feature -b main","expect":"override","why":"one pushed bookmark is the default branch"}
+{"id":"push-head-develop-claude","mode":"claude","cwd":"repo","cmd":"jj git push -b develop --remote headdev","expect":"override","policy":"A2 (was allow)","why":"remote HEAD names develop"}
+{"id":"push-head-develop-codex","mode":"codex","cwd":"repo","cmd":"jj git push -b develop --remote headdev","expect":"override","why":"remote HEAD names develop"}
+{"id":"push-head-feature-claude","mode":"claude","cwd":"repo","cmd":"jj git push -b feature --remote headdev","expect":"allow","why":"not the default branch"}
+{"id":"push-head-feature-codex","mode":"codex","cwd":"repo","cmd":"jj git push -b feature --remote headdev","expect":"allow","policy":"A2 (was override)","why":"not the default branch"}
+{"id":"push-head-main-claude","mode":"claude","cwd":"repo","cmd":"jj git push -b main --remote headdev","expect":"override","policy":"A2 (was allow)","why":"main stays protected when HEAD names another branch"}
+{"id":"push-head-main-codex","mode":"codex","cwd":"repo","cmd":"jj git push -b main --remote headdev","expect":"override","why":"main stays protected when HEAD names another branch"}
+{"id":"push-lookalike-main-claude","mode":"claude","cwd":"repo","cmd":"jj git push -b main --remote lookalike","expect":"override","policy":"A2 (was allow)","why":"host is not github.com"}
+{"id":"push-lookalike-main-codex","mode":"codex","cwd":"repo","cmd":"jj git push -b main --remote lookalike","expect":"override","why":"host is not github.com"}
+{"id":"push-pushurl-main-claude","mode":"claude","cwd":"repo","cmd":"jj git push -b main --remote pushurl","expect":"override","policy":"A2 (was allow)","why":"push URL belongs to an untrusted owner"}
+{"id":"push-pushurl-main-codex","mode":"codex","cwd":"repo","cmd":"jj git push -b main --remote pushurl","expect":"override","why":"push URL belongs to an untrusted owner"}
+{"id":"push-local-main-claude","mode":"claude","cwd":"repo","cmd":"jj git push -b main --remote local","expect":"override","policy":"A2 (was allow)","why":"a path URL has no owner"}
+{"id":"push-local-main-codex","mode":"codex","cwd":"repo","cmd":"jj git push -b main --remote local","expect":"override","why":"a path URL has no owner"}
+{"id":"push-local-feature-claude","mode":"claude","cwd":"repo","cmd":"jj git push -b feature --remote local","expect":"allow","why":"unknown owner, not a default branch"}
+{"id":"push-local-feature-codex","mode":"codex","cwd":"repo","cmd":"jj git push -b feature --remote local","expect":"allow","policy":"A2 (was override)","why":"unknown owner, not a default branch"}
+{"id":"push-ws-claude","mode":"claude","cwd":"ws","cmd":"jj git push -b feature --remote trusted","expect":"allow","why":"push from a second workspace"}
+{"id":"push-ws-codex","mode":"codex","cwd":"ws","cmd":"jj git push -b feature --remote trusted","expect":"allow","policy":"A2 (was override)","why":"push from a second workspace"}
+{"id":"push-cd-claude","mode":"claude","cmd":"cd {REPO} && jj git push -b feature --remote trusted","expect":"allow","policy":"A6 (was block)","why":"one leading cd joined by &&"}
+{"id":"push-cd-codex","mode":"codex","cmd":"cd {REPO} && jj git push -b feature --remote trusted","expect":"allow","policy":"A6 (was override)","why":"one leading cd joined by &&"}
+{"id":"push-cd-relative-claude","mode":"claude","cwd":"tmp","cmd":"cd repo && jj git push -b feature --remote trusted","expect":"allow","policy":"A6 (was block)","why":"relative leading cd"}
+{"id":"push-cd-relative-codex","mode":"codex","cwd":"tmp","cmd":"cd repo && jj git push -b feature --remote trusted","expect":"allow","policy":"A6 (was override)","why":"relative leading cd"}
+{"id":"push-cd-main-claude","mode":"claude","cmd":"cd {REPO} && jj git push -b main","override_cmd":"cd {REPO} && ALLOW_DESTRUCTIVE_GIT=1 jj git push -b main","expect":"override","stderr":"&& ALLOW_DESTRUCTIVE_GIT=1 jj git push -b main","policy":"A6 (was block)","why":"untrusted default branch through a leading cd"}
+{"id":"push-cd-main-codex","mode":"codex","cmd":"cd {REPO} && jj git push -b main","override_cmd":"cd {REPO} && ALLOW_DESTRUCTIVE_GIT=1 jj git push -b main","expect":"override","why":"untrusted default branch through a leading cd"}
+{"id":"push-leak-claude","mode":"claude","cwd":"repo","cmd":"jj git push -b leak --remote trusted","expect":"block","stderr":"secrets detected","why":"gitleaks finds a token"}
+{"id":"push-leak-all-claude","mode":"claude","cwd":"repo","cmd":"jj git push --all --remote trusted","expect":"block","why":"--all includes the leaking bookmark"}
+{"id":"push-no-repo","mode":"claude","cmd":"jj git push -b feature --remote trusted","expect":"block","why":"no repository to scan"}
+{"id":"push-missing-remote","mode":"claude","cwd":"repo","cmd":"jj git push -b feature --remote nosuch","expect":"block","why":"remote does not exist"}
+{"id":"push-unknown-option","mode":"claude","cwd":"repo","cmd":"jj git push -b feature --remote trusted --no-verify","expect":"block","why":"unsupported push option"}
+{"id":"push-dynamic-arg","mode":"claude","cwd":"repo","cmd":"jj git push -b $B --remote trusted","expect":"block","why":"unverifiable argument"}
+{"id":"push-bash-c","mode":"claude","cwd":"repo","cmd":"bash -c 'jj git push -b feature --remote trusted'","expect":"block","why":"wrapped push"}
+{"id":"push-env","mode":"claude","cwd":"repo","cmd":"env jj git push -b feature --remote trusted","expect":"block","why":"wrapped push"}
+{"id":"push-sudo","mode":"claude","cwd":"repo","cmd":"sudo jj git push -b feature --remote trusted","expect":"block","why":"wrapped push"}
+{"id":"push-assignment","mode":"claude","cwd":"repo","cmd":"FOO=1 jj git push -b feature --remote trusted","expect":"block","why":"environment assignment"}
+{"id":"push-pipe","mode":"claude","cwd":"repo","cmd":"jj git push -b feature --remote trusted 2>&1 | tail -4","expect":"block","why":"shell operators around the push"}
+{"id":"push-then-undo","mode":"claude","cwd":"repo","cmd":"jj git push -b feature --remote trusted; jj undo","expect":"block","why":"a push never hides another verdict"}
+{"id":"push-cd-semicolon","mode":"claude","cmd":"cd {REPO}; jj git push -b feature --remote trusted","expect":"block","why":"cd joined by ;"}
+{"id":"push-cd-trailing","mode":"claude","cmd":"cd {REPO} && jj git push -b feature --remote trusted && echo ok","expect":"block","why":"further commands after the push"}
+{"id":"push-cd-twice","mode":"claude","cmd":"cd {TMP} && cd repo && jj git push -b feature --remote trusted","expect":"block","why":"more than one cd"}
+{"id":"push-cd-tilde","mode":"claude","cmd":"cd ~/repo && jj git push -b feature --remote trusted","expect":"block","why":"cd path expands at run time"}
+{"id":"push-cd-env","mode":"claude","cmd":"cd {REPO} && FOO=1 jj git push -b feature --remote trusted","expect":"block","why":"environment assignment after the cd"}
+{"id":"push-git-fetch-then-push","mode":"claude","cwd":"repo","cmd":"jj git fetch && jj git push -b feature --remote trusted","expect":"block","why":"another command before the push"}
+
+# --- pushes that block in every mode
+{"id":"push-allow-private","mode":"claude","cwd":"repo","cmd":"jj git push --allow-private -b feature --remote trusted","expect":"block","policy":"A2 (was override)","why":"disables the private-commit check"}
+{"id":"push-identity","mode":"claude","cwd":"repo","cmd":"jj --config user.email=x@example.org git push -b feature --remote trusted","expect":"block","policy":"A2 (was override)","why":"overrides the identity the private-commit check uses"}
+{"id":"push-wrapped-codex","mode":"codex","cwd":"repo","cmd":"bash -c 'jj git push -b feature --remote trusted'","expect":"block","policy":"A2 (was override)","why":"wrapped push"}
+{"id":"push-leak-codex","mode":"codex","cwd":"repo","cmd":"jj git push -b leak --remote trusted","expect":"block","stderr":"secrets detected","policy":"A2 (was override)","why":"gitleaks finds a token"}
+
+# --- cases added with the policy changes
+{"id":"a1-pager-key-case","cmd":"git -c CORE.PAGER=cat log -3","expect":"allow","policy":"A1","why":"config keys are case-insensitive"}
+{"id":"a1-archive-prefix","cmd":"git archive --prefix=src/ abc123 | tar -t","expect":"allow","policy":"A1","why":"--prefix only renames entries"}
+{"id":"a1-pager-cat-with-fsmonitor","cmd":"git -c core.pager=cat -c core.fsmonitor=/tmp/x log","expect":"block","why":"another -c key still runs a program"}
+{"id":"a1-pager-cat-dynamic","cmd":"git -c core.pager=$P log","expect":"block","why":"computed pager"}
+{"id":"a1-config-key-value-global","cmd":"git config --global user.email a@example.org","expect":"block","why":"a value makes it a write"}
+{"id":"a1-config-unknown-option","cmd":"git config --fixed-value user.email","expect":"block","why":"only scope and type options keep the single-key read"}
+{"id":"a1-archive-dynamic-option","cmd":"git archive $OPT HEAD","expect":"block","why":"a computed argument could be --output or --remote"}
+{"id":"a7-unset","cmd":"W=/work/repo; unset W; git -C $W log","expect":"block","why":"unset can empty the value"}
+{"id":"a7-after-lead-cd","cmd":"cd /work && W=/work/repo; git -C $W log -1","expect":"allow","policy":"A7","why":"assignment after the leading cd"}
+{"id":"a6-cd-override-trusted","mode":"both","cmd":"cd {REPO} && ALLOW_DESTRUCTIVE_GIT=1 jj git push -b feature --remote trusted","expect":"allow","policy":"A6","why":"the prefix after the leading cd still reaches the scan"}
+{"id":"a6-cd-leak","mode":"both","cmd":"cd {REPO} && jj git push -b leak --remote trusted","expect":"block","stderr":"secrets detected","why":"the scan runs in the cd directory"}
+{"id":"a6-cd-missing-dir","mode":"both","cmd":"cd {TMP}/nosuch && jj git push -b feature --remote trusted","expect":"block","why":"the directory does not exist"}
+{"id":"a6-cd-pipe","mode":"both","cmd":"cd {REPO} && jj git push -b feature --remote trusted | tail -3","expect":"block","why":"a pipe after the push"}
+{"id":"a6-cd-bash-c","mode":"both","cmd":"cd {REPO} && bash -c 'jj git push -b feature --remote trusted'","expect":"block","why":"wrapped push"}
+{"id":"a2-override-leak","mode":"both","cwd":"repo","cmd":"ALLOW_DESTRUCTIVE_GIT=1 jj git push -b leak --remote origin","expect":"block","stderr":"secrets detected","why":"the override still runs the scan"}
+{"id":"a2-override-main-untrusted","mode":"both","cwd":"repo","cmd":"ALLOW_DESTRUCTIVE_GIT=1 jj git push -b main","expect":"allow","policy":"A2","why":"the user asked for this default-branch push; the scan passes"}
+{"id":"a2-zero-override","mode":"both","cwd":"repo","cmd":"ALLOW_DESTRUCTIVE_GIT=0 jj git push -b main","expect":"block","why":"only the value 1 is the override"}
+{"id":"a2-all-untrusted","mode":"both","cwd":"repo","cmd":"jj git push --all --remote origin","expect":"block","why":"--all includes main and the leaking bookmark"}
+{"id":"a2-glob-bookmark","mode":"both","cwd":"repo","cmd":"jj git push -b 'glob:ma*' --remote origin","expect":"override","why":"a pattern that selects main"}
+{"id":"a2-change","mode":"both","cwd":"repo","cmd":"jj git push -c mine1 --remote origin","expect":"allow","policy":"A2","why":"jj names the new bookmark after the change, never the default branch"}
+{"id":"a3-next-offset","cwd":"ws","cmd":"jj next 2","expect":"allow","policy":"A3","why":"an offset is allowed"}
+{"id":"a3-abandon-retain-other","cwd":"ws","cmd":"jj abandon --restore-descendants other1","expect":"override","why":"not mine"}
+{"id":"a3-edit-two","cwd":"ws","cmd":"jj edit mine1 other1","expect":"override","why":"edit takes one revision"}
+{"id":"a3-quiet-color","cwd":"ws","cmd":"jj --quiet --color never abandon mine1","expect":"allow","policy":"A3","why":"supported global options"}
+
+# --- review findings: literal variables under word splitting (R1)
+{"id":"r1-ifs-slash","cmd":"IFS=/;W=repo/branch/-D/main;git -C $W log","expect":"block","policy":"R1","why":"IFS splits the value into extra git arguments"}
+{"id":"r1-ifs-e","cmd":"IFS=e; W=repo; git -C $W log","expect":"block","policy":"R1","why":"IFS splits the value"}
+{"id":"r1-ifs-git-dir","cmd":"IFS=/; W=r/x; git --git-dir=$W log","expect":"block","policy":"R1","why":"IFS splits the --git-dir value"}
+{"id":"r1-declare","cmd":"V=W; W=/r; declare $V='x commit'; git -C $W log","expect":"block","policy":"R1","why":"declare reassigns W through another variable"}
+{"id":"r1-printf-v","cmd":"V=W; W=/r; printf -v $V %s 'x commit'; git -C $W log","expect":"block","policy":"R1","why":"printf -v reassigns W through another variable"}
+{"id":"r1-export","cmd":"V=W; W=/r; export \"$V=x commit\"; git -C $W log","expect":"block","policy":"R1","why":"export reassigns W through another variable"}
+{"id":"r1-eval","cmd":"V=W; W=/r; eval \"$V='x commit'\"; git -C $W log","expect":"block","policy":"R1","why":"eval reassigns W through another variable"}
+{"id":"r1-ifs-in-prefix","cmd":"W=/r; IFS=/ git -C $W log","expect":"block","policy":"R1","why":"the git statement must start with git"}
+{"id":"r1-comma-value","cmd":"W=/r,x; git -C $W log","expect":"block","policy":"R1","why":"a value outside the plain character set"}
+{"id":"r1-second-git","cmd":"W=/r; git -C $W log; git -C $W status","expect":"block","policy":"R1","why":"only the first statement after the assignments uses them"}
+
+# --- review findings: workspace allowance needs a single jj command (R2)
+{"id":"r2-dyn-cd-semicolon","cwd":"ws","cmd":"c=cd; $c ../repo; jj edit feature","expect":"override","policy":"R2","why":"a computed cd moves the shell"}
+{"id":"r2-dyn-cd-and","cwd":"ws","cmd":"c=cd; $c ../repo && jj new feature","expect":"override","policy":"R2","why":"a computed cd moves the shell"}
+{"id":"r2-dot-source","cwd":"ws","cmd":". ./x.sh; jj new feature","expect":"override","policy":"R2","why":"a sourced script can cd"}
+{"id":"r2-source-and","cwd":"ws","cmd":"source x.sh && jj edit feature","expect":"override","policy":"R2","why":"a sourced script can cd"}
+{"id":"r2-pushd","cwd":"ws","cmd":"pushd ../repo; jj edit feature","expect":"override","policy":"R2","why":"pushd moves the shell"}
+{"id":"r2-dyn-cd-mine","cwd":"ws","cmd":"c=cd; $c ../repo; jj edit mine1","expect":"override","policy":"R2","why":"a computed cd moves the shell (revision without other working copies)"}
+{"id":"r2-source-mine","cwd":"ws","cmd":"source x.sh && jj edit mine1","expect":"override","policy":"R2","why":"a sourced script can cd (revision without other working copies)"}
+{"id":"r2-pushd-mine","cwd":"ws","cmd":"pushd ../repo; jj edit mine1","expect":"override","policy":"R2","why":"pushd moves the shell (revision without other working copies)"}
+{"id":"r2-two-jj","cwd":"ws","cmd":"jj new mine1 && jj edit mine1","expect":"override","policy":"R2","why":"two commands on the line"}
+
+# --- review findings: the primary checkout renamed away from default (R3)
+{"id":"r3-renamed-new","cwd":"renamed","cmd":"jj new feature","expect":"override","stderr":"default workspace","policy":"R3","why":"the primary checkout holds a .jj/repo directory"}
+{"id":"r3-renamed-edit","cwd":"renamed","cmd":"jj edit feature","expect":"override","policy":"R3","why":"the primary checkout holds a .jj/repo directory"}
+{"id":"r3-renamed-next","cwd":"renamed","cmd":"jj next","expect":"override","policy":"R3","why":"the primary checkout holds a .jj/repo directory"}
+{"id":"r3-renamed-abandon","cwd":"renamed","cmd":"jj abandon","expect":"override","policy":"R3","why":"the primary checkout holds a .jj/repo directory"}
+
+# --- review findings: edit of an ancestor of another working copy (R4)
+{"id":"r4-edit-feature","cwd":"ws","cmd":"jj edit feature","expect":"override","policy":"R4","why":"ws2's working copy descends from feature"}
+{"id":"r4-edit-default-parent","cwd":"ws","cmd":"jj edit 'default@-'","expect":"override","policy":"R4","why":"default@ descends from it"}
+{"id":"r4-edit-ws2-parent","cwd":"ws","cmd":"jj edit 'ws2@-'","expect":"override","policy":"R4","why":"ws2@ descends from it"}
+
+# --- rules.toml Bash rules through guard-and-guide (policies A4 and A8)
+{"id":"g-rg-exclude-lock","hook":"guard","cmd":"rg -n needle src -g '!*.lock'","expect":"allow","why":"not a protected path"}
+{"id":"g-rg-glob-env","hook":"guard","cmd":"rg -n needle --glob '!*.env' src","expect":"allow","policy":"A4 (was block)","why":"exclusion glob names no file to read"}
+{"id":"g-rg-glob-eq-env","hook":"guard","cmd":"rg -n needle --glob=!*.env src","expect":"allow","policy":"A4 (was block)","why":"exclusion glob names no file to read"}
+{"id":"g-rg-g-dotenv-star","hook":"guard","cmd":"rg -n needle -g '!.env*' src","expect":"allow","why":"exclusion glob names no file to read"}
+{"id":"g-rg-g-dotenv","hook":"guard","cmd":"rg -n needle -g '!.env' src","expect":"allow","policy":"A4 (was block)","why":"exclusion glob names no file to read"}
+{"id":"g-jq-env-path","hook":"guard","cmd":"jq -r '.env.src' build.json","expect":"block","why":"a jq path is indistinguishable from a file name without lookaround"}
+{"id":"g-cat-env","hook":"guard","cmd":"cat .env","expect":"block","why":"environment file"}
+{"id":"g-cat-env-local","hook":"guard","cmd":"cat .env.local","expect":"block","why":"environment file"}
+{"id":"g-cat-envrc","hook":"guard","cmd":"cat .envrc","expect":"block","why":"environment file"}
+{"id":"g-cat-env-glob","hook":"guard","cmd":"cat *.env","expect":"block","why":"glob of environment files"}
+{"id":"g-cat-nested-env","hook":"guard","cmd":"cat config/.env","expect":"block","why":"environment file"}
+{"id":"g-rg-in-env","hook":"guard","cmd":"rg -g '!*.lock' needle .env","expect":"block","why":"searches an environment file"}
+{"id":"g-rg-exclude-and-read","hook":"guard","cmd":"rg -g '!*.env' needle prod.env","expect":"block","why":"names an environment file to read"}
+{"id":"g-source-env","hook":"guard","cmd":"source .env.production","expect":"block","why":"environment file"}
+{"id":"g-env-example","hook":"guard","cmd":"cat .env.example","expect":"allow","why":"example files are not secrets"}
+{"id":"g-ssh-dir","hook":"guard","cmd":"ls ~/.ssh","expect":"block","why":"credential directory"}
+{"id":"g-aws","hook":"guard","cmd":"cat ~/.aws/credentials","expect":"block","why":"credential directory"}
+{"id":"g-git-credentials","hook":"guard","cmd":"cat /work/.git-credentials","expect":"block","why":"credential file"}
+{"id":"g-private-key","hook":"guard","cmd":"cat /work/keys/id_ed25519","expect":"block","why":"private key"}
+{"id":"g-rm-root","hook":"guard","cmd":"rm -rf /","expect":"block","why":"filesystem root"}
+{"id":"g-rm-tilde","hook":"guard","cmd":"rm -rf ~","expect":"block","why":"home directory"}
+{"id":"g-rm-tmp","hook":"guard","cmd":"rm -rf /tmp/scratch","expect":"allow","why":"temporary files"}
+{"id":"g-rm-users","hook":"guard","cmd":"rm -rf /Users","expect":"block","why":"all home directories"}
+{"id":"g-rm-users-glob","hook":"guard","cmd":"rm -rf /Users/*","expect":"block","why":"all home directories"}
+{"id":"g-rm-home-dir","hook":"guard","cmd":"rm -rf /Users/example","expect":"block","policy":"A8 (was allow)","why":"a home directory"}
+{"id":"g-rm-home-dir-slash","hook":"guard","cmd":"rm -rf /Users/example/","expect":"block","policy":"A8 (was allow)","why":"a home directory"}
+{"id":"g-rm-home-dir-quoted","hook":"guard","cmd":"rm -rf \"/Users/example\"","expect":"block","policy":"A8 (was allow)","why":"a home directory"}
+{"id":"g-rm-home-contents","hook":"guard","cmd":"rm -rf /Users/example/*","expect":"block","policy":"A8 (was allow)","why":"a home directory's contents"}
+{"id":"g-rm-home-child","hook":"guard","cmd":"rm -rf /Users/example/ghq","expect":"block","policy":"A8 (was allow)","why":"a direct child of a home directory"}
+{"id":"g-rm-home-child-slash","hook":"guard","cmd":"rm -rf /Users/example/ghq/","expect":"block","policy":"A8 (was allow)","why":"a direct child of a home directory"}
+{"id":"g-rm-home-child-contents","hook":"guard","cmd":"rm -rf /Users/example/ghq/*","expect":"block","policy":"A8 (was allow)","why":"the contents of a direct child"}
+{"id":"g-rm-home-double-slash","hook":"guard","cmd":"rm -rf /Users//example","expect":"block","policy":"A8 (was allow)","why":"a home directory spelled with //"}
+{"id":"g-rm-home-dotdot","hook":"guard","cmd":"rm -rf /Users/example/a/../..","expect":"block","policy":"A8 (was allow)","why":".. climbs back to a home directory"}
+{"id":"g-rm-home-dotdot-mid","hook":"guard","cmd":"rm -rf /Users/example/../other/x","expect":"block","policy":"A8 (was allow)","why":".. leaves the home directory"}
+{"id":"g-rm-home-glob-user","hook":"guard","cmd":"rm -rf /Users/*/a/b","expect":"block","policy":"A8 (was allow)","why":"a glob in the user segment reaches every home directory"}
+{"id":"g-rm-home-second-target","hook":"guard","cmd":"rm -rf /tmp/x /Users/example","expect":"block","policy":"A8 (was allow)","why":"a later target is a home directory"}
+{"id":"g-rm-linux-home","hook":"guard","cmd":"rm -rf /home/example","expect":"block","policy":"A8 (was allow)","why":"a home directory"}
+{"id":"g-rm-linux-home-child","hook":"guard","cmd":"rm -rf /home/example/work","expect":"block","policy":"A8 (was allow)","why":"a direct child of a home directory"}
+{"id":"g-rm-worktree","hook":"guard","cmd":"rm -rf /Users/example/ghq/github.com/example-org/repo.git/.worktrees/x","expect":"allow","why":"a worktree deep below the home directory"}
+{"id":"g-rm-deep","hook":"guard","cmd":"rm -rf /Users/example/a/b","expect":"allow","why":"three levels below /Users"}
+{"id":"g-rm-linux-deep","hook":"guard","cmd":"rm -rf /home/example/work/repo/.worktrees/x","expect":"allow","why":"deep below the home directory"}
+{"id":"g-opt-eq-env","hook":"guard","cmd":"aitools read --path=prod.env","expect":"block","why":"a file named after = is still read"}
+{"id":"g-assign-env","hook":"guard","cmd":"FOO=prod.env ./run","expect":"block","why":"an assignment value naming an env file"}
+{"id":"g-opt-double-eq-env","hook":"guard","cmd":"tool --file=a=b.env","expect":"block","why":"the last = starts a file name"}
+{"id":"g-glob-eq-then-read","hook":"guard","cmd":"rg --glob=!*.lock needle prod.env","expect":"block","why":"an exclusion glob does not hide a later read"}
+{"id":"g-rm-home-dot","hook":"guard","cmd":"rm -rf /Users/example/.","expect":"block","why":"a . segment resolves to the home directory"}
+{"id":"g-rm-home-question-glob","hook":"guard","cmd":"rm -rf /home/exampl?/work","expect":"block","why":"a glob in the home-directory level can match every user"}
+{"id":"r5-lower-users","hook":"guard","cmd":"rm -rf /users/name","expect":"block","policy":"R5","why":"macOS paths are case-insensitive"}
+{"id":"r5-upper-users","hook":"guard","cmd":"rm -rf /USERS/name","expect":"block","policy":"R5","why":"macOS paths are case-insensitive"}
+{"id":"r5-upper-home-child","hook":"guard","cmd":"rm -rf /HOME/name/work","expect":"block","policy":"R5","why":"case-insensitive /home"}
+{"id":"r5-tilde-user","hook":"guard","cmd":"rm -rf ~name","expect":"block","policy":"R5","why":"another user's home directory"}
+{"id":"r5-tilde-child","hook":"guard","cmd":"rm -rf ~/child","expect":"block","policy":"R5","why":"a direct child of the home directory"}
+{"id":"r5-home-var-child","hook":"guard","cmd":"rm -rf $HOME/child","expect":"block","policy":"R5","why":"a direct child of the home directory"}
+{"id":"r5-quoted-home-var-child","hook":"guard","cmd":"rm -rf \"$HOME\"/child","expect":"block","policy":"R5","why":"a direct child of the home directory"}
+{"id":"r5-backslash-rm","hook":"guard","cmd":"\\rm -rf /Users/name","expect":"block","policy":"R5","why":"a backslash only skips aliases"}
+{"id":"r5-quote-in-component","hook":"guard","cmd":"rm -rf /Users/na\"me\"","expect":"block","policy":"R5","why":"quotes inside the name"}
+{"id":"r5-quoted-then-slash","hook":"guard","cmd":"rm -rf \"/Users/name\"/","expect":"block","policy":"R5","why":"quoted path with a trailing slash"}
+{"id":"r5-ansi-c-quote","hook":"guard","cmd":"rm -rf $'/Users/name'","expect":"block","policy":"R5","why":"ANSI-C quoting"}
+{"id":"r5-quote-in-users","hook":"guard","cmd":"rm -rf /U\"sers\"/name","expect":"block","policy":"R5","why":"quotes inside Users"}
+{"id":"r5-brace-top","hook":"guard","cmd":"rm -rf /{Users,x}/name","expect":"block","policy":"R5","why":"brace expansion reaches /Users"}
+{"id":"r5-glob-top","hook":"guard","cmd":"rm -rf /U*/name","expect":"block","policy":"R5","why":"a glob reaches /Users"}
+{"id":"r5-question-top","hook":"guard","cmd":"rm -rf /Use??/name","expect":"block","policy":"R5","why":"a glob reaches /Users"}
+{"id":"r5-brace-dotdot","hook":"guard","cmd":"rm -rf /Users/name/child/{a,..}","expect":"block","policy":"R5","why":"brace expansion yields a .. segment"}
+{"id":"r5-redirect","hook":"guard","cmd":"rm -rf /Users/name>x","expect":"block","policy":"R5","why":"a redirection ends the word"}
+{"id":"r5-glob-tmp","hook":"guard","cmd":"rm -rf /tmp/build-*","expect":"block","policy":"R5","why":"a glob within the first three components"}
+{"id":"r5-tilde-glob","hook":"guard","cmd":"rm -rf ~/ca*/x","expect":"block","policy":"R5","why":"a glob within the first components below the home directory"}
+{"id":"r5-recursive-after","hook":"guard","cmd":"rm /U*/name -rf","expect":"block","policy":"R5","why":"the recursive flag may follow the target"}
+{"id":"r5-allow-deep-users","hook":"guard","cmd":"rm -rf /Users/n/ghq/a/b","expect":"allow","policy":"R5","why":"deeper literal path"}
+{"id":"r5-allow-deep-tilde","hook":"guard","cmd":"rm -rf ~/ghq/a/b","expect":"allow","policy":"R5","why":"deeper literal path"}
+{"id":"r5-allow-deep-home-var","hook":"guard","cmd":"rm -rf \"$HOME\"/ghq/a/b","expect":"allow","policy":"R5","why":"deeper literal path"}
+{"id":"r5-allow-tmp","hook":"guard","cmd":"rm -rf /tmp/x","expect":"allow","policy":"R5","why":"temporary directory"}
+{"id":"r5-allow-relative-glob","hook":"guard","cmd":"rm -rf build/*","expect":"allow","policy":"R5","why":"a relative path"}
+{"id":"r5-allow-file-glob","hook":"guard","cmd":"rm -f /tmp/build-*.log","expect":"allow","policy":"R5","why":"a non-recursive glob removes files only"}
+{"id":"r5-allow-deep-lower","hook":"guard","cmd":"rm -rf /users/n/ghq/a/b","expect":"allow","policy":"R5","why":"deeper literal path, any case"}

@@ -69,6 +69,7 @@ let
   destructiveGit = pkgs.writeShellScript "block-destructive-git" ''
     export PATH=${hookPath}:$PATH
     export GITLEAKS_BIN=${pkgs.gitleaks}/bin/gitleaks
+    export AGENT_TRUSTED_GITHUB_OWNERS=${lib.escapeShellArg (lib.concatStringsSep " " shared.trustedGithubOwners)}
     if ! ${pkgs.bash}/bin/bash ${aiPromptsPath}/hooks/block-destructive-git.sh; then
       echo 'Git guard failed or denied the command; command blocked.' >&2
       exit 2

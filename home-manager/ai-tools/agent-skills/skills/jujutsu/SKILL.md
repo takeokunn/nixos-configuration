@@ -2,7 +2,7 @@
 name: jujutsu
 description: "Use when planning or running version-control operations: jj for every write and history edit, git for reads only. Includes history edits and recovery, conflicts, workspaces, identity and signing, bookmarks, and pre-push checks."
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
 ---
 
 # Jujutsu (jj)
@@ -157,8 +157,8 @@ which needs its own explicit request.
   `jj squash -r <rev>` folds it into its parent.
 - **Insert without moving `@`:** `jj new --no-edit -A <rev> -m "<msg>"` creates an empty commit after `<rev>`
   and rebases `<rev>`'s children onto it; `-B` inserts before. `jj new --no-edit <a> <b> -m "<msg>"` creates a
-  merge of the two. `--no-edit` is what the guardrail hook allows: without it, `jj new` onto another revision
-  moves `@` and is blocked.
+  merge of the two. In the `default` workspace `--no-edit` is what the guardrail hook allows: without it,
+  `jj new` onto another revision moves `@` and is blocked there.
 - **Copy content between revisions:** `jj restore --from <src> --into <dest> <paths>` gives those paths in
   `<dest>` the content they have in `<src>`. Paths are required, as in every `jj restore` the hook allows.
 - **Clean up merges:** `jj simplify-parents -r <rev>` drops a parent that is also an ancestor through another
@@ -186,7 +186,7 @@ rewrite, compare the old and new tips with `jj interdiff --from <old-tip> --to <
 
 When `@` is the conflicted commit, edit the conflict markers in the files directly and the next snapshot
 records the resolution. When the conflict sits in an ancestor, jj suggests `jj new <conflicted>`, which the
-guardrail hook blocks. If one side is right for a whole file, resolve it in place with
+guardrail hook blocks in the `default` workspace. If one side is right for a whole file, resolve it in place with
 `jj resolve -r <conflicted> --tool :ours <path>` (`:theirs` for the other side). In Claude Code, a permission
 rule makes any `--tool` form prompt the user. For a manual resolution, keep `@` on its current descendant,
 edit the conflict markers in its file, then run `jj squash --into <conflicted> <paths>` from the repository root. The squash
@@ -232,7 +232,10 @@ Restoring or reverting an operation is blocked by the guardrail hook; name the o
 
 The guardrail hook blocks commands that rewrite the files under other sessions: `jj edit`, `jj next`,
 `jj prev`, `jj new` onto another revision, `jj abandon`, `jj restore` without paths, `jj undo`, `jj redo`,
-`jj op restore`/`revert`, and `jj sparse set`/`reset`/`edit`. It also blocks every git write, and
+`jj op restore`/`revert`, and `jj sparse set`/`reset`/`edit`. In a workspace other than `default`, it lets
+through `jj new <rev>`, `jj edit <rev>`, `jj next`, `jj prev`, and `jj abandon` of your own mutable changes,
+when the command is literal, has no environment prefix, and no other workspace's working copy is affected.
+It also blocks every git write, and
 `ALLOW_DESTRUCTIVE_GIT=1` does not lift that verdict: the prefix applies to the jj verdicts only. Approval
 and prefix use: CLAUDE.md `hard_rules`. The equivalents are to start work with plain `jj new`, discard one
 file with `jj restore <path>`, and undo a revision with `jj revert`. Spell the built-in subcommand in full and
@@ -260,19 +263,18 @@ ran on commits made with jj, and `jj git push` skips the pre-push hook too. One 
 sets `git.private-commits = "~mine()"`, so `jj git push` refuses any commit the remote lacks whose author is not
 you. The author check only holds while the user config is the real one, so the hook blocks jj commands that
 pass `--config user.*`, `--config git.private-commits`, `--config-file`, or `--allow-private`, or set
-`JJ_USER`, `JJ_EMAIL`, or `JJ_CONFIG`. The secret scan before `jj git push` is on you:
+`JJ_USER`, `JJ_EMAIL`, or `JJ_CONFIG`. The hook scans a direct `jj git push` with gitleaks and blocks it on a
+finding; the other checks are on you:
 
 1. `jj git push --dry-run -b <bookmark>` to list what would move.
 2. Confirm `jj log --no-graph -r 'conflicts() & (trunk()..<commit>)'` is empty: jj pushes a conflicted commit
    without complaint.
-3. Scan exactly that range with the configured rules (`gitleaks git` is a gitleaks subcommand, not git):
-   `gitleaks git --config ~/.config/gitleaks/config.toml --log-opts="<remote>/<bookmark>..<commit>"`, or for a
-   new bookmark `--log-opts="<commit> --not --remotes"`. A finding stops the push.
-4. `jj log --ignore-working-copy --no-pager -r '<range>' -T 'author.email() ++ "\n"'` to confirm the author
+3. `jj log --ignore-working-copy --no-pager -r '<range>' -T 'author.email() ++ "\n"'` to confirm the author
    identity, and for rewritten commits the committer and signing key (Identity and signing).
-5. When the push is approved (CLAUDE.md `hard_rules`) and all checks pass, push with
-   `ALLOW_DESTRUCTIVE_GIT=1 jj git push -b <bookmark>`. The hook blocks every unprefixed `jj git push` so the
-   scan above cannot be skipped.
+4. When the push is allowed (CLAUDE.md `hard_rules`) and all checks pass, run `jj git push -b <bookmark>` as
+   the whole command, or after one leading `cd <path> &&`. A pipe, a wrapper, or any other command on the line
+   blocks. Pushing a default branch of a repository outside the user's own owners needs the
+   `ALLOW_DESTRUCTIVE_GIT=1` prefix the block message shows.
 
 A rejection naming a private commit means its author is not the configured user: someone else's commit, or
 one of yours written under another identity (Identity and signing). Report it; `--allow-private` is blocked.

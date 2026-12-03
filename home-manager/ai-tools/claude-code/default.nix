@@ -75,7 +75,8 @@ in
   programs.claude-code.mutableSettings = true;
   programs.claude-code.settings = {
     model = "opus";
-    modelSettings.claude-opus-5-5.effortLevel = "high";
+    # Medium is the default to revisit: return to high when cclens shows more failed or stuck sessions.
+    modelSettings.claude-opus-5-5.effortLevel = "medium";
   };
 
   programs.claude-code.agents = readFiles "${aiPromptsPath}/agents" agentNames;
@@ -99,6 +100,7 @@ in
       ]
     }:"$PATH"
     export GITLEAKS_BIN=${pkgs.gitleaks}/bin/gitleaks
+    export AGENT_TRUSTED_GITHUB_OWNERS=${lib.escapeShellArg (lib.concatStringsSep " " shared.trustedGithubOwners)}
     exec ${pkgs.bash}/bin/bash ${aiPromptsPath}/hooks/block-destructive-git.sh "$@"
   '';
   programs.claude-code.hooks.aitools-rewrite = builtins.readFile "${aiPromptsPath}/hooks/aitools-rewrite.sh";

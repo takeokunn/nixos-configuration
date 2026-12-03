@@ -42,18 +42,23 @@ physical_dir() {
         printf -v "$2" '%s' "${dir%$'\n'x}"
 }
 
+# Substituted at build time from trustedGithubOwners in home-manager/ai-tools/shared/default.nix.
+trusted_owners=(@trustedGithubOwners@)
+
 trust=()
 # A missing directory or ghq root adds no flag; Codex reports a bad -C itself.
 physical_dir "$target" physical
 physical_dir "$HOME/ghq" ghq_root
 # A TOML basic string cannot hold a raw control character, so such a path keeps the prompt.
-if [[ -n $physical && -n $ghq_root && $physical != *[[:cntrl:]]* ]] &&
-        [[ $physical == "$ghq_root/github.com/takeokunn/"* ||
-                $physical == "$ghq_root/github.com/nerima-lisp/"* ||
-                $physical == "$ghq_root/github.com/nerima-games/"* ]]; then
-        key=${physical//\\/\\\\}
-        key=${key//\"/\\\"}
-        trust=(-c "projects={ \"$key\" = { trust_level = \"trusted\" } }")
+if [[ -n $physical && -n $ghq_root && $physical != *[[:cntrl:]]* ]]; then
+        for owner in "${trusted_owners[@]}"; do
+                if [[ $physical == "$ghq_root/github.com/$owner/"* ]]; then
+                        key=${physical//\\/\\\\}
+                        key=${key//\"/\\\"}
+                        trust=(-c "projects={ \"$key\" = { trust_level = \"trusted\" } }")
+                        break
+                fi
+        done
 fi
 
 exec "$exe" "${trust[@]}" "$@"

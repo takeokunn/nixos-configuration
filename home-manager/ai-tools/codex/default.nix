@@ -25,12 +25,25 @@ let
 
     | Claude Code mechanism | Codex equivalent |
     |---|---|
-    | Agent tool / sub-agents / subagent_type | Use the available multi-agent tool and agent catalog. If a requested role is unavailable, perform its checks yourself and identify that limitation; do not recreate a role that requires unavailable runtime restrictions. |
-    | AskUserQuestion | Use request_user_input when available and permitted by the current mode and question type; otherwise ask the user a concise blocking question. |
-    | run_in_background | Use exec_command sessions for long-running processes and poll them before finishing. |
-    | Bash / Read / Edit / Write | Use exec_command for shell commands; file operations follow environment_facts. |
-    | WebSearch / WebFetch | Use web.run when current external information is required. |
+    | Agent tool / sub-agents / subagent_type | `spawn_agent` with a role from the agent catalog, then `wait_agent`; `send_message` or `followup_task` continues one, `list_agents` and `interrupt_agent` manage them. If a requested role is unavailable, perform its checks yourself and identify that limitation; do not recreate a role that requires unavailable runtime restrictions. |
+    | AskUserQuestion | The `request_user_input` tool the session exposes, when the current mode permits it; otherwise ask the user a concise blocking question. |
+    | run_in_background | Start the process with `exec_command`, keep its session id, and poll it with `write_stdin` or `wait` before finishing. |
+    | Bash / Read | `exec_command`; file reads and searches follow environment_facts. |
+    | Edit / Write | `apply_patch`, or an aitools write. |
+    | WebSearch / WebFetch | `web.run`, when current external information is required. |
+    | Reading an image | `view_image`. |
     | Playwright MCP | Use Playwright MCP for browser verification, screenshots, console logs, and interaction checks. |
+
+    ### aitools forms
+
+    aitools does not take grep, find, or sed flags. Patterns and paths are positional.
+
+    | Task | Form |
+    |---|---|
+    | Read lines | `aitools read <path> --range S:E --max-lines N` (no `--limit`, `--start-line`, `--offset`) |
+    | List files | `aitools find '<glob or substring>' [dir] --depth N --type file` (no `--name`, `--pattern`, `--max-depth`) |
+    | Search | `aitools search '<regex>' [path...] --glob '<glob>' --limit N` |
+    | Replace | `aitools replace '<regex>' '<replacement>' <path> --expect-count N`; `--fixed` for a literal pattern, `--dry-run` reports N (no `--old`, `--new`, `--pattern`) |
   '';
 
   # Claude Code loads the output style separately; Codex gets its body appended so replies follow the same rules.
@@ -124,6 +137,9 @@ let
     # The 32 KiB default truncates larger AGENTS.md files: a 43 KB one reached the model without its
     # trailing sections, including rules the agent was meant to follow.
     project_doc_max_bytes = 65536;
+    # Compacts well before the window fills: every request re-reads the whole context, and main
+    # sessions that grew past 300k tokens were the costliest per turn.
+    model_auto_compact_token_limit = 300000;
     # Nix manages the codex package; disable the built-in updater.
     check_for_update_on_startup = false;
     suppress_unstable_features_warning = true;
@@ -153,7 +169,14 @@ let
   };
 
   # The wrapper limits automatic trust to the configured owners; see ghq-trust.sh.
-  codexGhqTrust = pkgs.writeShellScript "codex-ghq-trust" (builtins.readFile ./ghq-trust.sh);
+  codexGhqTrust = pkgs.writeShellScript "codex-ghq-trust" (
+    builtins.replaceStrings
+      [ "@trustedGithubOwners@" ]
+      [
+        (lib.escapeShellArgs shared.trustedGithubOwners)
+      ]
+      (builtins.readFile ./ghq-trust.sh)
+  );
 
   # approval_policy and sandbox_mode are command-line overrides, not settings: config.toml is mutable
   # and Codex can rewrite it, while a -c flag always wins over it.

@@ -201,8 +201,13 @@
         };
 
       perSystem =
-        { pkgs, ... }:
+        { pkgs, inputs', ... }:
         {
+          checks.ai-hooks = pkgs.callPackage ./home-manager/ai-tools/ai-prompts/hooks/tests {
+            guardAndGuide = inputs'.guard-and-guide.packages.default;
+          };
+          checks.ai-prompts = pkgs.callPackage ./home-manager/ai-tools/ai-prompts/tests { };
+
           treefmt.projectRootFile = "flake.nix";
           # sops writes these files in its own layout on every edit; yamlfmt would rewrite them back.
           treefmt.settings.global.excludes = [ "secrets/*" ];

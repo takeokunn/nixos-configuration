@@ -2,28 +2,51 @@
 # PreToolUse:Bash hook for agents that share a checkout with other sessions. Policy:
 # - `git` blocks (verdict `git`) unless its subcommand is on a read-only allowlist: status, log, diff,
 #   show, blame, rev-parse, ls-files, ls-tree, ls-remote, merge-base, rev-list, cat-file, grep,
-#   describe, shortlog, name-rev, for-each-ref, show-ref, count-objects, check-ignore, plus the
-#   read-only forms of remote, config (--get, --get-all), branch, tag, stash list, and worktree list.
+#   describe, shortlog, name-rev, for-each-ref, show-ref, count-objects, check-ignore, diff-tree, plus
+#   the read-only forms of remote, config (--get, --get-all, or one <section>.<key> with only scope or
+#   type options), branch, tag, stash list, worktree list, and archive (no --output, -o, --remote, or
+#   --exec, so it writes to stdout only).
 #   fetch passes only as `git fetch [safe options] [<named remote> [<refspec>...]]`, where no refspec
 #   writes outside refs/remotes/; a URL or path, an option off the safe list (no --tags, --depth,
 #   --unshallow, --prune, --force), a tag refspec, a `..` in a refspec, and `main:main` block.
 #   Global options before the subcommand (-C, -c, --no-pager, --git-dir, ...) are skipped, but -c/
 #   --config-env keys that make git run a program (core.fsmonitor, core.pager, alias.*, diff.*.textconv,
-#   man.*, ...), --exec-path=, environment that redirects git's config, repository, or helper programs
-#   (GIT_CONFIG_*, GIT_DIR, GIT_PAGER, GIT_SSH*, GIT_TRACE*, ...), and subcommand options that run a
-#   program or write a file (--output, --ext-diff, --no-index, -O, ...) block. git accepts unique
-#   prefixes of long options, so any `--xxx` of four or more characters that begins one of those
+#   tar.*, man.*, ...), --exec-path=, environment that redirects git's config, repository, or helper
+#   programs (GIT_CONFIG_*, GIT_DIR, GIT_PAGER, GIT_SSH*, GIT_TRACE*, ...), and subcommand options that
+#   run a program or write a file (--output, --ext-diff, --no-index, -O, ...) block. Exempt are
+#   `-c core.pager=cat`, `-c core.pager=`, and `-c diff.external=`, which run nothing. git accepts
+#   unique prefixes of long options, so any `--xxx` of four or more characters that begins one of those
 #   options blocks too. Writes go through jj. ALLOW_DESTRUCTIVE_GIT=1 never lifts this verdict.
 #   A global option value computed at run time blocks, except the value of -C and --work-tree when it
-#   is double-quoted and only a plain variable expansion (`git -C "$repo" log`).
+#   is double-quoted and only a plain variable expansion (`git -C "$repo" log`), and the value of -C,
+#   --work-tree, and --git-dir when it is a variable that the leading statements of the same command
+#   line assigned a literal (`W=/repo; git -C $W log`), optionally followed by a literal /suffix. That
+#   holds only for the git statement right after those statements, when each of them is a plain
+#   assignment of [A-Za-z0-9_./@:+-] characters and none sets IFS.
 # - `aitools run|bg ... git <args>` is judged like `git <args>`.
 #   With `aitools batch`, dangerous git/jj words anywhere in the command also block.
 # - GitHub operations are guarded by the gh wrapper after shell argument expansion.
 # - Destructive jj commands block: edit, next, prev, bisect, sparse set/reset/edit, abandon, undo, redo,
-#   op restore/revert, restore without paths, and new onto another revision; plus jj git push,
-#   which skips Git hooks.
+#   op restore/revert, restore without paths, and new onto another revision. In a secondary jj
+#   workspace (asked of jj itself with --ignore-working-copy: not named `default`, and its .jj/repo is
+#   a pointer file rather than the primary checkout's directory), jj new <rev>, jj edit <rev>, jj next
+#   and jj prev (without --edit), and jj abandon of mutable revisions of the configured user (mine())
+#   pass when no other workspace's working copy descends from the edited or abandoned revision. That
+#   needs the command line to be that one literal, unwrapped jj command, with no environment prefix and
+#   only -R, --no-pager, --quiet, and --color as global options; the directory is the event cwd, the -R
+#   value, or one leading `cd <literal path> &&`. Anything else on the line, an unknown workspace, and
+#   the primary checkout block.
 # - jj commands that override the user identity or the private-commit check block (--config user.*/
 #   git.private-commits, --config-file, --allow-private, JJ_USER/JJ_EMAIL/JJ_CONFIG).
+# - jj git push skips Git hooks, so a direct push is scanned with gitleaks (GITLEAKS_BIN) before it
+#   passes: exactly `[ALLOW_DESTRUCTIVE_GIT=1] jj [global options] git push <literal arguments>`,
+#   optionally after one leading `cd <literal path> &&`, which sets the directory scanned. A remote
+#   whose push URLs all name github.com/<owner>/... for an owner in AGENT_TRUSTED_GITHUB_OWNERS
+#   (whitespace- or comma-separated; unset trusts nobody) may receive any bookmark. For any other
+#   remote, a push that updates its default branch (the remote HEAD when recorded locally, and main and
+#   master) blocks unless the command carries the override prefix; the scan still runs. Wrapped pushes,
+#   computed arguments, other commands in the same line, identity overrides, and a failed or
+#   incomplete scan block.
 # Looks through shell wrappers (bash -c, env, env -S, xargs, sudo, eval, ...), shell reserved words
 # (`!`, if, then, do, ...), and `jj util exec` to find the underlying command.
 # The git verdict fails closed for a literal `git` command word: any path, any arguments, any
@@ -39,15 +62,9 @@
 # built-in (a user alias can expand to anything).
 # Input boundary: malformed JSON, invalid Bash input, and unavailable parsers block. A valid
 # non-Bash event or an empty Bash command has nothing to classify and exits 0.
-# Override for the jj verdicts: ALLOW_DESTRUCTIVE_GIT=1 <command>. It covers jj git push only in the
-# default (Codex) mode.
-# Argument 1 selects how a jj git push verdict is reported. Without it the hook exits 2 with a banner
-# (Codex, where the override prefix lifts the push block). With `claude` a direct push must pass
-# gitleaks first; wrapped pushes block and must be rerun directly. Authorization is governed by the shared prompt. A push never
-# hides another verdict in the same command line: `jj git push -b x; jj undo` exits 2.
-# Every other verdict exits 2 in both modes.
-
-mode="${1:-}"
+# Override for the other jj verdicts: ALLOW_DESTRUCTIVE_GIT=1 <command>. A push never hides another
+# verdict in the same command line: `jj git push -b x; jj undo` exits 2. Every verdict exits 2.
+# The policy is the same for every caller; an argument (the harness name) is accepted and ignored.
 
 set -euo pipefail
 
@@ -63,6 +80,7 @@ if command -v jq &>/dev/null; then
         tool_name=$(printf '%s' "$input" | jq -ers 'if length == 1 and (.[0] | type) == "object" then .[0] else error("expected one event") end | if (.tool_name | type) == "string" and .tool_name != "" then .tool_name else error("invalid event") end' 2>/dev/null) || input_error
         if [[ $tool_name != Bash ]]; then exit 0; fi
         command=$(printf '%s' "$input" | jq -er 'if (.tool_input | type) == "object" and (.tool_input.command | type) == "string" then .tool_input.command else error("invalid Bash input") end' 2>/dev/null) || input_error
+        event_cwd=$(printf '%s' "$input" | jq -r 'if (.cwd | type) == "string" then .cwd else "" end' 2>/dev/null) || input_error
 elif command -v python3 &>/dev/null; then
         tool_name=$(printf '%s' "$input" | python3 -c 'import json,sys
 d=json.load(sys.stdin)
@@ -74,6 +92,9 @@ d=json.load(sys.stdin)
 i=d.get("tool_input")
 if not isinstance(i,dict) or not isinstance(i.get("command"),str): sys.exit(1)
 print(i["command"])' 2>/dev/null) || input_error
+        event_cwd=$(printf '%s' "$input" | python3 -c 'import json,sys
+c=json.load(sys.stdin).get("cwd")
+print(c if isinstance(c,str) else "")' 2>/dev/null) || input_error
 else
         echo 'Hook input blocked (ORCH-P005): neither jq nor Python is available.' >&2
         exit 2
@@ -91,8 +112,60 @@ use warnings;
 use JSON::PP qw(encode_json);
 
 my $cmd = defined $ENV{HOOK_CMD} ? $ENV{HOOK_CMD} : q{};
-my $CLAUDE_MODE = (defined $ENV{HOOK_MODE} and $ENV{HOOK_MODE} eq 'claude') ? 1 : 0;
+my $HOOK_CWD = (defined $ENV{HOOK_CWD} and $ENV{HOOK_CWD} =~ m{^/}) ? $ENV{HOOK_CWD} : undef;
 my @push_argv;
+
+# A word the shell passes through unchanged: no quote, expansion, glob, or whitespace.
+my $LITERAL_WORD = qr{[A-Za-z0-9_.\/\@%+,:=-]+};
+
+# One leading `cd <literal path> &&` sets the directory the rest of the command line runs in.
+my ($LEAD_CD, $LEAD_REST) = $cmd =~ m{^\s*cd[ \t]+((?!-)$LITERAL_WORD)[ \t]*&&[ \t]*(.*)\z}s;
+my $LEAD_DIR = !defined $LEAD_CD ? $HOOK_CWD
+    : $LEAD_CD =~ m{^/} ? $LEAD_CD
+    : defined $HOOK_CWD ? "$HOOK_CWD/$LEAD_CD" : undef;
+my $lead_cd_seen = 0;
+# Set by any other cd, pushd, or popd: later jj commands run in a directory the hook cannot name.
+my $cwd_unknown = 0;
+# Workspace of the last jj verdict that depends on it, for the block message.
+my $workspace_state = 'unknown';
+
+# Variables assigned a literal by the leading statements of the command line (`W=/repo; git -C $W
+# log`). They hold only for the git statement that directly follows those assignments, only when
+# every statement before it is a plain assignment of a value without whitespace, glob, quote-dependent,
+# or splitting characters, and only when none of them sets IFS: any other command before git
+# (declare, export, eval, printf -v, read, a loop) or an IFS change can make the unquoted expansion
+# split into other arguments. A later word naming the variable also drops it.
+my %LITERAL_VAR;
+# Index of the top-level segment (from lex_segments) that may use %LITERAL_VAR.
+my $LITERAL_SEG = -1;
+{
+    my $s = defined $LEAD_REST ? $LEAD_REST : $cmd;
+    my $value = qr{[A-Za-z0-9_.\/\@:+-]+};
+    my $assign = qr{[A-Za-z_]\w*=(?:$value|'$value'|"$value")};
+    my (%seen, $statements);
+    $statements = 0;
+    while ($s =~ s{^[ \t]*((?:$assign[ \t]+)*$assign)[ \t]*(?:;|&&|\n)}{}) {
+        my $stmt = $1;
+        $statements++;
+        while ($stmt =~ /([A-Za-z_]\w*)=["']?($value)/g) { $seen{$1} = $2; }
+    }
+    if (%seen and !exists $seen{IFS} and $s =~ /^[ \t]*git[ \t]/) {
+        %LITERAL_VAR = %seen;
+        $LITERAL_SEG = $statements + (defined $LEAD_CD ? 1 : 0);
+    }
+    for my $name (keys %LITERAL_VAR) {
+        delete $LITERAL_VAR{$name} if $s =~ /(?<![\w\$\{])\Q$name\E(?!\w)/;
+    }
+}
+# Depth and top-level index of the segment being classified; the assignments above hold only for
+# the top-level segment $LITERAL_SEG.
+our $SEG_DEPTH = 0;
+our $SEG_INDEX = -1;
+
+# jj verdicts that pass in a non-default workspace when jj_workspace_check confirms the conditions,
+# and the others whose block message depends on the workspace.
+my %JJ_WORKSPACE_MOVE = map { $_ => 1 } qw(jj-edit jj-next jj-prev jj-new jj-abandon);
+my %JJ_WORKSPACE_VERDICT = (%JJ_WORKSPACE_MOVE, map { $_ => 1 } qw(jj-undo jj-redo jj-op jj-restore jj-bisect jj-sparse));
 
 # Wrappers whose operand is the real command, e.g. `xargs git log` classifies as `git log`.
 my %WRAPPER = map { $_ => 1 } qw(
@@ -293,8 +366,10 @@ sub lex_segments {
 # verdicts, never `git` or `depth`: the override exists for a reviewed jj push, not to run git.
 sub verdict_for_segment {
     my ($tokens, $depth, $allow) = @_;
+    local $SEG_DEPTH = $depth;
     my @t = @{$tokens};
     my $wrapped = $depth > 0;
+    my $assigned = 0;
 
     # Environment that swaps the config jj reads, which can change the identity the push check relies on.
     my $jj_env = 0;
@@ -306,11 +381,10 @@ sub verdict_for_segment {
         $git_env = 1 if $key =~ /^GIT_(?:EXTERNAL_DIFF|PAGER|SSH\w*|ASKPASS|EDITOR|SEQUENCE_EDITOR|PROXY_COMMAND|CONFIG_(?:GLOBAL|SYSTEM|COUNT|PARAMETERS|KEY_\d+|VALUE_\d+)|TRACE\w*|DIR|WORK_TREE|EXEC_PATH|TEMPLATE_DIR)$/;
         return;
     };
-    # In claude mode a jj push keeps its verdict, which the push branch below allows.
+    # A push keeps its verdict: the scan decides it, and the override only reaches the scan.
     my $lift = sub {
         my ($v) = @_;
-        return q{} if $allow and $v =~ /^jj-/ and $v ne 'jj-push-wrapper'
-            and !($CLAUDE_MODE and $v eq 'jj-push');
+        return q{} if $allow and $v =~ /^jj-/ and $v !~ /^jj-push/;
         return $v;
     };
 
@@ -324,6 +398,7 @@ sub verdict_for_segment {
             # The override is honoured where it is written, so it also works one level down
             # inside a shell payload.
             $allow = 1 if $key =~ /^(?:CLAUDE_)?ALLOW_DESTRUCTIVE_GIT$/ and $val eq '1';
+            $assigned = 1;
             $note_env->($key);
             shift @t;
             next;
@@ -395,16 +470,30 @@ sub verdict_for_segment {
     $prog =~ s{^.*/}{};
     shift @t;
     my @a = map { $_->{text} } @t;
+    my $computed = grep { is_dynamic($_->{text}) or $_->{expansion} } @t;
+
+    if ($prog =~ /^(?:cd|pushd|popd)$/) {
+        if (!$depth and !$wrapped and defined $LEAD_CD and !$lead_cd_seen) { $lead_cd_seen = 1; }
+        else { $cwd_unknown = 1; }
+        return q{};
+    }
 
     if ($prog eq 'jj') {
         my $v = jj_verdict($depth, $allow, $jj_env, @a);
-        return 'jj-push-wrapper' if $CLAUDE_MODE and $wrapped and $v eq 'jj-push';
+        return 'jj-push-wrapper' if $wrapped and $v eq 'jj-push';
         return $v if $v eq 'jj-push-wrapper';
-        if ($CLAUDE_MODE and $v eq 'jj-push') {
-            return 'jj-push-input' if grep { is_dynamic($_->{text}) or $_->{expansion} } @t;
+        if ($v eq 'jj-push') {
+            return 'jj-push-input' if $computed;
             @push_argv = ($tokens->[0]{text}, @a);
             # Assignments are checked against the original command by the scanner.
             $push_argv[0] = 'jj' if $push_argv[0] =~ /=/;
+        }
+        if (!$allow and $JJ_WORKSPACE_VERDICT{$v}) {
+            # Anything else on the line (a computed cd, a sourced script, pushd) can move the shell
+            # away from the directory the check inspects, so the line must be this one command.
+            $workspace_state = ($wrapped or $assigned or $computed or $depth or !single_command_line())
+                ? 'unknown' : jj_workspace_check($v, @a);
+            return q{} if $workspace_state eq 'pass';
         }
         return $lift->($v);
     }
@@ -493,7 +582,13 @@ sub aitools_program_index {
 
 my %GIT_READONLY = map { $_ => 1 } qw(
     status log diff show blame rev-parse ls-files ls-tree ls-remote merge-base rev-list cat-file
-    grep describe shortlog name-rev for-each-ref show-ref count-objects check-ignore version
+    grep describe shortlog name-rev for-each-ref show-ref count-objects check-ignore version diff-tree
+);
+
+# Options of `git config <key>` that keep it a read of one key.
+my %GIT_CONFIG_READ_OPT = map { $_ => 1 } qw(
+    --global --system --local --worktree --show-origin --show-scope --includes --no-includes -z --null
+    --bool --int --bool-or-int --path --expiry-date
 );
 
 # Global options whose value is the next word when written without `=`.
@@ -504,7 +599,16 @@ my %GIT_GLOBAL_VALUE_OPT = map { $_ => 1 } qw(-C -c --git-dir --work-tree --name
 # planted fetch.* key rewrites what an allowed `git fetch` does) are covered by the same pattern.
 sub git_config_runs_program {
     my ($kv) = @_;
-    return $kv =~ /^(?:core\.(?:fsmonitor|pager|editor|sshcommand|askpass|hookspath|gitproxy)|alias\.|pager\.|diff\.external|credential\.|include|url\.|protocol\.|gpg\.|filter\.|uploadpack\.|receive\.|man\.|browser\.|help\.|sequence\.|core\.alternaterefscommand|diff\..*\.(?:textconv|command)|merge\..*\.driver|mergetool\.|difftool\.|http\.proxy|remote\.|fetch\.)/i;
+    return $kv =~ /^(?:core\.(?:fsmonitor|pager|editor|sshcommand|askpass|hookspath|gitproxy)|alias\.|pager\.|diff\.external|credential\.|include|url\.|protocol\.|gpg\.|filter\.|uploadpack\.|receive\.|man\.|browser\.|help\.|sequence\.|core\.alternaterefscommand|diff\..*\.(?:textconv|command)|merge\..*\.driver|mergetool\.|difftool\.|http\.proxy|remote\.|fetch\.|tar\.)/i;
+}
+
+# The -c values among those that run nothing: a pager of cat or none, and no external diff.
+sub git_config_harmless {
+    my ($key, $val) = $_[0] =~ /^([^=]*)=(.*)$/s or return 0;
+    $key = lc $key;
+    return 1 if $key eq 'core.pager' and ($val eq 'cat' or $val eq q{});
+    return 1 if $key eq 'diff.external' and $val eq q{};
+    return 0;
 }
 
 # Long options that run a program, write a file, or read outside the repository. git resolves a unique
@@ -568,7 +672,9 @@ sub git_blocked {
     while (@a) {
         my $x = $a[0];
         if (is_dynamic($x)) {
-            return 1 unless $x =~ /^--work-tree=(.*)$/s and safe_dynamic_path($1, $q[0]);
+            my ($opt, $path) = $x =~ /^(--work-tree|--git-dir)=(.*)$/s;
+            return 1 unless defined $opt
+                and (literal_var_path($path) or ($opt eq '--work-tree' and safe_dynamic_path($path, $q[0])));
         }
         last unless $x =~ /^-/;
         shift @a;
@@ -584,10 +690,13 @@ sub git_blocked {
             return 1 unless @a;
             my $v  = shift @a;
             my $vq = shift @q;
-            return 1 if ($x eq '-c' or $x eq '--config-env') and git_config_runs_program($v);
-            return 1 if is_dynamic($v) and !(($x eq '-C' or $x eq '--work-tree') and safe_dynamic_path($v, $vq));
+            return 1 if $x eq '--config-env' and git_config_runs_program($v);
+            return 1 if $x eq '-c' and git_config_runs_program($v) and !git_config_harmless($v);
+            return 1 if is_dynamic($v)
+                and !(($x eq '-C' or $x eq '--work-tree') and safe_dynamic_path($v, $vq))
+                and !(($x eq '-C' or $x eq '--work-tree' or $x eq '--git-dir') and literal_var_path($v));
         } elsif ($x =~ /^-c(.+)$/s) {
-            return 1 if git_config_runs_program($1);
+            return 1 if git_config_runs_program($1) and !git_config_harmless($1);
         }
     }
     return 0 unless @a;
@@ -609,7 +718,23 @@ sub git_blocked {
     }
     if ($sub eq 'config') {
         return 1 if grep { /^(?:--add|--unset|--unset-all|--replace-all|--edit|-e|--rename-section|--remove-section|--file|-f|--blob)(?:=|$)/ } keys %opt;
-        return (grep { /^(?:--get|--get-all)$/ } keys %opt) ? 0 : 1;
+        return 0 if grep { /^(?:--get|--get-all)$/ } keys %opt;
+        # `git config <section>.<key>` with only scope or type options reads one key. Requiring the
+        # dot keeps subcommands such as `git config edit` out.
+        return 1 unless @pos == 1 and !is_dynamic($pos[0]) and $pos[0] =~ /^[A-Za-z0-9-]+(?:\.\S*)?\.[A-Za-z][A-Za-z0-9-]*$/;
+        return (grep { !$GIT_CONFIG_READ_OPT{$_} and !/^--type=[a-z-]+$/ } keys %opt) ? 1 : 0;
+    }
+    # Without --output, -o, --remote, or --exec (or an abbreviation of them), archive writes the
+    # archive to stdout and runs nothing. A computed argument could be any of them.
+    if ($sub eq 'archive') {
+        for my $x (@a) {
+            last if $x eq '--';
+            return 1 if is_dynamic($x) or $x =~ /^-[A-Za-z0-9]*o/;
+            my ($name) = $x =~ /^(--[^=]+)/ or next;
+            next if length $name < 3;
+            for my $d (qw(--output --remote --exec)) { return 1 if index($d, $name) == 0; }
+        }
+        return 0;
     }
     if ($sub eq 'branch') {
         return 1 if grep { /^(?:-d|-D|-m|-M|-c|-C|-f|-u|--delete|--move|--copy|--force|--set-upstream-to(?:=.*)?|--unset-upstream|--edit-description|--track|--no-track|-t)$/ } keys %opt;
@@ -709,6 +834,15 @@ sub safe_dynamic_path {
     return $rest !~ /[\$`]/;
 }
 
+# A path that is a top-level literal assignment's variable, quoted or not, with an optional literal
+# suffix (`$W`, `${W}/sub`): the shell expands it to that one literal word.
+sub literal_var_path {
+    my ($v) = @_;
+    return 0 if $SEG_DEPTH or $SEG_INDEX != $LITERAL_SEG;
+    my ($name, $braced) = $v =~ m{^\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})(?:/[A-Za-z0-9_.\@%+,:=-]*)*$} or return 0;
+    return exists $LITERAL_VAR{defined $name ? $name : $braced} ? 1 : 0;
+}
+
 # jj 0.45 built-in subcommands, from `jj --help`, plus the hidden built-in names debug, obslog, and
 # evolution-log, and op, the CLI alias of operation. A config alias cannot shadow any of these, so any
 # other name may be a user alias expanding to a blocked command. That includes the default config
@@ -747,7 +881,10 @@ sub jj_verdict {
     my @p   = @{$pos};
     my $sub = @p ? shift @p : q{};
 
-    return 'jj-identity' if jj_identity_override($jj_env, @args);
+    # The override never lifts this for a push: the private-commit check is what the scan trusts.
+    if (jj_identity_override($jj_env, @args)) {
+        return ($sub eq 'git' and @p and $p[0] eq 'push') ? 'jj-push-identity' : 'jj-identity';
+    }
     return 'jj-dynamic' if is_dynamic($sub);
     return 'jj-alias' if length $sub and !$JJ_BUILTIN{$sub};
     if ($sub eq 'util' and @p and $p[0] eq 'exec') {
@@ -784,6 +921,108 @@ sub jj_verdict {
     return q{};
 }
 
+# Runs a read-only jj command in $dir and returns its stdout, or undef when it fails.
+sub jj_read {
+    my ($dir, $repo, @args) = @_;
+    my @argv = ('jj', '--ignore-working-copy', '--no-pager', '--color=never',
+        (defined $repo ? ('--repository', $repo) : ()), @args);
+    my $pid = open(my $fh, '-|');
+    return undef unless defined $pid;
+    if (!$pid) {
+        open STDERR, '>', '/dev/null';
+        chdir $dir or exit 127;
+        exec { $argv[0] } @argv;
+        exit 127;
+    }
+    local $/;
+    my $out = <$fh>;
+    close $fh;
+    return $? == 0 ? (defined $out ? $out : q{}) : undef;
+}
+
+# True when the command line is one command, optionally after the one leading `cd <literal> &&`: the
+# same shape a push must have.
+sub single_command_line {
+    my $segments = () = lex_segments($cmd);
+    return $segments == (defined $LEAD_CD ? 2 : 1);
+}
+
+# Each workspace has its own working copy, so moving @ in a workspace other than `default` rewrites
+# only that workspace's files. Returns 'pass' when the command may run without the override,
+# 'secondary' when the workspace is not the default one but the command is outside the rule,
+# 'default', or 'unknown' when the directory or workspace cannot be determined (fail closed).
+# The rule: jj new <rev>, jj edit <rev> (no other workspace's working copy in <rev>::), jj next and jj prev
+# (without --edit), and jj abandon of mutable revisions authored by the user that no other
+# workspace's working copy descends from; options other than the ones parsed here block.
+sub jj_workspace_check {
+    my ($v, @a) = @_;
+    return 'unknown' if $cwd_unknown or !defined $LEAD_DIR;
+    my ($repo, $sub, @revs);
+    my $supported = 1;
+    my %value_opt = (
+        'jj-edit'    => { '-r' => 1 },
+        'jj-new'     => { '-r' => 1, '--revision' => 1, '-o' => 1, '--onto' => 1, '-m' => 0, '--message' => 0 },
+        'jj-abandon' => { '-r' => 1 },
+    );
+    my %flag_opt = (
+        'jj-next'    => { '--conflict' => 1, '--no-edit' => 1 },
+        'jj-prev'    => { '--conflict' => 1, '--no-edit' => 1 },
+        'jj-abandon' => { '--retain-bookmarks' => 1, '--restore-descendants' => 1 },
+    );
+    while (@a) {
+        my $x = shift @a;
+        if ($x =~ /^(?:-R|--repository)(?:=(.+))?$/s) {
+            $repo = defined $1 ? $1 : shift @a;
+            return 'unknown' unless defined $repo and length $repo;
+            next;
+        }
+        next if $x eq '--no-pager' or $x eq '--quiet' or $x =~ /^--color=\w+$/;
+        if ($x eq '--color') { shift @a; next; }
+        my ($name, $val) = $x =~ /^(--?[^=]+)(?:=(.*))?$/s;
+        if (defined $name) {
+            my $takes = $value_opt{$v} ? $value_opt{$v}{$name} : undef;
+            if (defined $takes) {
+                $val = shift @a unless defined $val;
+                return 'unknown' unless defined $val;
+                push @revs, $val if $takes;
+            } elsif (!defined $val and $flag_opt{$v} and $flag_opt{$v}{$name}) {
+            } else {
+                $supported = 0;
+            }
+            next;
+        }
+        if (!defined $sub) { $sub = $x; next; }
+        push @revs, $x;
+    }
+    my $dir = $LEAD_DIR;
+    my $name = jj_read($dir, $repo, 'workspace', 'list', '-T', 'if(self.current_workspace(), self.name() ++ "\n")');
+    return 'unknown' unless defined $name and $name =~ /^([^\n]+)\n\z/;
+    return 'default' if $1 eq 'default';
+    # A workspace can be renamed, so the name alone does not identify the primary checkout. A
+    # secondary workspace stores a pointer file at .jj/repo; the primary checkout has the directory.
+    my $root = jj_read($dir, $repo, 'workspace', 'root');
+    return 'unknown' unless defined $root and $root =~ m{^(/[^\n]*)\n\z};
+    return 'default' unless lstat("$1/.jj/repo") and -f _;
+    return 'secondary' unless $supported and $JJ_WORKSPACE_MOVE{$v};
+
+    if ($v eq 'jj-next' or $v eq 'jj-prev') {
+        return (grep { !/^\d+$/ } @revs) ? 'secondary' : 'pass';
+    }
+    return 'pass' if $v eq 'jj-new';
+    return 'secondary' if $v eq 'jj-edit' and @revs != 1;
+    @revs = ('@') if !@revs;
+    my $targets = join(' | ', map { "($_)" } @revs);
+    my $ids = jj_read($dir, $repo, 'log', '--no-graph', '-r', $targets, '-T', 'commit_id ++ "\n"');
+    return 'secondary' unless defined $ids and length $ids;
+    # Editing or abandoning a revision rewrites its descendants, so another workspace's working copy
+    # must not be among them.
+    my $others = "($targets):: & (working_copies() ~ \@)";
+    $others = "(($targets) ~ (mine() & mutable())) | (($targets):: & (working_copies() ~ \@))"
+        if $v eq 'jj-abandon';
+    my $bad = jj_read($dir, $repo, 'log', '--no-graph', '-r', $others, '-T', 'commit_id ++ "\n"');
+    return (defined $bad and !length $bad) ? 'pass' : 'secondary';
+}
+
 sub classify {
     my ($text, $depth, $allow) = @_;
     # Bounded to 4 levels so a self-referential payload cannot spin. Past that the shell would still
@@ -792,7 +1031,10 @@ sub classify {
     # A push is reported last: it is allowed (claude) or has its own banner, so it must not hide a
     # later segment's verdict, which always blocks.
     my $push = q{};
+    my $index = -1;
     for my $seg (lex_segments($text)) {
+        $index++;
+        local $SEG_INDEX = $depth ? -1 : $index;
         my $v = verdict_for_segment($seg, $depth, $allow);
         next unless length $v;
         return $v if $v ne 'jj-push';
@@ -803,16 +1045,20 @@ sub classify {
 
 my $allow_all = $cmd =~ /^\s*(?:CLAUDE_)?ALLOW_DESTRUCTIVE_GIT=1\s/ ? 1 : 0;
 my $verdict = classify($cmd, 0, $allow_all);
-print "$verdict\n" if length $verdict;
-print encode_json(\@push_argv), "\n" if $CLAUDE_MODE and $verdict eq 'jj-push';
+if (length $verdict) {
+    print "$verdict\n";
+    # The push scan runs in the leading cd's directory and checks the command after it.
+    print encode_json({ argv => \@push_argv, cd => $LEAD_CD, rest => $LEAD_REST,
+        workspace => $workspace_state }), "\n";
+}
 exit 0;
 PERL
 
-if ! verdict="$(HOOK_CMD="$command" HOOK_MODE="$mode" perl -e "$perl_prog")"; then
+if ! verdict="$(HOOK_CMD="$command" HOOK_CWD="$event_cwd" perl -e "$perl_prog")"; then
         printf '%s\n' 'Command classification failed (ORCH-P005).' >&2
         exit 2
 fi
-push_argv=${verdict#*$'\n'}
+verdict_info=${verdict#*$'\n'}
 verdict=${verdict%%$'\n'*}
 
 # An `[[ ... ]] && exit 0` here would leave the whole list returning 1 on the common path,
@@ -849,13 +1095,12 @@ if [[ $verdict == jj-push-input ]]; then
 fi
 
 if [[ $verdict == jj-push ]]; then
-        if [[ $mode == claude ]]; then
-                if ! command -v python3 >/dev/null 2>&1; then
-                        echo 'jj git push blocked (ORCH-P005): Python is unavailable for the secret scan.' >&2
-                        exit 2
-                fi
-                scan_status=0
-                HOOK_PUSH_ARGV="$push_argv" HOOK_PUSH_COMMAND="$command" HOOK_INPUT="$input" python3 - <<'PY' || scan_status=$?
+        if ! command -v python3 >/dev/null 2>&1; then
+                echo 'jj git push blocked (ORCH-P005): Python is unavailable for the secret scan.' >&2
+                exit 2
+        fi
+        scan_status=0
+        HOOK_PUSH_INFO="$verdict_info" HOOK_PUSH_COMMAND="$command" HOOK_INPUT="$input" python3 - <<'PY' || scan_status=$?
 import fnmatch
 import json
 import os
@@ -877,16 +1122,36 @@ def run(args, cwd, *, data=None, env=None):
                           stderr=subprocess.PIPE, timeout=60, env=env)
 
 
+# github.com/<owner>/<repo> over https (optionally with user info) or ssh.
+GITHUB_REMOTE = re.compile(r"(?:https://(?:[^@/\s]+@)?github\.com/|ssh://git@github\.com/|git@github\.com:)"
+                           r"([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)/[A-Za-z0-9._-]+/?", re.IGNORECASE)
+
+
+def github_owner(url):
+    match = GITHUB_REMOTE.fullmatch(url)
+    return match.group(1).lower() if match else None
+
+
 def scan_push():
-    argv = json.loads(os.environ["HOOK_PUSH_ARGV"])
-    words = shlex.split(os.environ["HOOK_PUSH_COMMAND"])
+    info = json.loads(os.environ["HOOK_PUSH_INFO"])
+    argv = info["argv"]
+    lead_cd = info.get("cd")
+    # After one leading `cd <path> &&`, the rest of the command line must be the push alone.
+    command = info["rest"] if lead_cd is not None else os.environ["HOOK_PUSH_COMMAND"]
+    words = shlex.split(command)
+    # The override holds only when every assignment of it says 1 (`ALLOW...=1 ALLOW...=0` does not).
+    overrides = []
     while words and re.match(r"^[A-Za-z_]\w*=", words[0]):
-        key = words.pop(0).split("=", 1)[0]
+        key, _, value = words.pop(0).partition("=")
         if key not in ("ALLOW_DESTRUCTIVE_GIT", "CLAUDE_ALLOW_DESTRUCTIVE_GIT"):
             block("environment assignments cannot be verified; run the push directly.")
+        overrides.append(value == "1")
+    override = bool(overrides) and all(overrides)
     if words != argv or not argv or os.path.basename(argv[0]) != "jj":
         block("run one literal jj git push command without shell operators.")
     cwd = json.loads(os.environ["HOOK_INPUT"]).get("cwd") or os.getcwd()
+    if lead_cd is not None:
+        cwd = os.path.join(cwd, lead_cd)
     base = [argv[0]]
     selected = {"bookmark": [], "tag": [], "change": [], "revision": [], "remote": []}
     mode = None
@@ -1026,6 +1291,7 @@ def scan_push():
             named[kind].update(row["name"] for row in rows)
     working_copy = resolve("@", required=True) if snapshot else set()
     commits = set()
+    pushed_bookmarks = {}
     for remote in remotes:
         targets = set(direct)
         default_ids = None
@@ -1057,6 +1323,8 @@ def scan_push():
                     names.add(name)
                 elif not explicit and mode is None and name in tracked and set(ids) & default_ids:
                     names.add(name)
+            if kind == "bookmark":
+                pushed_bookmarks[remote] = set(names)
             for name in names:
                 ids = local.get(name, [])
                 if len(ids) > 1 or len(remote_refs.get(name, [])) > 1:
@@ -1070,6 +1338,44 @@ def scan_push():
             if working_copy and resolve("::" + target_expr) & working_copy:
                 block("the push would snapshot a working-copy target. Run jj commit <paths> -m <message>, then push @-.")
             commits.update(remote_commits)
+
+    # A remote whose every push URL is github.com/<trusted owner>/... may receive any bookmark.
+    # Elsewhere (another owner, another host, or a URL that cannot be read) the remote's default
+    # branch needs the override: the HEAD it last advertised, and main and master in any case.
+    trusted_owners = {owner.lower() for owner in
+                      re.split(r"[\s,]+", os.environ.get("AGENT_TRUSTED_GITHUB_OWNERS", "")) if owner}
+    root = run(base + ["--ignore-working-copy", "--no-pager", "--color=never", "git", "root"], cwd)
+    git_dir = root.stdout.decode("utf-8", errors="surrogateescape").strip() if root.returncode == 0 else ""
+
+    def git_lines(args):
+        if not git_dir:
+            return []
+        try:
+            result = run(["git", "--git-dir=" + git_dir] + args, cwd)
+        except OSError:
+            return []
+        if result.returncode != 0:
+            return []
+        return result.stdout.decode("utf-8", errors="surrogateescape").splitlines()
+
+    for remote in sorted(remotes):
+        owners = {github_owner(url) for url in git_lines(["remote", "get-url", "--push", "--all", remote])}
+        if owners and None not in owners and owners <= trusted_owners:
+            continue
+        defaults = {"main", "master"}
+        head = git_lines(["symbolic-ref", "-q", "refs/remotes/" + remote + "/HEAD"])
+        prefix = "refs/remotes/" + remote + "/"
+        if len(head) == 1 and head[0].startswith(prefix):
+            defaults.add(head[0][len(prefix):])
+        hit = sorted(pushed_bookmarks.get(remote, set()) & defaults)
+        if hit and not override:
+            again = ("cd " + lead_cd + " && " if lead_cd is not None else "") \
+                + "ALLOW_DESTRUCTIVE_GIT=1 " + shlex.join(argv)
+            print("jj git push blocked (ORCH-P005): remote " + json.dumps(remote)
+                  + " is not a repository of a trusted GitHub owner, and this push updates its default branch "
+                  + ", ".join(hit) + ".\nOnly when the user asked for this push, rerun it with the override"
+                  + " (the secret scan still runs):\n  " + again, file=sys.stderr)
+            raise SystemExit(2)
 
     def locations(diff):
         mapping = {}
@@ -1156,23 +1462,20 @@ try:
 except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
     block("the secret scan could not be completed; no push was authorized.")
 PY
-                if [[ $scan_status -ne 0 ]]; then
-                        echo 'jj git push blocked (ORCH-P005): secret verification failed.' >&2
-                        exit 2
-                fi
-                exit 0
+        if [[ $scan_status -ne 0 ]]; then
+                echo 'jj git push blocked (ORCH-P005): push verification failed.' >&2
+                exit 2
         fi
+        exit 0
+fi
+
+if [[ $verdict == jj-push-identity ]]; then
         cat >&2 <<'EOF'
-❌ jj git push blocked (ORCH-P005)
+❌ jj git push with an identity override blocked (ORCH-P005)
 
-jj runs no Git hooks, so the gitleaks pre-commit scan never saw these commits.
-Scan exactly what would be pushed:
-  jj git push --dry-run <arguments>     (shows the bookmarks and commits to push)
-  gitleaks git --config ~/.config/gitleaks/config.toml --log-opts="<remote>/<bookmark>..<commit>"
-                                        (a new bookmark: --log-opts="<commit> --not --remotes")
-
-This environment cannot ask the user to confirm a push. The override prefix lifts this block without
-a person confirming (ALLOW_DESTRUCTIVE_GIT=1 <command>); use it only for a push the user asked for.
+This push overrides the jj user, loads another config, or allows private commits, which disables the
+check that stops jj git push from sending commits you did not author. ALLOW_DESTRUCTIVE_GIT=1 does not
+lift this block; push without --config user.*, --config-file, --allow-private, or JJ_* identity variables.
 EOF
         exit 2
 fi
@@ -1192,16 +1495,36 @@ EOF
         jj-edit | jj-next | jj-prev | jj-new | jj-bisect | jj-sparse) detail="This moves the working-copy revision, rewriting the files every session sharing this checkout is editing (jj bisect checks out each revision it tests; jj sparse changes which files exist on disk)." ;;
         jj-abandon) detail="jj abandon drops a revision, including working-copy changes you did not make when it is @." ;;
         jj-restore) detail="jj restore without paths overwrites the working copy (or the --into revision) wholesale, including changes you did not make." ;;
-        jj-undo | jj-redo | jj-op) detail="Rewinding the operation log also rewinds the files other sessions are editing." ;;
+        jj-undo | jj-redo | jj-op) detail="The operation log is shared by every workspace, so rewinding it also rewinds what other sessions did and the files they are editing." ;;
         jj-dynamic) detail="The subcommand is computed when the shell runs it, so the hook cannot tell whether it is destructive; spell it literally." ;;
         jj-alias) detail="This is not a jj built-in subcommand, so it may be an alias that expands to a destructive one; run the built-in it stands for (status, not st)." ;;
         jj-identity) detail="This overrides the jj user, loads another config, or allows private commits, which disables the check that stops jj git push from sending commits you did not author." ;;
+        esac
+        workspace_rule="In a secondary jj workspace (from jj workspace add, not the primary checkout), these pass
+without the prefix when the command line is that one literal jj command, optionally after one leading
+\`cd <path> &&\` (no wrapper, environment prefix, --config, or options beyond -R, --no-pager, --quiet,
+and --color): jj new <rev>, jj edit <rev>, jj next and jj prev (without --edit), and jj abandon of
+mutable revisions you authored, when no other workspace's working copy descends from the edited or
+abandoned revision."
+        context=""
+        case "$verdict" in
+        jj-edit | jj-next | jj-prev | jj-new | jj-abandon | jj-undo | jj-redo | jj-op | jj-restore | jj-bisect | jj-sparse)
+                if [[ $verdict_info == *'"workspace":"secondary"'* ]]; then
+                        context="This workspace is not the default one, but the command is outside what passes here.
+$workspace_rule"
+                else
+                        context="This is the default workspace (the primary checkout), or the hook could not determine
+the workspace (no jj repository, a wrapper, a computed argument, or another command on the line).
+Assume other sessions are working in this same checkout right now.
+$workspace_rule"
+                fi
+                ;;
         esac
         cat >&2 <<EOF
 ❌ Destructive jj operation blocked (ORCH-P005)
 
 $detail
-Assume other Claude Code sessions are working in this same checkout right now.
+$context
 
 Use instead:
   Start a change       jj new (on top of @; the files stay as they are)
@@ -1234,7 +1557,7 @@ and ALLOW_DESTRUCTIVE_GIT=1 does not lift this block. Writes go through jj:
   branch, checkout -b jj bookmark create <b> -r @
   fetch               git fetch <remote> [<ref>...] is allowed (named remote, no local-branch refspec,
                       no --prune or --upload-pack); jj git fetch --remote <r> --branch <b> also works
-  push                jj git push -b <b>  (still gated: see the jj git push block)
+  push                jj git push -b <b>  (run directly; the hook scans it with gitleaks first)
   clone               ghq get <url>
   no .jj/ directory   run jj git init --colocate in a repo you are working in, or stay on read-only git
 

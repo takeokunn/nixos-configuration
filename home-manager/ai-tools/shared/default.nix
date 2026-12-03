@@ -21,6 +21,15 @@ rec {
   # gh token into NIX_CONFIG (home-manager/vcs/gh/default.nix), and an agent launched from that shell
   # would otherwise hand it and any GitHub token to every command it runs. CLAUDE_CODE_MESSAGING_TOKEN
   # is left alone: the host app needs it.
+  # GitHub owners whose repositories the agents treat as the user's own: Codex trusts their ghq
+  # checkouts (codex/ghq-trust.sh), and block-destructive-git lets a push to their default branch
+  # through without the override prefix.
+  trustedGithubOwners = [
+    "takeokunn"
+    "nerima-lisp"
+    "nerima-games"
+  ];
+
   agentScrubbedEnvNames = [
     "NIX_CONFIG"
     "GH_TOKEN"
@@ -102,7 +111,6 @@ rec {
     "sparse-checkout"
     "checkout-index"
     "format-patch"
-    "archive"
   ];
 
   # Subcommands that never write the working tree, the index, or a local branch. Codex uses them to
@@ -206,9 +214,10 @@ rec {
 
   # `rm -rf /*` cannot be listed: a Claude Code glob `*` also matches `/tmp/x`, which
   # agents delete routinely. Every top-level directory except /tmp, /private/tmp, and /var/folders is
-  # listed instead, with `*` so paths below it are covered (`/Users*` includes a home directory's
-  # contents; relative paths pass). The literal `/*`, `/`, `~`, and `$HOME/*` forms for Claude Code are
-  # caught by a regex rule in ai-prompts/hooks/rules.toml.
+  # listed instead, with `*` so paths below it are covered (relative paths pass). /Users and /home are
+  # not listed: `*` would also cover worktrees under a home directory, so a regex rule in
+  # ai-prompts/hooks/rules.toml denies them down to a home directory's direct children. That rule also
+  # catches the literal `/*`, `/`, `~`, and `$HOME/*` forms for Claude Code.
   bashDenyPatterns = [
     "rm -rf /"
     "rm -rf //*"
@@ -227,8 +236,6 @@ rec {
     "rm -rf /dev*"
     "rm -rf /proc*"
     "rm -rf /sys*"
-    "rm -rf /Users*"
-    "rm -rf /home*"
     "rm -rf /Volumes*"
     "rm -rf /cores*"
     "rm -rf /srv*"
