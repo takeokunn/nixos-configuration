@@ -122,11 +122,12 @@ let
       # finished in 12 s without the required put_page call.
       gbrain config set models.dream.patterns ${dreamSubagentModel}
       gbrain config set agent.use_gateway_loop true
-      # The triage judge returns a small JSON verdict. gbrain counts `claude-cli:haiku` as a
-      # non-thinking model, so the default 2048-token cap gets no headroom while the CLI still lets
-      # haiku think, and some verdicts came back empty at max_tokens. At 1024 or below the claude-cli
-      # provider starts the CLI with thinking off.
-      gbrain config set dream.triage.max_tokens 1024
+      # The triage verdict carries up to eight verbatim quotes, and quotes from Japanese transcripts
+      # alone can pass 1024 tokens; one transcript's verdict took 885 to 1240 output tokens across
+      # runs. gbrain counts `claude-cli:haiku` as a non-thinking model, so the default 2048-token cap
+      # leaves no headroom for the thinking the CLI still enables. A capped call returns an empty
+      # verdict that is retried only after a backoff.
+      gbrain config set dream.triage.max_tokens 8192
       # The default 300 s triage budget left over 200 transcripts untriaged every night, so the
       # backlog never drained; synthesis reads only triaged transcripts.
       gbrain config set dream.triage.max_ms 900000
