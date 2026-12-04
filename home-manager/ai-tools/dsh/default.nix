@@ -91,6 +91,26 @@ let
     ++ lib.optional (server ? args && server.args != [ ]) "        args: ${builtins.toJSON server.args}"
     ++ lib.optional (server ? env && server.env != { }) "        env: ${builtins.toJSON server.env}";
 
+  # gbrain is the resident HTTP server Claude Code and Codex reach (home-manager/ai-tools/gbrain). Its
+  # bearer token reaches the header through the credentials provider's launch-environment layer,
+  # filled by the wrapper below; dsh strips `*TOKEN*` variables from the tool processes it spawns.
+  # The hook bridge passes an empty transcript_path and has no SessionEnd, so gbrain's capture
+  # hooks would bank nothing; dsh gets the memory tools only.
+  gbrainMcp = config.programs.claude-code.mcpServers.gbrain;
+  gbrainTokenVar = "GBRAIN_MCP_TOKEN";
+  gbrainRow = [
+    "    - id: mcp-gbrain"
+    "      name: '@deepseek-ai/dsh-mcp-client'"
+    "      config:"
+    "        serverName: gbrain"
+    "        transport: streamable-http"
+    "        url: ${gbrainMcp.url}"
+    "        headers: ${
+        builtins.toJSON { Authorization = "Bearer \${credential:${gbrainTokenVar}}"; }
+      }"
+    "        expandTemplates: true"
+  ];
+
   # PreToolUse guards. dsh has no hooks of its own; the experimental bridge package runs Claude Code
   # command hooks on its interception seams. Both tarballs are pinned to the installed dsh version, and
   # their peers are linked to the copies inside the dsh package so the bridge shares the running
@@ -224,6 +244,7 @@ let
         "- insert:"
       ]
       ++ lib.concatMap (name: mcpRow name mcpServers.${name}) (builtins.attrNames mcpServers)
+      ++ gbrainRow
       ++ lib.optionals (guardHooks != null) (hooksRow guardHooks)
     )
     + "\n"
@@ -275,6 +296,10 @@ let
       rm $out/bin/dsh
       makeWrapper ${llmAgentsPkgs.dsh}/bin/dsh $out/bin/dsh \
         --set-default DSH_TELEMETRY_DISABLED 1 \
+        --run ${lib.escapeShellArg ''
+          if gbrain_header=$(${gbrainMcp.headersHelper} 2>/dev/null); then
+            export ${gbrainTokenVar}="$(printf '%s' "$gbrain_header" | ${pkgs.jq}/bin/jq -r '.Authorization | ltrimstr("Bearer ")')"
+          fi''} \
         ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin "--set SSH_AUTH_SOCK ${lib.escapeShellArg "${config.home.homeDirectory}/.gnupg/S.gpg-agent.ssh"}"} \
         ${lib.concatMapStringsSep " " (
           name: "--unset ${lib.escapeShellArg name}"
