@@ -105,9 +105,7 @@ let
     "        serverName: gbrain"
     "        transport: streamable-http"
     "        url: ${gbrainMcp.url}"
-    "        headers: ${
-        builtins.toJSON { Authorization = "Bearer \${credential:${gbrainTokenVar}}"; }
-      }"
+    "        headers: ${builtins.toJSON { Authorization = "Bearer \${credential:${gbrainTokenVar}}"; }}"
     "        expandTemplates: true"
   ];
 
