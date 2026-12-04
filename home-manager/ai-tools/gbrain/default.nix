@@ -36,6 +36,10 @@ let
   # facts but failed one session in four and held 21 GB. Dream's synthesis subagents also need a
   # tool loop, which gbrain's ollama recipe does not offer.
   chatModel = "claude-cli:haiku";
+  # Dream's subagents. gbrain gives a subagent the 32000-token output cap a thinking model needs
+  # only when the id matches `claude-<family>-5`; the `sonnet` alias gets 4096, which sonnet's
+  # thinking can spend before any tool call.
+  dreamSubagentModel = "claude-cli:claude-sonnet-5-5";
   claudeCli = "${config.programs.claude-code.finalPackage}/bin/claude";
   # Where `gbrain hook session-end` banks transcripts when nothing configures it; dream's synthesis
   # reads the same directory only once it is set explicitly.
@@ -112,8 +116,20 @@ let
       gbrain config set models.dream.triage ${chatModel}
       # Synthesis has its own model key, which outranks GBRAIN_CHAT_MODEL; models.tier.subagent
       # does not. Its subagents run on claude-cli only through gbrain's gateway-native loop.
-      gbrain config set models.dream.synthesize claude-cli:sonnet
+      gbrain config set models.dream.synthesize ${dreamSubagentModel}
+      # Patterns resolves the reasoning tier, which falls back to the haiku chat model. Its haiku
+      # subagents died on consecutive nights: one spent its output cap and ended max_tokens, the next
+      # finished in 12 s without the required put_page call.
+      gbrain config set models.dream.patterns ${dreamSubagentModel}
       gbrain config set agent.use_gateway_loop true
+      # The triage judge returns a small JSON verdict. gbrain counts `claude-cli:haiku` as a
+      # non-thinking model, so the default 2048-token cap gets no headroom while the CLI still lets
+      # haiku think, and some verdicts came back empty at max_tokens. At 1024 or below the claude-cli
+      # provider starts the CLI with thinking off.
+      gbrain config set dream.triage.max_tokens 1024
+      # The default 300 s triage budget left over 200 transcripts untriaged every night, so the
+      # backlog never drained; synthesis reads only triaged transcripts.
+      gbrain config set dream.triage.max_ms 900000
 
       # Moving the brain onto the declared model needs the single-writer lock, so it runs here,
       # until the database records that model and no migration is left open. A failure exits
