@@ -4487,7 +4487,9 @@ single computation, instead of each recomputing it independently."
                     (custom-theme-set-faces
                      theme '(gnus-group-news-low-empty ((t :inherit nil))))
                     (enable-theme theme)
-                    (set-cursor-color "#f8f8f2")))))
+                    ;; home-manager writes stylix-faces.el from Stylix: doom-dracula's chrome
+                    ;; (region, hl-line, cursor, mode-line) in the desktop's colour roles.
+                    (load (locate-user-emacs-file "stylix-faces") nil t)))))
 
   (with-eval-after-load 'doom-themes
     (setopt doom-themes-padded-modeline t)
@@ -4547,8 +4549,7 @@ single computation, instead of each recomputing it independently."
                   (global-hl-line-mode))))
 
   (with-eval-after-load 'hl-line
-    (set-face-attribute 'hl-line nil :inherit nil)
-    (set-face-background 'hl-line "#444642"))
+    (set-face-attribute 'hl-line nil :inherit nil))
 #+END_SRC
 ** idle-highlight-mode
 :PROPERTIES:

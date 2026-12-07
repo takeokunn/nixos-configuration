@@ -9,6 +9,9 @@
 let
   tangle = org-babel.lib.tangleOrgBabel { languages = [ "emacs-lisp" ]; };
   inherit (config.stylix) fonts;
+  c = config.lib.stylix.colors.withHashtag;
+  # The accent at 22% over ground (base00), precomputed: Emacs faces take no alpha.
+  selection = "#494161";
 in
 {
   xdg.desktopEntries.emacsclient-gui = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
@@ -38,6 +41,20 @@ in
     ;;; stylix-fonts.el --- Fonts from Stylix -*- lexical-binding: t; -*-
     (defconst my/stylix-monospace-family ${builtins.toJSON fonts.monospace.name})
     (defconst my/stylix-monospace-height ${toString (builtins.floor (fonts.sizes.terminal * 10))})
+  '';
+  # doom-dracula already shares Stylix's ground and purple; these faces bring its chrome in line
+  # with the desktop's colour roles. init.org loads this file once doom-dracula is enabled.
+  home.file.".emacs.d/stylix-faces.el".text = ''
+    ;;; stylix-faces.el --- doom-dracula chrome in Stylix roles -*- lexical-binding: t; -*-
+    (custom-set-faces
+     '(region ((t (:background "${selection}" :extend t))))
+     '(hl-line ((t (:background "${c.base01}"))))
+     '(cursor ((t (:background "${c.base0F}"))))
+     '(mode-line ((t (:background "${c.base01}" :box nil))))
+     '(mode-line-inactive ((t (:background "${c.base00}" :box nil :overline "#393a45"))))
+     '(doom-modeline-bar ((t (:background "${c.base0F}"))))
+     '(corfu-current ((t (:background "${selection}"))))
+     '(completions-common-part ((t (:foreground "${c.base0F}" :weight semibold)))))
   '';
   home.file.".emacs.d/misc/yasnippet.org".source = ./misc/yasnippet.org;
   home.file.".emacs.d/misc/mu4e-dashboard.org" = lib.mkIf (!pkgs.stdenv.hostPlatform.isDarwin) {
