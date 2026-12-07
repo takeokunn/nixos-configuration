@@ -1,6 +1,12 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   inherit (import ../../../shared/design.nix config.stylix.fonts) radius;
+  palette = config.lib.stylix.colors;
   systemctl = "${pkgs.systemd}/bin/systemctl";
 
   # Opened by Mod+Shift+E and the rail's power button. Each row is "label\0icon\x1f<name>"
@@ -76,8 +82,18 @@ in
     };
 
     border = {
-      width = 2;
-      radius = radius.window;
+      width = 1;
+      radius = radius.launcher;
+    };
+
+    # Over Stylix's colours: a hairline border like every popup, the accent on the prompt, and the
+    # selected row in accent at 22% (0x38). Matched letters take the accent from
+    # shared/stylix-accent.nix.
+    colors = {
+      border = lib.mkForce "${palette.base05}14";
+      prompt = lib.mkForce "${palette.base0F}ff";
+      selection = lib.mkForce "${palette.base0F}38";
+      selection-text = lib.mkForce "${palette.base05}ff";
     };
   };
 }
