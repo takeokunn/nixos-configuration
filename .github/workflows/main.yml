@@ -8,13 +8,12 @@ jobs:
     uses: ./.github/workflows/ci.yml
     secrets:
       CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
     needs: ci
     permissions:
-      contents: write
+      contents: read
       pages: write
-      id-token: write
     steps:
       - uses: actions/checkout@v7
       - name: Setup nix
@@ -31,6 +30,15 @@ jobs:
         with:
           name: github-pages-${{ github.run_attempt }}
           path: ./result
+  # deploy-pages lists the run's artifacts right after it starts. In the same job as the upload, that listing
+  # ran about one second after the upload finalized and twice did not yet include the artifact.
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
