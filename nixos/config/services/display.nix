@@ -21,9 +21,9 @@ let
     attrs: text:
     "<span ${lib.concatStringsSep " " (lib.mapAttrsToList (k: v: "${k}='${v}'") attrs)}>${text}</span>";
   c = colors.withHashtag;
-  hour = span { foreground = c.base0E; } "%H";
+  hour = span { foreground = c.base05; } "%H";
   colon = span { foreground = c.base03; } ":";
-  minute = span { foreground = c.base0C; } "%M";
+  minute = span { foreground = c.base0F; } "%M";
 
   # greetd builds the greeter's environment from PAM alone and neither cage nor regreet takes a
   # keyboard layout, so pam_env hands the layout to cage's libxkbcommon as XKB_DEFAULT_*.
@@ -92,10 +92,7 @@ in
     extraCss = ''
       window {
         background-color: ${c.base00};
-        background-image:
-          radial-gradient(circle at 18% 22%, alpha(${c.base0F}, 0.32), transparent 45%),
-          radial-gradient(circle at 82% 30%, alpha(${c.base0C}, 0.2), transparent 42%),
-          radial-gradient(circle at 60% 88%, alpha(${c.base0E}, 0.24), transparent 48%);
+        background-image: radial-gradient(circle at 72% 30%, alpha(${c.base0F}, 0.2), transparent 46%);
       }
       overlay > picture {
         filter: blur(48px) brightness(0.5) saturate(1.3);
@@ -136,7 +133,7 @@ in
         background-color: alpha(${c.base05}, 0.05);
         background-image: none;
         border: 1px solid alpha(${c.base05}, 0.08);
-        border-radius: ${px radius.chip};
+        border-radius: 22px; /* a pill: half the 44px height, as on the lock screen */
         box-shadow: none;
         color: ${c.base05};
         min-height: 44px;
@@ -147,8 +144,8 @@ in
         background-color: alpha(${c.base05}, 0.08);
       }
       overlay > frame.background entry:focus-within {
-        border-color: alpha(${c.base0E}, 0.8);
-        box-shadow: 0 0 0 3px alpha(${c.base0E}, 0.2);
+        border-color: ${c.base0F};
+        box-shadow: 0 0 0 1px ${c.base0F}, 0 0 28px alpha(${c.base0F}, 0.25);
       }
       overlay > frame.background combobox:disabled button {
         background-color: transparent;
@@ -182,7 +179,8 @@ in
         padding: 0 16px;
       }
       button.suggested-action {
-        background-image: linear-gradient(120deg, ${c.base0C}, ${c.base0F} 55%, ${c.base0E});
+        background-color: ${c.base0F};
+        background-image: none;
         border: none;
         border-radius: 9999px;
         box-shadow: 0 10px 30px alpha(${c.base0F}, 0.35);
@@ -191,7 +189,7 @@ in
       }
       button.suggested-action:hover,
       button.suggested-action:focus-visible {
-        box-shadow: 0 0 0 3px alpha(${c.base0E}, 0.35), 0 12px 36px alpha(${c.base0E}, 0.45);
+        box-shadow: 0 0 0 3px alpha(${c.base0F}, 0.35), 0 12px 36px alpha(${c.base0F}, 0.45);
       }
       button.destructive-action {
         background: none;
