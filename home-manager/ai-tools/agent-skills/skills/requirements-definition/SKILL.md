@@ -8,7 +8,8 @@ metadata:
 The phase sequence the define command (/define in Claude Code) executes, so the command file does not restate
 it, plus question design and requirement formatting.
 
-Read-only throughout, as the define command sets. Return the document in the response. Memory candidates:
+Read-only throughout, as the define command sets, except the specification file it names. Return the document in
+the response and in that file. Memory candidates:
 CLAUDE.md memory_policy.
 
 ## Phases
@@ -141,7 +142,9 @@ tasks separately from independent, ready tasks; recording the assumption does no
 ## Map every requirement to a test
 
 Unit coverage expectations, integration scenarios, and the acceptance criteria as observable behavior. A
-requirement with no test scenario is a requirement nobody will notice going unmet.
+requirement with no test scenario is a requirement nobody will notice going unmet. Express each test in the form
+the repository's own rules require: where they forbid example tests and ask for rules and property tests, map each
+requirement to a rule and its property instead.
 
 ## Output
 

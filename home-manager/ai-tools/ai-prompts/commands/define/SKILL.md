@@ -3,7 +3,7 @@ argument-hint: [message]
 description: Turn a request into an implementation-ready specification. Use when scope is unresolved before implementation.
 ---
 
-Turn a request into an implementation-ready specification. This command is read-only: do not edit files, write memories, or implement; return memory candidates instead (see CLAUDE.md memory_policy).
+Turn a request into an implementation-ready specification. This command is read-only except for the specification file below: do not edit other files, write memories, or implement; return memory candidates instead (see CLAUDE.md memory_policy).
 
 Use this command for ambiguous scope, meaningful alternatives, cross-file impact, or high-risk decisions. A factual question or a diagnosis belongs in /ask, and understood implementation in /execute.
 
@@ -51,5 +51,12 @@ Add nonfunctional requirements only when applicable, an architecture diagram for
 ## Check before returning
 
 Check that scope and feasibility are grounded, blast radius and a simpler alternative were considered, acceptance is observable, and each task is ready or names its blocker. Keep decision points that affect implementation; omit obvious restatements.
+
+## Specification file
+
+Write the final specification, including later revisions, to
+`${XDG_STATE_HOME:-$HOME/.local/state}/specs/<repository name>/<YYYYMMDD>-<slug>.md`, outside every repository, and
+name its absolute path in the reply. An orchestrator or a later session reads that file as the plan of record; a
+specification that exists only in the conversation is lost when the context is compacted.
 
 Reply in plain prose in the output style's form, with the specification and any design branches still open.
