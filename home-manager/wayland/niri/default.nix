@@ -9,7 +9,8 @@ let
   emacsScratchpadToggle = emacsLib.mkScratchpadToggle {
     windowManager = "niri";
   };
-  inherit (import ../../../shared/design.nix config.stylix.fonts) radius;
+  design = import ../../../shared/design.nix config.stylix.fonts;
+  inherit (design) radius;
   # greetd's boot autologin leaves the marker (nixos/config/services/display.nix), so only that
   # session locks at start; a session started from regreet is already authenticated. --grace 0
   # overrides hyprlock's unlock-on-input grace. If hyprlock fails, the session ends rather than
@@ -113,15 +114,14 @@ in
         default-column-width.proportion = 0.5;
         focus-ring = {
           width = 2;
-          # OKLCH hues: cyan 213, purple 302, pink 347. "shorter hue" passes purple; "longer hue"
-          # would pass green (148) and yellow (113) instead.
-          active-gradient._props = {
-            from = colors.base0C;
-            to = colors.base0E;
-            angle = 135;
-            "in" = "oklch shorter hue";
-          };
+          active-color = colors.base0F;
           inactive-color = rgba "base05" "0.06";
+        };
+        insert-hint.color = rgba "base0F" "0.5";
+        tab-indicator = {
+          active-color = colors.base0F;
+          inactive-color = rgba "base05" "0.15";
+          urgent-color = colors.base08;
         };
         border.off = { };
         shadow = {
@@ -137,6 +137,13 @@ in
           color = "rgba(0, 0, 0, 0.5)";
           inactive-color = "rgba(0, 0, 0, 0.3)";
         };
+      };
+
+      # The overview sits on the same backdrop as the lock screen; workspaces float on the popup
+      # shadow's colour.
+      overview = {
+        backdrop-color = design.backdrop;
+        workspace-shadow.color = "rgba(0, 0, 0, 0.45)";
       };
 
       prefer-no-csd = { };
@@ -421,7 +428,7 @@ in
               waybar = radius.rail;
               notifications = radius.notification;
               swayosd = radius.osd;
-              launcher = radius.window;
+              launcher = radius.launcher;
             }
         ++ lib.concatLists (
           lib.mapAttrsToList (
