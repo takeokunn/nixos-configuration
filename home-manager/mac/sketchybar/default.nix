@@ -89,7 +89,7 @@ let
     if [ -z "$SSID" ]; then
       sketchybar --set "$NAME" icon.color=${colors.red} label="Off"
     else
-      sketchybar --set "$NAME" icon.color=${colors.muted} label="$SSID"
+      sketchybar --set "$NAME" icon.color=${colors.purple} label="$SSID"
     fi
   '';
 
@@ -124,7 +124,8 @@ let
       *)          ICON="󰂎" ;;
     esac
 
-    # Same steps as the Linux rail: cyan while charging, orange at 30%, red at 15%.
+    # Same steps as the Linux rail: cyan while charging, orange at 30%, red at 15%; otherwise the
+    # accent, like the other idle icons.
     if [ -n "$CHARGING" ]; then
       ICON="󰂄"
       COLOR="${colors.cyan}"
@@ -133,7 +134,7 @@ let
     elif [ "$PERCENTAGE" -le 30 ]; then
       COLOR="${colors.orange}"
     else
-      COLOR="${colors.muted}"
+      COLOR="${colors.purple}"
     fi
 
     sketchybar --set power_icon icon="$ICON" icon.color="$COLOR" \
@@ -288,7 +289,7 @@ let
                 --set date \
                       icon="󰃭" \
                       icon.font="${font}:Bold:14.0" \
-                      icon.color="$MUTED" \
+                      icon.color="$PURPLE" \
                       update_freq=60 \
                       script="${datePlugin}"
 
@@ -309,7 +310,7 @@ let
                 --set power_icon \
                       icon=󰁹 \
                       icon.font="${font}:Bold:16.0" \
-                      icon.color="$MUTED" \
+                      icon.color="$PURPLE" \
                       label.drawing=off
 
     sketchybar --add item sleep_prevent right \
@@ -345,7 +346,7 @@ let
                 --set volume \
                       icon=󰕾 \
                       icon.font="${font}:Bold:14.0" \
-                      icon.color="$MUTED" \
+                      icon.color="$PURPLE" \
                       update_freq=10 \
                       script="${volumePlugin}" \
                 --subscribe volume volume_change
@@ -354,7 +355,7 @@ let
                 --set wifi \
                       icon=󰖩 \
                       icon.font="${font}:Bold:14.0" \
-                      icon.color="$MUTED" \
+                      icon.color="$PURPLE" \
                       update_freq=15 \
                       script="${wifiPlugin}"
 
@@ -370,7 +371,7 @@ let
                 --set memory \
                       icon=󰍛 \
                       icon.font="${font}:Bold:14.0" \
-                      icon.color="$MUTED" \
+                      icon.color="$PURPLE" \
                       update_freq=15 \
                       script="${memoryPlugin}"
 
@@ -378,7 +379,7 @@ let
                 --set cpu \
                       icon=󰻠 \
                       icon.font="${font}:Bold:14.0" \
-                      icon.color="$MUTED" \
+                      icon.color="$PURPLE" \
                       update_freq=3 \
                       script="${cpuPlugin}"
 
