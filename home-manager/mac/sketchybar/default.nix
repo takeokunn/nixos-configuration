@@ -5,16 +5,17 @@ let
   colors = {
     background = "0xff${palette.base00}";
     backgroundTransparent = "0xcc${palette.base00}";
-    currentLine = "0xff${palette.base02}";
     foreground = "0xff${palette.base05}";
     comment = "0xff${palette.base03}";
+    muted = "0xff${palette.base04}";
+    # base05 at 6% and 8%: the bracket fill and the bar's hairline border.
+    bracket = "0x0f${palette.base05}";
+    hairline = "0x14${palette.base05}";
     cyan = "0xff${palette.base0C}";
     green = "0xff${palette.base0B}";
     orange = "0xff${palette.base09}";
-    pink = "0xff${palette.base0E}";
     purple = "0xff${palette.base0F}";
     red = "0xff${palette.base08}";
-    yellow = "0xff${palette.base0A}";
     transparent = "0x00000000";
   };
 
@@ -44,7 +45,7 @@ let
       else
         sketchybar --set "$NAME" \
           background.color=${colors.transparent} \
-          icon.color=${colors.comment}
+          icon.color=${colors.muted}
       fi
     fi
   '';
@@ -88,7 +89,7 @@ let
     if [ -z "$SSID" ]; then
       sketchybar --set "$NAME" icon.color=${colors.red} label="Off"
     else
-      sketchybar --set "$NAME" icon.color=${colors.cyan} label="$SSID"
+      sketchybar --set "$NAME" icon.color=${colors.muted} label="$SSID"
     fi
   '';
 
@@ -123,13 +124,16 @@ let
       *)          ICON="󰂎" ;;
     esac
 
+    # Same steps as the Linux rail: cyan while charging, orange at 30%, red at 15%.
     if [ -n "$CHARGING" ]; then
       ICON="󰂄"
-      COLOR="${colors.green}"
-    elif [ "$PERCENTAGE" -le 20 ]; then
+      COLOR="${colors.cyan}"
+    elif [ "$PERCENTAGE" -le 15 ]; then
       COLOR="${colors.red}"
+    elif [ "$PERCENTAGE" -le 30 ]; then
+      COLOR="${colors.orange}"
     else
-      COLOR="${colors.green}"
+      COLOR="${colors.muted}"
     fi
 
     sketchybar --set power_icon icon="$ICON" icon.color="$COLOR" \
@@ -149,7 +153,7 @@ let
     if [ "$STATE" = "1" ]; then
       sketchybar --set "$NAME" icon.color=${colors.orange}
     else
-      sketchybar --set "$NAME" icon.color=${colors.comment}
+      sketchybar --set "$NAME" icon.color=${colors.muted}
     fi
   '';
 
@@ -160,7 +164,7 @@ let
     if "$TAILSCALE" serve status 2>/dev/null | grep -q '43100'; then
       sketchybar --set "$NAME" icon.color=${colors.green}
     else
-      sketchybar --set "$NAME" icon.color=${colors.comment}
+      sketchybar --set "$NAME" icon.color=${colors.muted}
     fi
   '';
 
@@ -182,15 +186,12 @@ let
     #!/bin/bash
 
     BACKGROUND_TRANSPARENT="${colors.backgroundTransparent}"
-    CURRENT_LINE="${colors.currentLine}"
     FOREGROUND="${colors.foreground}"
     COMMENT="${colors.comment}"
-    CYAN="${colors.cyan}"
-    GREEN="${colors.green}"
-    ORANGE="${colors.orange}"
-    PINK="${colors.pink}"
+    MUTED="${colors.muted}"
+    BRACKET="${colors.bracket}"
+    HAIRLINE="${colors.hairline}"
     PURPLE="${colors.purple}"
-    YELLOW="${colors.yellow}"
     TRANSPARENT="${colors.transparent}"
 
     bar=(
@@ -202,7 +203,9 @@ let
       padding_left=8
       padding_right=8
       margin=8
-      corner_radius=12
+      corner_radius=14
+      border_width=1
+      border_color="$HAIRLINE"
       blur_radius=30
       notch_width=200
       y_offset=4
@@ -253,7 +256,7 @@ let
                   --set space.$sid \
                         icon="$display_icon" \
                         icon.font="${font}:Bold:12.0" \
-                        icon.color="$COMMENT" \
+                        icon.color="$MUTED" \
                         icon.padding_left=8 \
                         icon.padding_right=8 \
                         background.color="$TRANSPARENT" \
@@ -285,7 +288,7 @@ let
                 --set date \
                       icon="󰃭" \
                       icon.font="${font}:Bold:14.0" \
-                      icon.color="$PINK" \
+                      icon.color="$MUTED" \
                       update_freq=60 \
                       script="${datePlugin}"
 
@@ -306,7 +309,7 @@ let
                 --set power_icon \
                       icon=󰁹 \
                       icon.font="${font}:Bold:16.0" \
-                      icon.color="$GREEN" \
+                      icon.color="$MUTED" \
                       label.drawing=off
 
     sketchybar --add item sleep_prevent right \
@@ -342,7 +345,7 @@ let
                 --set volume \
                       icon=󰕾 \
                       icon.font="${font}:Bold:14.0" \
-                      icon.color="$GREEN" \
+                      icon.color="$MUTED" \
                       update_freq=10 \
                       script="${volumePlugin}" \
                 --subscribe volume volume_change
@@ -351,7 +354,7 @@ let
                 --set wifi \
                       icon=󰖩 \
                       icon.font="${font}:Bold:14.0" \
-                      icon.color="$CYAN" \
+                      icon.color="$MUTED" \
                       update_freq=15 \
                       script="${wifiPlugin}"
 
@@ -367,7 +370,7 @@ let
                 --set memory \
                       icon=󰍛 \
                       icon.font="${font}:Bold:14.0" \
-                      icon.color="$YELLOW" \
+                      icon.color="$MUTED" \
                       update_freq=15 \
                       script="${memoryPlugin}"
 
@@ -375,37 +378,37 @@ let
                 --set cpu \
                       icon=󰻠 \
                       icon.font="${font}:Bold:14.0" \
-                      icon.color="$ORANGE" \
+                      icon.color="$MUTED" \
                       update_freq=3 \
                       script="${cpuPlugin}"
 
     sketchybar --add bracket spaces_bracket '/space\..*/' \
                 --set spaces_bracket \
-                      background.color="$CURRENT_LINE" \
+                      background.color="$BRACKET" \
                       background.corner_radius=10 \
                       background.height=32
 
     sketchybar --add bracket system_bracket cpu memory \
                 --set system_bracket \
-                      background.color="$CURRENT_LINE" \
+                      background.color="$BRACKET" \
                       background.corner_radius=10 \
                       background.height=32
 
     sketchybar --add bracket network_bracket wifi volume \
                 --set network_bracket \
-                      background.color="$CURRENT_LINE" \
+                      background.color="$BRACKET" \
                       background.corner_radius=10 \
                       background.height=32
 
     sketchybar --add bracket power_bracket power_icon battery sleep_prevent tailscale_serve \
                 --set power_bracket \
-                      background.color="$CURRENT_LINE" \
+                      background.color="$BRACKET" \
                       background.corner_radius=10 \
                       background.height=32
 
     sketchybar --add bracket datetime_bracket date time \
                 --set datetime_bracket \
-                      background.color="$CURRENT_LINE" \
+                      background.color="$BRACKET" \
                       background.corner_radius=10 \
                       background.height=32
 
