@@ -38,6 +38,8 @@
     nixvim.url = "github:nix-community/nixvim/main";
     nixvim.inputs.nixpkgs.follows = "nixpkgs";
     mac-app-util.url = "github:hraban/mac-app-util";
+    # SBCL 2.6.4 from its own nixos-26.05 pin fails to start on macOS 27.
+    mac-app-util.inputs.nixpkgs.follows = "nixpkgs";
     # llm-agents and cclens skip nixpkgs follows: their binary caches only hold
     # builds against each flake's own pinned nixpkgs.
     llm-agents.url = "github:numtide/llm-agents.nix";
