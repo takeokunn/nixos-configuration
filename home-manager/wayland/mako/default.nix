@@ -1,32 +1,7 @@
-{ config, lib, ... }:
+{ config, ... }:
 let
   inherit (import ../../../shared/design.nix config.stylix.fonts) radius;
-  palette = config.lib.stylix.colors;
-  colors = palette.withHashtag;
-  # Same alpha Stylix gives the base background-color.
-  opacity = lib.toHexString (builtins.ceil (config.stylix.opacity.popups * 255));
-  # base00 with 12% of the app's color mixed in.
-  tinted =
-    base:
-    let
-      channel =
-        c:
-        lib.fixedWidthString 2 "0" (
-          lib.toHexString (
-            builtins.floor (
-              lib.toInt palette."base00-rgb-${c}" * 0.88 + lib.toInt palette."${base}-rgb-${c}" * 0.12 + 0.5
-            )
-          )
-        );
-    in
-    "#${channel "r"}${channel "g"}${channel "b"}${opacity}";
-  # mako fills the whole notification with the progress, so it stays translucent over the text.
-  appSection = app: base: ''
-    [app-name=${app}]
-    border-color=${colors.${base}}
-    background-color=${tinted base}
-    progress-color=over ${colors.${base}}40
-  '';
+  colors = config.lib.stylix.colors.withHashtag;
 in
 {
   services.mako.enable = true;
@@ -41,7 +16,7 @@ in
     margin = "0";
     outer-margin = "10";
     padding = "14,16";
-    border-size = 2;
+    border-size = 1;
     border-radius = radius.notification;
 
     default-timeout = 5000;
@@ -56,26 +31,20 @@ in
   };
 
   services.mako.extraConfig = ''
+    # The border alone tells urgency: a hairline, the accent at 45%, or 2px of red.
     [urgency=low]
-    border-color=${colors.base03}
+    border-color=${colors.base05}14
     default-timeout=3000
 
     [urgency=normal]
-    border-color=${colors.base0F}
+    border-color=${colors.base0F}73
     default-timeout=5000
 
     [urgency=critical]
     border-color=${colors.base08}
+    border-size=2
     default-timeout=0
     ignore-timeout=1
-
-    ${appSection "discord" "base0C"}
-    ${appSection "google-chrome" "base0B"}
-    ${appSection "spotify" "base0B"}
-    ${appSection "slack" "base0E"}
-    # Repeated after the app sections so a critical notification keeps its red border.
-    [urgency=critical]
-    border-color=${colors.base08}
 
     [mode=do-not-disturb]
     invisible=1
