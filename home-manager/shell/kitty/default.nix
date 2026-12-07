@@ -6,6 +6,7 @@
 }:
 let
   colors = config.lib.stylix.colors.withHashtag;
+  inherit (import ../../../shared/design.nix config.stylix.fonts) sunken;
   emojiFont = if pkgs.stdenv.hostPlatform.isDarwin then "Apple Color Emoji" else "Noto Color Emoji";
 in
 {
@@ -47,6 +48,13 @@ in
 
     enable_audio_bell = false;
     visual_bell_duration = 0;
+
+    tab_bar_edge = "bottom";
+    tab_bar_style = "separator";
+    tab_separator = ''"  "'';
+    tab_title_template = "{index} {title}";
+    # kitty draws no border around one tab, so the active tab's number carries the accent.
+    active_tab_title_template = "{fmt.fg._${config.lib.stylix.colors.base0F}}{index}{fmt.fg.tab} {title}";
   };
 
   # Stylix includes its theme from extraConfig, after settings, so overrides of its colors must
@@ -56,6 +64,11 @@ in
     active_border_color ${colors.base05}
     inactive_border_color ${colors.base03}
     color8 ${colors.base03}
+    tab_bar_background ${sunken}
+    active_tab_background ${colors.base00}
+    active_tab_foreground ${colors.base05}
+    inactive_tab_background ${sunken}
+    inactive_tab_foreground ${colors.base04}
   '';
 
   programs.kitty.keybindings = {
