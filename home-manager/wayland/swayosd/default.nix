@@ -12,9 +12,9 @@ in
     window#osd {
       min-width: 340px;
       min-height: 50px;
-      background: alpha(${colors.base00}, 0.9);
+      background: alpha(${colors.base00}, 0.92);
       border-radius: ${toString radius.osd}px;
-      border: 2px solid ${colors.base0A};
+      border: 1px solid alpha(${colors.base05}, 0.08);
     }
 
     #container {
@@ -40,12 +40,13 @@ in
       min-height: 8px;
       border-radius: ${toString radius.track}px;
       border: none;
-      background-image: linear-gradient(to right, ${colors.base0A}, ${colors.base09});
+      background-image: none;
+      background-color: ${colors.base0F};
     }
 
     progressbar:disabled progress {
       background-image: none;
-      background-color: ${colors.base08};
+      background-color: alpha(${colors.base08}, 0.6);
     }
   '';
 }
