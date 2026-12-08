@@ -32,8 +32,8 @@ stylixFonts: {
     locale = "en_US";
   };
 
-  # Colour roles as base16 slot names. One accent; info, ok, warn and danger only while that state
-  # holds; pink (base0E) and yellow (base0A) stay in syntax highlighting.
+  # Colour roles as base16 slot names. Surfaces other than the bars have one accent; info, ok, warn
+  # and danger only while that state holds.
   role = {
     ground = "base00";
     surface = "base01";
@@ -48,11 +48,22 @@ stylixFonts: {
     danger = "base08";
   };
 
+  # Item groups on the waybar rail and sketchybar, as base16 slot names: idle icons and group
+  # fills take their group's colour. Orange and red stay free for warn and danger.
+  group = {
+    workspaces = "base0F";
+    system = "base0E"; # cpu, memory
+    network = "base0C"; # network, volume
+    power = "base0B"; # battery and power items
+    clock = "base0A";
+  };
+
   # Alphas laid over ground, smallest first.
   alpha = {
     faint = "0.04"; # idle buttons, on text
     hairline = "0.08"; # every border, on text
     hover = "0.10"; # on text
+    bracket = "0.10"; # bar group fills, on the group colour
     soft = "0.14"; # tinted chips and selected rows, on accent or a state colour
     selection = "0.22"; # text selection and selected launcher rows, on accent
     ring = "0.45"; # normal notification border, on accent
