@@ -7,6 +7,7 @@ let
     size
     radius
     role
+    group
     alpha
     shadow
     ;
@@ -17,9 +18,17 @@ let
     base: alpha:
     "rgba(${palette."${base}-rgb-r"}, ${palette."${base}-rgb-g"}, ${palette."${base}-rgb-b"}, ${alpha})";
 
-  glyph = points: icon: "<span font_family='${font.icons}' size='${pt points}'>${icon}</span>";
-  # A rail chip: the glyph on top, a short value under it.
-  chip = icon: value: "${glyph size.title icon}\n<span size='${pt size.caption}'>${value}</span>";
+  glyph' =
+    attrs: points: icon:
+    "<span font_family='${font.icons}' size='${pt points}'${attrs}>${icon}</span>";
+  glyph = glyph' "";
+  # Pango's foreground overrides the CSS colour, so a glyph coloured here keeps its colour in every
+  # state; states recolour it through their own format-<state>.
+  tinted = color: glyph' " foreground='${colors.${color}}'";
+  # A rail chip: the glyph on top in the given colour, a short value under it.
+  chip =
+    color: icon: value:
+    "${tinted color size.title icon}\n<span size='${pt size.caption}'>${value}</span>";
   clockLine =
     family: color: points: weight: text:
     "<span font_family='${family}' font_features='${font.figures}' foreground='${colors.${color}}' size='${pt points}' weight='${weight}'>${text}</span>";
@@ -47,14 +56,29 @@ in
       modules-left = [ "niri/workspaces" ];
       modules-center = [ "clock" ];
       modules-right = [
-        "cpu"
-        "memory"
-        "network"
-        "wireplumber"
+        "group/system"
+        "group/connection"
         "battery"
         "group/tray-drawer"
         "custom/power"
       ];
+
+      # Each group is one bracket: a fill in its group colour behind its chips.
+      "group/system" = {
+        orientation = "inherit";
+        modules = [
+          "cpu"
+          "memory"
+        ];
+      };
+
+      "group/connection" = {
+        orientation = "inherit";
+        modules = [
+          "network"
+          "wireplumber"
+        ];
+      };
 
       "niri/workspaces" = {
         format = "{value}";
@@ -65,7 +89,7 @@ in
         # One argument (the time) is formatted, so every placeholder names it by index.
         format = lib.concatStringsSep "\n" [
           (clockLine font.sans role.text size.clock "800" "{0:%H}")
-          (clockLine font.sans role.accent size.clock "800" "{0:%M}")
+          (clockLine font.sans group.clock size.clock "800" "{0:%M}")
           (clockLine font.sans role.muted size.caption "normal" "{0:%m.%d}")
           (clockLine font.sans role.muted size.caption "normal" "{0:L%a}")
         ];
@@ -79,14 +103,16 @@ in
             months = "<span color='${colors.${role.text}}'><b>{}</b></span>";
             days = "<span color='${colors.${role.text}}'>{}</span>";
             weekdays = "<span color='${colors.${role.muted}}'><b>{}</b></span>";
-            today = "<span background='${colors.${role.accent}}' color='${colors.${role.ground}}'><b> {} </b></span>";
+            today = "<span background='${colors.${group.clock}}' color='${colors.${role.ground}}'><b> {} </b></span>";
           };
         };
       };
 
       cpu = {
         interval = 5;
-        format = chip "󰍛" "{usage}%";
+        format = chip group.system "󰍛" "{usage}%";
+        format-warning = chip role.warn "󰍛" "{usage}%";
+        format-critical = chip role.danger "󰍛" "{usage}%";
         justify = "center";
         states = {
           warning = 70;
@@ -97,8 +123,11 @@ in
 
       memory = {
         interval = 10;
-        format = chip "󰘚" "{used:0.1f}G";
-        format-alt = chip "󰘚" "{percentage}%";
+        format = chip group.system "󰘚" "{used:0.1f}G";
+        # waybar picks format-<state> over the toggled format-alt, so a state shows the used size.
+        format-alt = chip group.system "󰘚" "{percentage}%";
+        format-warning = chip role.warn "󰘚" "{used:0.1f}G";
+        format-critical = chip role.danger "󰘚" "{used:0.1f}G";
         justify = "center";
         states = {
           warning = 70;
@@ -108,9 +137,9 @@ in
       };
 
       network = {
-        format-wifi = glyph size.title "󰖩";
-        format-ethernet = glyph size.title "󰈀";
-        format-disconnected = glyph size.title "󰖪";
+        format-wifi = tinted group.network size.title "󰖩";
+        format-ethernet = tinted group.network size.title "󰈀";
+        format-disconnected = tinted role.danger size.title "󰖪";
         justify = "center";
         tooltip-format = "{ifname}: {ipaddr}/{cidr}";
         tooltip-format-wifi = "{essid} {signalStrength}%\n{ifname}: {ipaddr}/{cidr}";
@@ -119,8 +148,8 @@ in
       };
 
       wireplumber = {
-        format = chip "{icon}" "{volume}";
-        format-muted = chip "󰝟" "{volume}";
+        format = chip group.network "{icon}" "{volume}";
+        format-muted = chip group.network "󰝟" "{volume}";
         format-icons = [
           "󰕿"
           "󰖀"
@@ -135,9 +164,12 @@ in
           warning = 30;
           critical = 15;
         };
-        format = chip "{icon}" "{capacity}%";
-        format-charging = chip "󰂄" "{capacity}%";
-        format-plugged = chip "󰚥" "{capacity}%";
+        # waybar picks format-<status> over format-<state>, so charging stays info at any level.
+        format = chip group.power "{icon}" "{capacity}%";
+        format-warning = chip role.warn "{icon}" "{capacity}%";
+        format-critical = chip role.danger "{icon}" "{capacity}%";
+        format-charging = chip role.info "󰂄" "{capacity}%";
+        format-plugged = chip group.power "󰚥" "{capacity}%";
         format-icons = [
           "󰁺"
           "󰁻"
@@ -204,11 +236,43 @@ in
       padding-bottom: 10px;
     }
 
+    /* Brackets: each group sits on a fill of its group colour, as on sketchybar. */
+    #workspaces,
+    #clock,
+    #system,
+    #connection,
+    #battery {
+      margin: 0 8px;
+      border-radius: ${px radius.chip};
+    }
+
+    #workspaces {
+      margin: 0 6px;
+      padding: 3px 0;
+      background-color: ${rgba group.workspaces alpha.bracket};
+    }
+
+    #clock {
+      background-color: ${rgba group.clock alpha.bracket};
+    }
+
+    #system {
+      background-color: ${rgba group.system alpha.bracket};
+    }
+
+    #connection {
+      background-color: ${rgba group.network alpha.bracket};
+    }
+
+    #battery {
+      background-color: ${rgba group.power alpha.bracket};
+    }
+
     #workspaces button {
       min-width: 42px;
       min-height: 36px;
       padding: 0;
-      margin: 3px 10px;
+      margin: 3px 4px;
       border: none;
       border-radius: ${px radius.button};
       background-image: none;
@@ -228,7 +292,7 @@ in
        waybar's niri/workspaces sets .empty on a workspace with no window. */
     #workspaces button {
       color: ${colors.${role.text}};
-      background-color: ${rgba role.text alpha.faint};
+      background-color: transparent;
     }
 
     #workspaces button.empty {
@@ -241,7 +305,7 @@ in
 
     #workspaces button.active {
       color: ${colors.${role.ground}};
-      background-color: ${colors.${role.accent}};
+      background-color: ${colors.${group.workspaces}};
       font-weight: 800;
     }
 
@@ -262,42 +326,25 @@ in
     #custom-tray-handle {
       min-width: 46px;
       padding: 6px 0;
-      margin: 0 8px;
       border-radius: ${px radius.chip};
     }
 
-    /* Idle chips are muted; colour appears only with a state class below. */
+    #custom-tray-handle {
+      margin: 0 8px;
+    }
+
+    /* Glyphs take their group colour, or a state colour, from the format; values read text. */
     #cpu,
     #memory,
     #network,
     #wireplumber,
     #battery {
-      color: ${colors.${role.muted}};
-      background-color: transparent;
-    }
-
-    #network.disconnected {
-      color: ${colors.${role.danger}};
-      background-color: ${rgba role.danger alpha.soft};
-    }
-
-    #battery.charging {
-      color: ${colors.${role.info}};
-      background-color: ${rgba role.info alpha.soft};
-    }
-
-    #cpu.warning,
-    #memory.warning,
-    #battery.warning {
-      color: ${colors.${role.warn}};
-      background-color: ${rgba role.warn "0.12"};
+      color: ${colors.${role.text}};
     }
 
     #cpu.critical,
     #memory.critical,
     #battery.critical {
-      color: ${colors.${role.danger}};
-      background-color: ${rgba role.danger alpha.soft};
       animation: pulse 1.5s ease-in-out infinite;
     }
 
@@ -324,7 +371,7 @@ in
       min-height: 38px;
       margin: 4px 12px 0 12px;
       border-radius: 19px;
-      color: ${colors.${role.muted}};
+      color: ${colors.${group.power}};
       background-color: ${rgba role.text alpha.faint};
     }
 
