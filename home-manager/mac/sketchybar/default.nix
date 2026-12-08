@@ -1,21 +1,43 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   palette = config.lib.stylix.colors;
   font = config.stylix.fonts.monospace.name;
+  design = import ../../../shared/design.nix config.stylix.fonts;
+  # sketchybar colours are 0xAARRGGBB; this turns a 0-1 alpha string into its two hex digits.
+  alphaHex =
+    a:
+    lib.toLower (
+      lib.fixedWidthString 2 "0" (lib.toHexString (builtins.floor (builtins.fromJSON a * 255 + 0.5)))
+    );
+  groupColor = name: "0xff${palette.${design.group.${name}}}";
+  groupFill = name: "0x${alphaHex design.alpha.bracket}${palette.${design.group.${name}}}";
   colors = {
     background = "0xff${palette.base00}";
     backgroundTransparent = "0xcc${palette.base00}";
     foreground = "0xff${palette.base05}";
     comment = "0xff${palette.base03}";
     muted = "0xff${palette.base04}";
-    # base05 at 6% and 8%: the bracket fill and the bar's hairline border.
-    bracket = "0x0f${palette.base05}";
+    # base05 at 8%: the bar's hairline border.
     hairline = "0x14${palette.base05}";
     cyan = "0xff${palette.base0C}";
     green = "0xff${palette.base0B}";
     orange = "0xff${palette.base09}";
-    purple = "0xff${palette.base0F}";
     red = "0xff${palette.base08}";
+    workspaces = groupColor "workspaces";
+    system = groupColor "system";
+    network = groupColor "network";
+    power = groupColor "power";
+    clock = groupColor "clock";
+    workspacesFill = groupFill "workspaces";
+    systemFill = groupFill "system";
+    networkFill = groupFill "network";
+    powerFill = groupFill "power";
+    clockFill = groupFill "clock";
     transparent = "0x00000000";
   };
 
@@ -34,7 +56,7 @@ let
 
     if [ "$SID" = "$FOCUSED" ]; then
       sketchybar --set "$NAME" \
-        background.color=${colors.purple} \
+        background.color=${colors.workspaces} \
         icon.color=${colors.background}
     else
       WINDOWS=$("$AEROSPACE" list-windows --workspace "$SID" 2>/dev/null | wc -l | tr -d ' ')
@@ -89,7 +111,7 @@ let
     if [ -z "$SSID" ]; then
       sketchybar --set "$NAME" icon.color=${colors.red} label="Off"
     else
-      sketchybar --set "$NAME" icon.color=${colors.purple} label="$SSID"
+      sketchybar --set "$NAME" icon.color=${colors.network} label="$SSID"
     fi
   '';
 
@@ -125,7 +147,7 @@ let
     esac
 
     # Same steps as the Linux rail: cyan while charging, orange at 30%, red at 15%; otherwise the
-    # accent, like the other idle icons.
+    # power group colour, like the other idle icons in that group.
     if [ -n "$CHARGING" ]; then
       ICON="󰂄"
       COLOR="${colors.cyan}"
@@ -134,7 +156,7 @@ let
     elif [ "$PERCENTAGE" -le 30 ]; then
       COLOR="${colors.orange}"
     else
-      COLOR="${colors.purple}"
+      COLOR="${colors.power}"
     fi
 
     sketchybar --set power_icon icon="$ICON" icon.color="$COLOR" \
@@ -190,9 +212,17 @@ let
     FOREGROUND="${colors.foreground}"
     COMMENT="${colors.comment}"
     MUTED="${colors.muted}"
-    BRACKET="${colors.bracket}"
     HAIRLINE="${colors.hairline}"
-    PURPLE="${colors.purple}"
+    WORKSPACES="${colors.workspaces}"
+    SYSTEM="${colors.system}"
+    NETWORK="${colors.network}"
+    POWER="${colors.power}"
+    CLOCK="${colors.clock}"
+    WORKSPACES_FILL="${colors.workspacesFill}"
+    SYSTEM_FILL="${colors.systemFill}"
+    NETWORK_FILL="${colors.networkFill}"
+    POWER_FILL="${colors.powerFill}"
+    CLOCK_FILL="${colors.clockFill}"
     TRANSPARENT="${colors.transparent}"
 
     bar=(
@@ -236,7 +266,7 @@ let
                 --set apple_logo \
                       icon="􀣺" \
                       icon.font="SF Pro:Bold:16.0" \
-                      icon.color="$PURPLE" \
+                      icon.color="$WORKSPACES" \
                       icon.padding_left=8 \
                       icon.padding_right=8 \
                       background.color="$TRANSPARENT" \
@@ -281,7 +311,7 @@ let
                 --set time \
                       icon="󰥔" \
                       icon.font="${font}:Bold:14.0" \
-                      icon.color="$PURPLE" \
+                      icon.color="$CLOCK" \
                       update_freq=15 \
                       script="${timePlugin}"
 
@@ -289,7 +319,7 @@ let
                 --set date \
                       icon="󰃭" \
                       icon.font="${font}:Bold:14.0" \
-                      icon.color="$PURPLE" \
+                      icon.color="$CLOCK" \
                       update_freq=60 \
                       script="${datePlugin}"
 
@@ -310,7 +340,7 @@ let
                 --set power_icon \
                       icon=󰁹 \
                       icon.font="${font}:Bold:16.0" \
-                      icon.color="$PURPLE" \
+                      icon.color="$POWER" \
                       label.drawing=off
 
     sketchybar --add item sleep_prevent right \
@@ -346,7 +376,7 @@ let
                 --set volume \
                       icon=󰕾 \
                       icon.font="${font}:Bold:14.0" \
-                      icon.color="$PURPLE" \
+                      icon.color="$NETWORK" \
                       update_freq=10 \
                       script="${volumePlugin}" \
                 --subscribe volume volume_change
@@ -355,7 +385,7 @@ let
                 --set wifi \
                       icon=󰖩 \
                       icon.font="${font}:Bold:14.0" \
-                      icon.color="$PURPLE" \
+                      icon.color="$NETWORK" \
                       update_freq=15 \
                       script="${wifiPlugin}"
 
@@ -371,7 +401,7 @@ let
                 --set memory \
                       icon=󰍛 \
                       icon.font="${font}:Bold:14.0" \
-                      icon.color="$PURPLE" \
+                      icon.color="$SYSTEM" \
                       update_freq=15 \
                       script="${memoryPlugin}"
 
@@ -379,37 +409,37 @@ let
                 --set cpu \
                       icon=󰻠 \
                       icon.font="${font}:Bold:14.0" \
-                      icon.color="$PURPLE" \
+                      icon.color="$SYSTEM" \
                       update_freq=3 \
                       script="${cpuPlugin}"
 
     sketchybar --add bracket spaces_bracket '/space\..*/' \
                 --set spaces_bracket \
-                      background.color="$BRACKET" \
+                      background.color="$WORKSPACES_FILL" \
                       background.corner_radius=10 \
                       background.height=32
 
     sketchybar --add bracket system_bracket cpu memory \
                 --set system_bracket \
-                      background.color="$BRACKET" \
+                      background.color="$SYSTEM_FILL" \
                       background.corner_radius=10 \
                       background.height=32
 
     sketchybar --add bracket network_bracket wifi volume \
                 --set network_bracket \
-                      background.color="$BRACKET" \
+                      background.color="$NETWORK_FILL" \
                       background.corner_radius=10 \
                       background.height=32
 
     sketchybar --add bracket power_bracket power_icon battery sleep_prevent tailscale_serve \
                 --set power_bracket \
-                      background.color="$BRACKET" \
+                      background.color="$POWER_FILL" \
                       background.corner_radius=10 \
                       background.height=32
 
     sketchybar --add bracket datetime_bracket date time \
                 --set datetime_bracket \
-                      background.color="$BRACKET" \
+                      background.color="$CLOCK_FILL" \
                       background.corner_radius=10 \
                       background.height=32
 
