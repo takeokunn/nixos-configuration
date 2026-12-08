@@ -4,8 +4,10 @@ let
   # set the wallpaper recorded by wallpaper.sh, or the bundled one on a fresh install.
   wallpaperStart = pkgs.writeShellScriptBin "wallpaper-start" ''
     ${pkgs.awww}/bin/awww-daemon &
+    # The daemon answers a query before it has bound any output, with an empty list; `awww img`
+    # then fails with "none of the requested outputs are valid", so wait for an output line.
     for _ in $(seq 50); do
-      ${pkgs.awww}/bin/awww query >/dev/null 2>&1 && break
+      [ -n "$(${pkgs.awww}/bin/awww query 2>/dev/null)" ] && break
       sleep 0.1
     done
     current="''${XDG_STATE_HOME:-$HOME/.local/state}/awww/current"
