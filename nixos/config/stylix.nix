@@ -2,15 +2,17 @@
   config,
   lib,
   pkgs,
+  inputs,
   ...
 }:
 let
+  inherit (import inputs.nur-packages { inherit pkgs; }) dracula-wallpaper;
   palette = config.lib.stylix.colors;
 in
 {
   stylix = import ../../shared/stylix.nix { inherit pkgs; } // {
     # Shared with the lock and login screens; awww reads the same path as its default wallpaper.
-    image = ../../assets/wallpaper-nocturne.png;
+    image = "${dracula-wallpaper}/first-collection/nixos.png";
     cursor = {
       name = "Bibata-Modern-Classic";
       package = pkgs.bibata-cursors;
