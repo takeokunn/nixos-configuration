@@ -1415,6 +1415,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-ollama": {
+      "locked": {
+        "lastModified": 1796792636,
+        "narHash": "sha256-WY0FO7vD4rZAps2YKOkio8N8pwiEXhdzoPMSBZLOxLc=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "cb0131dc64ec55c8aeb05a85e8d153c1cae41b49",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "cb0131dc64ec55c8aeb05a85e8d153c1cae41b49",
+        "type": "github"
+      }
+    },
     "nixpkgs-stable": {
       "locked": {
         "lastModified": 1782847189,
@@ -1676,6 +1692,18 @@
         "url": "https://registry.ollama.ai/v2/library/bge-m3/manifests/latest"
       }
     },
+    "ollama-qwen4": {
+      "flake": false,
+      "locked": {
+        "narHash": "sha256-iez2QbTZzVYApiMptORgOFluj4mn1KNf2yMeci6ZEs8=",
+        "type": "file",
+        "url": "https://registry.ollama.ai/v2/library/qwen4/manifests/35b-a3b"
+      },
+      "original": {
+        "type": "file",
+        "url": "https://registry.ollama.ai/v2/library/qwen4/manifests/35b-a3b"
+      }
+    },
     "org-babel": {
       "locked": {
         "lastModified": 1781216126,
@@ -1777,10 +1805,12 @@
         "nix-on-droid": "nix-on-droid",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_8",
+        "nixpkgs-ollama": "nixpkgs-ollama",
         "nixpkgs-stable": "nixpkgs-stable",
         "nixvim": "nixvim",
         "nur-packages": "nur-packages",
         "ollama-bge-m3": "ollama-bge-m3",
+        "ollama-qwen4": "ollama-qwen4",
         "org-babel": "org-babel",
         "paredit-cli-skills": "paredit-cli-skills",
         "sops-nix": "sops-nix",

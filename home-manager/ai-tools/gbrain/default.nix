@@ -270,7 +270,9 @@ in
   home.activation.ollamaModels =
     let
       models = "${config.home.homeDirectory}/.ollama/models";
-      declared = map (lib.removePrefix ".ollama/models/") (lib.attrNames bgeM3.files);
+      declared = map (lib.removePrefix ".ollama/models/") (
+        lib.filter (lib.hasPrefix ".ollama/models/") (lib.attrNames config.home.file)
+      );
       # Ollama writes metadata/<blob>.json for the blobs it loads.
       metadata = map (f: "metadata/${lib.removePrefix "blobs/" f}.json") (
         lib.filter (lib.hasPrefix "blobs/") declared

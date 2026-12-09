@@ -25,6 +25,8 @@
       aitools-skills
       yomiyasu-skill
       ollama-bge-m3
+      ollama-qwen4
+      nixpkgs-ollama
       emacs-overlay
       org-babel
       ;

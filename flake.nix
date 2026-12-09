@@ -60,6 +60,9 @@
     # lockfile update moves it with the tag, and gbrain re-embeds the brain when it moves.
     ollama-bge-m3.url = "file+https://registry.ollama.ai/v2/library/bge-m3/manifests/latest";
     ollama-bge-m3.flake = false;
+    ollama-qwen4.url = "file+https://registry.ollama.ai/v2/library/qwen4/manifests/35b-a3b";
+    ollama-qwen4.flake = false;
+    nixpkgs-ollama.url = "github:NixOS/nixpkgs/cb0131dc64ec55c8aeb05a85e8d153c1cae41b49";
     nur-packages.url = "github:takeokunn/nur-packages";
     nur-packages.inputs.nixpkgs.follows = "nixpkgs";
     git-bulk-clean.url = "github:takeokunn/git-bulk-clean/v0.6.1";
@@ -121,6 +124,8 @@
                   aitools-skills
                   yomiyasu-skill
                   ollama-bge-m3
+                  ollama-qwen4
+                  nixpkgs-ollama
                   ;
               };
             };

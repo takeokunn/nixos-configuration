@@ -10,6 +10,7 @@
     ./agent-skills
     ./dsh
     ./gbrain
+    ./pi
   ];
 
   home.packages = [
