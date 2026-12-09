@@ -1,9 +1,16 @@
-#+STARTUP: fold
 * nixos-configuration
 
 [[https://deepwiki.com/takeokunn/nixos-configuration][https://img.shields.io/badge/DeepWiki-takeokunn%2Fnixos--configuration-blue.svg?logo=data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAyCAYAAAAnWDnqAAAAAXNSR0IArs4c6QAAA05JREFUaEPtmUtyEzEQhtWTQyQLHNak2AB7ZnyXZMEjXMGeK/AIi+QuHrMnbChYY7MIh8g01fJoopFb0uhhEqqcbWTp06/uv1saEDv4O3n3dV60RfP947Mm9/SQc0ICFQgzfc4CYZoTPAswgSJCCUJUnAAoRHOAUOcATwbmVLWdGoH//PB8mnKqScAhsD0kYP3j/Yt5LPQe2KvcXmGvRHcDnpxfL2zOYJ1mFwrryWTz0advv1Ut4CJgf5uhDuDj5eUcAUoahrdY/56ebRWeraTjMt/00Sh3UDtjgHtQNHwcRGOC98BJEAEymycmYcWwOprTgcB6VZ5JK5TAJ+fXGLBm3FDAmn6oPPjR4rKCAoJCal2eAiQp2x0vxTPB3ALO2CRkwmDy5WohzBDwSEFKRwPbknEggCPB/imwrycgxX2NzoMCHhPkDwqYMr9tRcP5qNrMZHkVnOjRMWwLCcr8ohBVb1OMjxLwGCvjTikrsBOiA6fNyCrm8V1rP93iVPpwaE+gO0SsWmPiXB+jikdf6SizrT5qKasx5j8ABbHpFTx+vFXp9EnYQmLx02h1QTTrl6eDqxLnGjporxl3NL3agEvXdT0WmEost648sQOYAeJS9Q7bfUVoMGnjo4AZdUMQku50McDcMWcBPvr0SzbTAFDfvJqwLzgxwATnCgnp4wDl6Aa+Ax283gghmj+vj7feE2KBBRMW3FzOpLOADl0Isb5587h/U4gGvkt5v60Z1VLG8BhYjbzRwyQZemwAd6cCR5/XFWLYZRIMpX39AR0tjaGGiGzLVyhse5C9RKC6ai42ppWPKiBagOvaYk8lO7DajerabOZP46Lby5wKjw1HCRx7p9sVMOWGzb/vA1hwiWc6jm3MvQDTogQkiqIhJV0nBQBTU+3okKCFDy9WwferkHjtxib7t3xIUQtHxnIwtx4mpg26/HfwVNVDb4oI9RHmx5WGelRVlrtiw43zboCLaxv46AZeB3IlTkwouebTr1y2NjSpHz68WNFjHvupy3q8TFn3Hos2IAk4Ju5dCo8B3wP7VPr/FGaKiG+T+v+TQqIrOqMTL1VdWV1DdmcbO8KXBz6esmYWYKPwDL5b5FA1a0hwapHiom0r/cKaoqr+27/XcrS5UwSMbQAAAABJRU5ErkJggg==]]
 
-** Target
+takeokunn's personal Nix flake configuration, managing multiple machines with a single repo:
+
+- *NixOS* on a ThinkPad X13 Gen 2 (LUKS + Btrfs + Impermanence)
+- *nix-darwin* on a Mac M4 Max
+- *nix-on-droid* on an Android device
+
+Shared modules live under [[file:shared][shared/]], and user-level configuration is managed with [[https://github.com/nix-community/home-manager][home-manager]].
+
+** Target Machines
 
 | machine          | name     | os      | system         | stable |
 |------------------+----------+---------+----------------+--------|
@@ -12,21 +19,21 @@
 | Android OPPO-A79 | OPPO-A79 | Android | aarch64-linux  | △      |
 
 ** Usage
-*** for M4-Max
+*** macOS (M4-Max)
 #+begin_src shell
   sudo -H nix run nix-darwin --extra-experimental-features 'flakes nix-command' -- switch --flake .#M4-Max --show-trace
 #+end_src
-*** for X13Gen2
+*** NixOS (X13Gen2)
 #+begin_src shell
   sudo -H nixos-rebuild switch --flake .#X13Gen2 --show-trace
 #+end_src
-*** for OPPO-A79
+*** Android (OPPO-A79)
 #+begin_src shell
   nix-on-droid switch --flake .#OPPO-A79 --show-trace
 #+end_src
 
 ** Documentation
 
-- [[file:docs/X13Gen2.org][docs/X13Gen2.org]] - NixOS installation guide (LUKS + Btrfs + Impermanence)
-- [[file:docs/M4-Max.org][docs/M4-Max.org]] - nix-darwin installation guide for macOS
-- [[file:docs/OPPO-A79.org][docs/OPPO-A79.org]] - nix-on-droid installation guide for Android
+- [[file:docs/X13Gen2.org][docs/X13Gen2.org]] — NixOS installation guide (LUKS + Btrfs + Impermanence)
+- [[file:docs/M4-Max.org][docs/M4-Max.org]] — nix-darwin installation guide for macOS
+- [[file:docs/OPPO-A79.org][docs/OPPO-A79.org]] — nix-on-droid installation guide for Android
