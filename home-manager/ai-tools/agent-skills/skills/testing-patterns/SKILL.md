@@ -34,12 +34,8 @@ never executes it, and no test fails; only the per-suite collected count shows i
 
 ## Coverage
 
-Line, branch, and function coverage answer "what executed", not "what is guaranteed". Aim high but prioritize
-meaningful tests: 100% coverage does not guarantee correctness, and a coverage number does not replace asking
-what would have to break for a test to go red.
-
-Check applicability against the quality characteristics too (functional suitability, performance,
-compatibility, usability, reliability, security, maintainability, portability), not only executed lines.
+Line, branch, and function coverage answer "what executed", not "what is guaranteed". A coverage number does
+not replace asking what would have to break for a test to go red.
 
 ## Whether a test should exist
 
