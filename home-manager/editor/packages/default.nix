@@ -10,15 +10,6 @@ let
     projectile = super.projectile.overrideAttrs (old: {
       propagatedBuildInputs = (old.propagatedBuildInputs or [ ]) ++ [ super.consult ];
     });
-    # bazel 20261206.129 declares `(function boolean t)` in an ftype; the
-    # arglist must be a list, so native compilation signals
-    # wrong-type-argument (sequencep boolean).
-    bazel = super.bazel.overrideAttrs (old: {
-      postPatch = (old.postPatch or "") + ''
-        substituteInPlace bazel.el \
-          --replace-fail "(function boolean t)" "(function (boolean) t)"
-      '';
-    });
   };
 
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
