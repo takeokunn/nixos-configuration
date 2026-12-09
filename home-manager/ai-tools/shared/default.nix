@@ -8,6 +8,25 @@ rec {
   openDesign = {
     host = "127.0.0.1";
     port = 7456;
+    # MCP tools that delete project data irreversibly; Claude Code denies them and Codex drops them.
+    destructiveMcpTools = [
+      "delete_project"
+      "delete_file"
+    ];
+    # Read-only MCP tools, allowed so headless `claude -p` can use them. list_plugins is left out: its
+    # result (several hundred plugins) exceeds the MCP tool output limit.
+    readOnlyMcpTools = [
+      "list_projects"
+      "list_skills"
+      "list_agents"
+      "list_files"
+      "get_project"
+      "get_file"
+      "get_artifact"
+      "get_active_context"
+      "get_run"
+      "search_files"
+    ];
   };
 
   mcpServers =

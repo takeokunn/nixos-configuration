@@ -129,13 +129,22 @@ let
       url = null;
     } server;
 
+  sharedMcpServers = shared.mcpServers {
+    inherit nurPkgs;
+    isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+  };
+
+  # disabled_tools is Codex-only, so it is added here rather than in shared.mcpServers, which Claude
+  # Code also reads.
   codexMcpServers = {
     context7 = pickMcpServer nixMcpServers.context7;
     playwright = pickMcpServer nixMcpServers.playwright;
   }
-  // shared.mcpServers {
-    inherit nurPkgs;
-    isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+  // sharedMcpServers
+  // lib.optionalAttrs (sharedMcpServers ? open-design) {
+    open-design = sharedMcpServers.open-design // {
+      disabled_tools = shared.openDesign.destructiveMcpTools;
+    };
   };
 
   codexSettings = {

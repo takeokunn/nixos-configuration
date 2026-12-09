@@ -85,25 +85,29 @@ in
   language = "japanese";
 
   permissions = {
-    deny = map (p: "Bash(${p})") shared.bashDenyPatterns ++ [
-      # Slite comes from programs.claude-code.mcpServers, which home-manager serves as the "hm" plugin,
-      # so its tools are named mcp__plugin_hm_slite__*.
-      "mcp__plugin_hm_slite__archive-note"
-      "mcp__plugin_hm_slite__remove-blocks"
-      # ClickUp is a local-scope server registered as "clickup"; the name must match these rules (see
-      # copy-local-mcp-servers.sh).
-      "mcp__clickup__clickup_delete_task"
-      "mcp__clickup__clickup_delete_comment"
-      "mcp__clickup__clickup_delete_chat_message"
-      "mcp__clickup__clickup_merge_tasks"
-    ];
+    deny =
+      map (p: "Bash(${p})") shared.bashDenyPatterns
+      ++ [
+        # Slite comes from programs.claude-code.mcpServers, which home-manager serves as the "hm" plugin,
+        # so its tools are named mcp__plugin_hm_slite__*.
+        "mcp__plugin_hm_slite__archive-note"
+        "mcp__plugin_hm_slite__remove-blocks"
+        # ClickUp is a local-scope server registered as "clickup"; the name must match these rules (see
+        # copy-local-mcp-servers.sh).
+        "mcp__clickup__clickup_delete_task"
+        "mcp__clickup__clickup_delete_comment"
+        "mcp__clickup__clickup_delete_chat_message"
+        "mcp__clickup__clickup_merge_tasks"
+      ]
+      ++ map (t: "mcp__plugin_hm_open-design__${t}") shared.openDesign.destructiveMcpTools;
     # bypassPermissions skips every prompt and the auto-mode classifier; deny rules and the PreToolUse
     # hooks still apply. Ask rules would prompt, including for an already authorized override.
     # Headless `claude -p` refuses MCP tools that no allow rule names.
     allow = [
       "mcp__plugin_hm_gbrain"
       "mcp__plugin_hm_ast-grep"
-    ];
+    ]
+    ++ map (t: "mcp__plugin_hm_open-design__${t}") shared.openDesign.readOnlyMcpTools;
     ask = [ ];
     defaultMode = "bypassPermissions";
   };
