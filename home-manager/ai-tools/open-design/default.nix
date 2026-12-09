@@ -21,6 +21,11 @@ let
   # Keys of ~/.od/app-config.json pinned on every activation. The daemon rewrites the file from the web
   # UI and rereads it per request, so the declared keys are merged in and the rest stay the UI's.
   appConfig = {
+    # The web UI routes to the first-run onboarding until onboardingCompleted is true, and shows the
+    # privacy consent banner while privacyDecisionAt is null. Telemetry is decided below, so both are
+    # marked done; privacyDecisionAt only has to be a non-negative number.
+    onboardingCompleted = true;
+    privacyDecisionAt = 0;
     agentId = "codex";
     designSystemId = "default";
     telemetry = {
@@ -53,7 +58,8 @@ lib.mkIf isDarwin {
   '';
 
   # The daemon serves the web UI and its API together at http://127.0.0.1:7456/; shared.mcpServers
-  # points `od mcp` at the same address.
+  # points `od mcp` at the same address. The UI does not work at http://localhost:7456/: the daemon
+  # treats the other loopback name as its preview origin and answers the UI's API calls with 403.
   launchd.agents.open-design = {
     enable = true;
     config = {

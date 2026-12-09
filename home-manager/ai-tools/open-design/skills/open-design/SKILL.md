@@ -15,6 +15,9 @@ and API at `http://127.0.0.1:7456/` with its data in `~/.od`. When the MCP tools
 with `launchctl list org.nix-community.home.open-design` and read `~/Library/Logs/open-design.log`. Do not stop or
 restart it: other sessions may have runs in flight.
 
+Open the UI at `http://127.0.0.1:7456/`, not `localhost`. With the daemon bound to 127.0.0.1, the `localhost` name is its
+isolated preview origin: the UI's API calls from it get 403, and the UI falls back to the first-run onboarding.
+
 The CLI is `open-design`. A bare `od` is `/usr/bin/od`, the octal dump.
 
 ## Before calling a tool
