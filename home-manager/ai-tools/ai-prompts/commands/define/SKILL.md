@@ -3,7 +3,7 @@ argument-hint: [message]
 description: Turn a request into an implementation-ready specification. Use when scope is unresolved before implementation.
 ---
 
-Turn a request into an implementation-ready specification. This command is read-only except for the specification file below: do not edit other files, write memories, or implement; return memory candidates instead (see CLAUDE.md memory_policy).
+Turn a request into an implementation-ready specification. This command is read-only except for the specification file below and the Open Design project of step 7: do not edit other files, write memories, or implement; return memory candidates instead (see CLAUDE.md memory_policy).
 
 Use this command for ambiguous scope, meaningful alternatives, cross-file impact, or high-risk decisions. A factual question or a diagnosis belongs in /ask, and understood implementation in /execute.
 
@@ -17,6 +17,7 @@ Load requirements-definition, plus fact-check when external claims matter. Follo
 4. Prefer the minimum scope meeting the need. Compare simpler alternatives and phased delivery. Require three evidenced cases before generalizing a one-off need. Trace the full impact, including callers, migrations, API compatibility, and tests.
 5. Delegate substantial independent exploration, architecture, or data questions read-only (see CLAUDE.md delegation). Reconcile an unresolved consequential disagreement (see the execution-workflow skill). Synthesize results rather than forwarding agent reports.
 6. Record decision options with a recommended choice and concrete tradeoffs in the specification.
+7. When the specification needs a visual design (a screen, page, or component layout), produce it in Open Design if its MCP tools are available, following the open-design skill, and cite the project and artifact in the specification. Without those tools, describe the layout in the specification and name the missing design as a gap.
 
 ### Questions
 
