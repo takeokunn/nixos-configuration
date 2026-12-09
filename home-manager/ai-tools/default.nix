@@ -10,6 +10,7 @@
     ./agent-skills
     ./dsh
     ./gbrain
+    ./open-design
     ./pi
   ];
 
