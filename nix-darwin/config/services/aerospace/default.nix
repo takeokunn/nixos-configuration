@@ -15,7 +15,10 @@ let
       "com.lambdalisue.Arto"
       "com.sequel-ace.sequel-ace"
     ];
-    "6" = [ "com.efoo.mediator" ];
+    "6" = [
+      "com.efoo.mediator"
+      "com.reinloom.app"
+    ];
     "7" = [ "com.slite.desktop" ];
     "8" = [ "com.clickup.desktop-app" ];
     "9" = [
