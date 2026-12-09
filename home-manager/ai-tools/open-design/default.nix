@@ -9,10 +9,48 @@ let
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
   inherit (import ../shared { inherit lib; }) openDesign;
   logFile = "${config.home.homeDirectory}/Library/Logs/open-design.log";
+  dataDir = "${config.home.homeDirectory}/.od";
+
+  # The upstream binary is named `od`, which on PATH would shadow /usr/bin/od (octal dump) for every
+  # shell and agent. The launchd agent and `od mcp` use the absolute path; the agents the daemon spawns
+  # get its CLI as $OD_BIN.
+  openDesignCli = pkgs.writeShellScriptBin "open-design" ''
+    exec ${lib.getExe nurPkgs.open-design} "$@"
+  '';
+
+  # Keys of ~/.od/app-config.json pinned on every activation. The daemon rewrites the file from the web
+  # UI and rereads it per request, so the declared keys are merged in and the rest stay the UI's.
+  appConfig = {
+    agentId = "codex";
+    designSystemId = "default";
+    telemetry = {
+      metrics = false;
+      content = false;
+    };
+  };
+  appConfigJson = pkgs.writeText "open-design-app-config.json" (builtins.toJSON appConfig);
 in
 # Open Design is wanted on M4-Max only, the one Darwin host.
 lib.mkIf isDarwin {
-  home.packages = [ nurPkgs.open-design ];
+  home.packages = [ openDesignCli ];
+
+  programs.agent-skills.sources.open-design.path = ./skills;
+  programs.agent-skills.sources.open-design.filter.maxDepth = 1;
+  programs.agent-skills.skills.enableAll = [ "open-design" ];
+
+  home.activation.openDesignAppConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    app_config=${lib.escapeShellArg "${dataDir}/app-config.json"}
+    if [ -z "''${DRY_RUN:-}" ]; then
+      mkdir -p ${lib.escapeShellArg dataDir}
+      tmp="$(mktemp "$app_config.XXXXXX")"
+      if [ -e "$app_config" ]; then
+        ${lib.getExe pkgs.jq} -s '.[0] * .[1]' "$app_config" ${appConfigJson} >"$tmp"
+      else
+        cat ${appConfigJson} >"$tmp"
+      fi
+      mv "$tmp" "$app_config"
+    fi
+  '';
 
   # The daemon serves the web UI and its API together at http://127.0.0.1:7456/; shared.mcpServers
   # points `od mcp` at the same address.
@@ -24,7 +62,7 @@ lib.mkIf isDarwin {
         "--no-open"
       ];
       EnvironmentVariables = {
-        OD_DATA_DIR = "${config.home.homeDirectory}/.od";
+        OD_DATA_DIR = dataDir;
         OD_BIND_HOST = openDesign.host;
         OD_PORT = toString openDesign.port;
         # Open Design runs the agent CLIs (claude, codex) it finds on PATH.
