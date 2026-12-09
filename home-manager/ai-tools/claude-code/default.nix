@@ -121,5 +121,8 @@ in
       programs.playwright.enable = true;
       programs.slite.enable = true;
     }).config.settings.servers
-    // shared.mcpServers { inherit nurPkgs; };
+    // shared.mcpServers {
+      inherit nurPkgs;
+      isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+    };
 }

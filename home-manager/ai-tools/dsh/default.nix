@@ -76,7 +76,10 @@ let
   mcpServers = {
     inherit (nixMcpServers) context7 playwright;
   }
-  // shared.mcpServers { inherit nurPkgs; };
+  // shared.mcpServers {
+    inherit nurPkgs;
+    isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+  };
 
   mcpRow =
     name: server:

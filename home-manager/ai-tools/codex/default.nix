@@ -133,7 +133,10 @@ let
     context7 = pickMcpServer nixMcpServers.context7;
     playwright = pickMcpServer nixMcpServers.playwright;
   }
-  // shared.mcpServers { inherit nurPkgs; };
+  // shared.mcpServers {
+    inherit nurPkgs;
+    isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+  };
 
   codexSettings = {
     model = "gpt-6.1-sol";

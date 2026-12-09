@@ -4,11 +4,28 @@ rec {
     lib.filterAttrs (_: type: type == "directory") (builtins.readDir ../ai-prompts/commands)
   );
 
+  # Where the Open Design launchd agent (home-manager/ai-tools/open-design) serves its daemon.
+  openDesign = {
+    host = "127.0.0.1";
+    port = 7456;
+  };
+
   mcpServers =
-    { nurPkgs }:
+    { nurPkgs, isDarwin }:
     {
       ast-grep = {
         command = "${nurPkgs.ast-grep-mcp}/bin/ast-grep-server";
+      };
+    }
+    # Open Design runs on Darwin only. `od mcp` proxies to the running daemon rather than starting one.
+    // lib.optionalAttrs isDarwin {
+      open-design = {
+        command = lib.getExe nurPkgs.open-design;
+        args = [
+          "mcp"
+          "--daemon-url"
+          "http://${openDesign.host}:${toString openDesign.port}"
+        ];
       };
     };
 
