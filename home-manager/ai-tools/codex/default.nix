@@ -84,12 +84,16 @@ let
       claudeModel = lib.removePrefix "model: " (
         shared.findLineWithPrefix "model: " parsed.frontmatterLines
       );
+      effortLine = lib.findFirst (line: lib.hasPrefix "effort: " line) null parsed.frontmatterLines;
       reasoningEffort =
-        {
-          claude-sonnet-5-5 = "medium";
-          claude-opus-5-5 = "high";
-        }
-        .${claudeModel};
+        if effortLine != null then
+          lib.removePrefix "effort: " effortLine
+        else
+          {
+            claude-sonnet-5-5 = "medium";
+            claude-opus-5-5 = "high";
+          }
+          .${claudeModel};
     in
     pkgs.writeText "codex-agent-${agent}.toml" ''
       name = ${builtins.toJSON name}
