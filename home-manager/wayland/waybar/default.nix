@@ -222,7 +222,7 @@ in
     }
 
     window#waybar {
-      background-color: ${rgba role.ground "0.88"};
+      background-color: ${rgba role.ground alpha.bar};
       color: ${colors.${role.text}};
       border-radius: ${px radius.rail};
       border: 1px solid ${rgba role.text alpha.hairline};

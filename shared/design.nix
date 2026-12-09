@@ -67,6 +67,7 @@ stylixFonts: {
     soft = "0.14"; # tinted chips and selected rows, on accent or a state colour
     selection = "0.22"; # text selection and selected launcher rows, on accent
     ring = "0.45"; # normal notification border, on accent
+    bar = "0.80"; # sketchybar and waybar rail backgrounds, on ground
   };
 
   # Border widths: hairline by default, focus for focus rings, inputs and critical notifications.

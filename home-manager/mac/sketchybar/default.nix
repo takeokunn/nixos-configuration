@@ -18,7 +18,7 @@ let
   groupFill = name: "0x${alphaHex design.alpha.bracket}${palette.${design.group.${name}}}";
   colors = {
     background = "0xff${palette.base00}";
-    backgroundTransparent = "0xcc${palette.base00}";
+    backgroundTransparent = "0x${alphaHex design.alpha.bar}${palette.base00}";
     foreground = "0xff${palette.base05}";
     comment = "0xff${palette.base03}";
     muted = "0xff${palette.base04}";
