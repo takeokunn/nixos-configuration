@@ -10,6 +10,7 @@
 }:
 let
   shared = import ../shared { inherit lib; };
+  isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
   commandPromptsPath = ../ai-prompts/commands;
 
   # Mirrors the CODEX_HOME that programs.codex exports (home.preferXdgDirectories puts it at ~/.config/codex);
@@ -57,10 +58,10 @@ in
   ];
 
   # Claude Code serves ai-prompts/commands/ as slash commands, so the same prompts are
-  # skills only for Codex, which has no slash commands.
+  # skills only for Codex and pi, which reach them as skills (`/skill:<name>` in pi).
   programs.agent-skills.skills.explicit = lib.genAttrs shared.commandNames (_: {
     from = "commands";
-    agents = [ "codex" ];
+    agents = [ "codex" ] ++ lib.optional isDarwin "pi";
   });
 
   programs.agent-skills.targets.claude.enable = true;
@@ -68,6 +69,8 @@ in
     enable = true;
     dest = codexSkillsDest;
   };
+  # pi is installed only on darwin (home-manager/ai-tools/pi).
+  programs.agent-skills.targets.pi.enable = isDarwin;
   # One-shot migration. The sync refuses a non-empty destination without its marker, and Codex's
   # skills directory used to be filled by home-manager links into the store. Adopt it only when every
   # file is such a link (or under Codex's own .system): anything else is hand-placed work that the
