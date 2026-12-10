@@ -32,6 +32,8 @@ runCommand "ai-prompts-invariants" { } ''
 
   forbid "ALLOW_RAW_FILE_OP"
   forbid "Ask the user about every design branch"
+  forbid "or record the gap as an assumption"
+  forbid "becomes a recorded assumption"
 
   budget=10626
   size=$(wc -c <"$claude")

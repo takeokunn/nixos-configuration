@@ -3,7 +3,7 @@ argument-hint: [message]
 description: Turn a request into an implementation-ready specification. Use when scope is unresolved before implementation.
 ---
 
-Turn a request into an implementation-ready specification. This command is read-only except for the specification file below and the Open Design project of step 7: do not edit other files, write memories, or implement; return memory candidates instead (see CLAUDE.md memory_policy).
+Turn a request into an implementation-ready specification. This command is read-only except for the specification file below, the Open Design project of step 8, and probes in a scratch directory outside every repository: do not edit other files, write memories, or implement; return memory candidates instead (see CLAUDE.md memory_policy).
 
 Use this command for ambiguous scope, meaningful alternatives, cross-file impact, or high-risk decisions. A factual question or a diagnosis belongs in /ask, and understood implementation in /execute.
 
@@ -13,11 +13,12 @@ Load requirements-definition, plus fact-check when external claims matter. Follo
 
 1. Separate the user's problem from their proposed solution. Identify subject, object, and operation. Establish Why, How, and What at the relevant levels: system/cross-cutting, data, interfaces, business behavior, then affected files.
 2. Verify current capabilities at the target ref before promising feasibility. State an impossible requirement plainly.
-3. Specify observable behavior, options, constraints, and load-bearing decisions, not invented function names or algorithms.
-4. Prefer the minimum scope meeting the need. Compare simpler alternatives and phased delivery. Require three evidenced cases before generalizing a one-off need. Trace the full impact, including callers, migrations, API compatibility, and tests.
-5. Delegate substantial independent exploration, architecture, or data questions read-only (see CLAUDE.md delegation). Reconcile an unresolved consequential disagreement (see the execution-workflow skill). Synthesize results rather than forwarding agent reports.
-6. Record decision options with a recommended choice and concrete tradeoffs in the specification.
-7. When the specification needs a visual design (a screen, page, or component layout), produce it in Open Design if its MCP tools are available, following the open-design skill, and cite the project and artifact in the specification. Without those tools, describe the layout in the specification and name the missing design as a gap.
+3. Resolve every unknown before writing the specification, as the skill's Unresolved items section sets: investigate, fact-check, probe, adopt the recommended option, or ask. Do not end an investigation by recording an assumption.
+4. Specify observable behavior, options, constraints, and load-bearing decisions, not invented function names or algorithms.
+5. Prefer the minimum scope meeting the need. Compare simpler alternatives and phased delivery. Require three evidenced cases before generalizing a one-off need. Trace the full impact, including callers, migrations, API compatibility, and tests.
+6. Delegate substantial independent exploration, architecture, or data questions read-only (see CLAUDE.md delegation). Reconcile an unresolved consequential disagreement (see the execution-workflow skill). Synthesize results rather than forwarding agent reports.
+7. Record decision options with a recommended choice and concrete tradeoffs in the specification.
+8. When the specification needs a visual design (a screen, page, or component layout), produce it in Open Design if its MCP tools are available, following the open-design skill, and cite the project and artifact in the specification. Without those tools, describe the layout in the specification and name the missing design as a gap.
 
 ### Questions
 
@@ -44,14 +45,14 @@ Include what the implementation needs and omit empty sections:
 - Technical specification: policy, affected surfaces, decisions, rationale, and rejected alternatives.
 - Constraints.
 - Test requirements: observable acceptance conditions, including failure behavior.
-- Outstanding issues: priority, conflicting evidence or positions, and open design branches; omit when none remain.
+- Outstanding issues: only branches the user left open and items whose resolution needs access unavailable here, each with its priority, the steps tried with their evidence, why they stopped, and the action that would resolve it; omit when none remain.
 - Task breakdown, written for an orchestrator that dispatches the tasks in parallel: phases, and per task the files it owns (no file in two concurrent tasks), its dependencies, its verification command, references, and constraints. Do not hide unknowns inside implementation tasks.
 
 Add nonfunctional requirements only when applicable, an architecture diagram for meaningful multilayer relationships, and data/schema/API contract changes when relevant.
 
 ## Check before returning
 
-Check that scope and feasibility are grounded, blast radius and a simpler alternative were considered, acceptance is observable, and each task is ready or names its blocker. Keep decision points that affect implementation; omit obvious restatements.
+Check that every factual premise the requirements rest on is verified and every Outstanding issue meets its definition above, that scope and feasibility are grounded, blast radius and a simpler alternative were considered, acceptance is observable, and each task is ready or names its blocker. Keep decision points that affect implementation; omit obvious restatements.
 
 ## Specification file
 
