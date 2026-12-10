@@ -30,6 +30,21 @@ The CLI is `open-design`. A bare `od` is `/usr/bin/od`, the octal dump.
   `list_agents`.
 - `delete_project` and `delete_file` are denied. Ask the user to delete from the web UI instead.
 
+## Designing for an existing product
+
+When the design is a screen or component of an existing product, it must follow that product: its design tokens,
+components, layout, and navigation hierarchy. Without the source in the project, the run invents its own palette,
+components, and labels. Before `start_run`:
+
+- Copy the product's real sources into the project with `write_file`, under a directory such as `reference/`: the
+  stylesheet holding the tokens, the UI components the screen will use, the app layout and navigation (sidebar, route
+  nesting), and the existing screen closest to the new one.
+- In the prompt, name those files as the source of truth: reuse their tokens and component classes, add no colors,
+  fonts, or components of its own, and place the screen in the product's existing navigation hierarchy rather than a
+  new one.
+- Give the real domain values (field labels, enum options, model names) instead of letting the run make up
+  placeholders.
+
 ## Bringing an artifact into a repository
 
 Pull the bundle once with `get_artifact` and write the files into the repository yourself. For a file format the daemon
