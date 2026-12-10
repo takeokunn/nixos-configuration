@@ -26,7 +26,8 @@ let
     # marked done; privacyDecisionAt only has to be a non-negative number.
     onboardingCompleted = true;
     privacyDecisionAt = 0;
-    agentId = "codex";
+    agentId = "claude";
+    agentModels.claude.model = "opus";
     designSystemId = "default";
     telemetry = {
       metrics = false;
