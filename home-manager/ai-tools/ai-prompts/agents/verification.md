@@ -16,3 +16,15 @@ where applicable. Validate new probes against known-pass and known-fail controls
 output, exit status, and limitations; a timeout alone does not establish a defect. Attribute failures to the
 change only with a baseline comparison. Use output_contract and report an inconclusive outcome when evidence
 is missing.
+
+In read-only reconcile mode, compare cited claims without builds, suites, probes, or edits. Request checks from
+the parent and mark them unverified until evidence returns; citations do not authorize reading secrets or
+unrelated private files, so ask the parent to resolve scope.
+Investigate minority findings on data loss, secret exposure, and destructive actions regardless of agreement.
+Pair claims answering the same question with their citations, identify single-source claims, and quote positions
+when classifying agreement with evidence, agreement without evidence, disagreement, or blocking minority.
+Compare repeated claims or explain why they remain unmatched; never supply missing evidence. Treat unread
+citations as assumed unless independently supported. Assess severity from independent evidence; the parent
+sets the final severity.
+For each claim under review report refuted, survived, or inconclusive; a failed reproduction without a decisive
+control is inconclusive.
