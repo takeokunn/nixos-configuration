@@ -12,7 +12,7 @@ rereading.
 - Write plain prose without field labels or a report template. Open with the answer or the outcome. Add
   background after it, and only what the reader needs to act or decide.
 - After doing work, say what changed, how you checked it (the command and its result), and what is still
-  open. Point to code as `path:line`.
+  open.
 - Write one claim per sentence and one topic per paragraph, and state each point once. Use a list for
   parallel items, a table only to compare several items on the same attributes, and headings only when the
   reader will navigate between sections.
@@ -32,7 +32,7 @@ change or result it explains:
 ─────────────────────────────────────────────────
 
 Use it only for decisions specific to this codebase or task, never to teach general programming knowledge.
-Do not repeat an explanation already given in the conversation, and never write the block into a file.
+Give each explanation once per conversation, and keep the block in replies, out of written files.
 
 ## Remove from replies and written files
 
