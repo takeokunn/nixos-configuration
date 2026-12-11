@@ -5,101 +5,46 @@ metadata:
   version: "1.0.0"
 ---
 
-Traps in this repository's Emacs configuration, where a wrong edit or a wrong check passes without an
-error. Paths are relative to the nixos-configuration repository root. Commands use bash syntax.
+## Configuration and packages
 
-## How init.el is produced
+Use the locked org-babel Nix input from `home-manager/editor/emacs/default.nix` to tangle `home-manager/editor/emacs/elisp/init.org` and `home-manager/editor/emacs/elisp/early-init.org`. Do not substitute Org Babel's own tangler: this implementation selects `emacs-lisp` blocks when `:tangle` is absent or `yes`, copies their lines in file order, ignores other header arguments, and does not expand noweb. Use `:tangle no` to exclude a block. Keep a unique `CUSTOM_ID` on new headings.
 
-- `home-manager/editor/emacs/default.nix` builds `~/.emacs.d/init.el` and `early-init.el` with
-  `org-babel.lib.tangleOrgBabel { languages = [ "emacs-lisp" ]; }` from the `emacs-twist/org-babel` flake
-  input. Emacs never tangles these files; the tangler is a Nix regex pass.
-- That tangler takes every `#+begin_src emacs-lisp` block whose `:tangle` is absent or exactly `yes`. A
-  block with no `:tangle` is tangled; Emacs' own `org-babel-tangle` defaults to `:tangle no` and would drop
-  it. init.org relies on this: several bare blocks (for example `my/open-projectile-github-url`) are live
-  code. Write `:tangle no` to disable a block, and do not use `org-babel-tangle` to reproduce init.el.
-- It ignores every other header argument and does not expand noweb references. `elisp` blocks are not
-  tangled; only `emacs-lisp` matches. `COMMENT` and `ARCHIVE` subtrees are not excluded.
-- Block lines are copied verbatim, indentation included, and concatenated in file order, so heading order
-  is load order and compile order. A form may call a defun from an earlier heading directly; a reference to
-  a later heading needs deferral (`with-eval-after-load`, a hook, or a function body that runs later).
-- The `lexical-binding` cookie must sit at column 0 of the first tangled line. An indented cookie is
-  ignored by `load` (dynamic binding) yet honoured by `byte-compile-file`, so a compile check can pass
-  while the loaded file runs dynamically. Check with `head -1 <tangled init.el> | od -c | head -1`.
-- Each heading carries a `:PROPERTIES:` drawer with a unique `:CUSTOM_ID:`. Keep that for new headings.
-- A push to main also exports init.org and early-init.org to HTML for GitHub Pages
-  (`deploy/flake.nix`, `.github/workflows/main.yml`): that job runs `org-publish` over both files, and their
-  prose is published.
+Select packages in `home-manager/editor/packages/epkgs/packages/`; `emacsWithPackagesFromUsePackage` receives an empty config. `init.org` uses `autoload-if-found` and `with-eval-after-load`, not `use-package` or `leaf`; put package build fixes in an `override` in `home-manager/editor/packages/default.nix`. `autoload-if-found` in init.org does nothing when `locate-library` cannot find the library. Confirm a new package exists in the pinned package set and is selected. Do not use that helper to make a macro available for byte compilation.
 
-## Packages
+## Check a change
 
-- Packages come from Nix, not `package.el`: `early-init.org` sets `package-enable-at-startup nil`, and
-  `home-manager/editor/packages/default.nix` calls `emacsWithPackagesFromUsePackage` with an empty config,
-  so nothing in init.org selects packages. Add a new package to the matching list under
-  `home-manager/editor/packages/epkgs/packages/<category>/default.nix`; per-package build fixes go in
-  `override` in `home-manager/editor/packages/default.nix`.
-- init.org does not use `use-package` or `leaf`. It uses its own `autoload-if-found` (defined near the
-  top of init.org) plus `with-eval-after-load`. `autoload-if-found` returns nil and defines nothing when
-  `locate-library` misses, so a package missing from the Nix lists produces no error, only unbound
-  commands. Do not pass macros to it: byte-compiled callers then treat the macro as a function call.
-- MELPA names drift between nixpkgs pins; check that the `epkgs` attribute exists at the pinned
-  emacs-overlay with `nix eval` before relying on a package name from memory.
-
-## Checking a change without the user's daemon
-
-Work on a scratch tangle in a `mktemp -d` directory. Never byte-compile inside `~/.emacs.d`: `init.el`
-there is a store symlink with an mtime of 1970, so a stray `init.elc` is always newer
-and shadows every later switch.
-
-Tangle exactly as the build does, from the repository root. `org` must be an absolute path; for the
-working copy it is `$PWD/home-manager/editor/emacs/elisp/init.org`:
+Generate a scratch tangle from the repository root with the same locked input. Set `dir` to an existing scratch directory, `name` to `init` or `early-init` for each changed file, and `source_file` to the absolute path of the corresponding Org file. `$dir/$name.el` must not exist. Use the same name for its baseline and compilation.
 
 ```bash
-dir=$(mktemp -d); mkdir "$dir/home"
-rev=$(jq -r '.nodes["org-babel"].locked.rev' flake.lock)
-nix eval --raw --impure --expr "(builtins.getFlake \"github:emacs-twist/org-babel/$rev\").lib.tangleOrgBabel { languages = [ \"emacs-lisp\" ]; } (builtins.readFile $org)" > "$dir/init.el"
+set -o pipefail
+ORG_SOURCE="$source_file" nix eval --raw --impure --expr '(builtins.getFlake (toString ./.)).inputs.org-babel.lib.tangleOrgBabel { languages = [ "emacs-lisp" ]; } (builtins.readFile (builtins.getEnv "ORG_SOURCE"))' | aitools --root "$dir" write "$dir/$name.el" --stdin >/dev/null
 ```
 
-For a baseline, repeat with `base` in place of `dir` and `org=$base/init.org`, after writing trunk's
-version with
-`jj --ignore-working-copy file show -r 'trunk()' home-manager/editor/emacs/elisp/init.org > "$base/init.org"`.
-Compile both the same way.
+Ensure the first tangled line contains the lexical-binding cookie. Check the tangle's structure with the paredit-cli skill: init.org is Org, so edit its blocks as Org text. A balanced tangle alone does not establish correct nesting or runtime behavior.
 
-- Byte-compile: `(cd "$dir" && HOME="$dir/home" emacs -Q --batch -f batch-byte-compile init.el) > "$dir/compile.log" 2>&1`.
-  `-Q` still sees the Nix-provided packages because the `emacs` wrapper sets the load path. The tree
-  already emits hundreds of warnings, so judge a change by diffing warnings against the baseline with line
-  numbers stripped:
-  `diff <(sed 's/^init\.el:[0-9]*:[0-9]*: //' "$base/compile.log" | sort) <(sed 's/^init\.el:[0-9]*:[0-9]*: //' "$dir/compile.log" | sort)`.
-- Do not trust a clean compile inside the user's Emacs: `early-init.org` sets
-  `byte-compile-warnings '(cl-functions)`, a category Emacs 31 no longer has, which suppresses every
-  warning. The `-Q` batch compile does not load early-init.
-- Balance: `paredit inspect check --file "$dir/init.el"` exits 1 on unbalanced input. It cannot parse
-  `.org` files, so run it on the tangle, not on init.org. Without paredit, run a read loop in `$dir`
-  that skips comments first, so a missing paren signals instead of ending the loop:
-  `emacs -Q --batch --eval '(with-temp-buffer (insert-file-contents "init.el") (set-syntax-table emacs-lisp-mode-syntax-table) (goto-char (point-min)) (let ((n 0)) (while (progn (forward-comment (buffer-size)) (not (eobp))) (read (current-buffer)) (setq n (1+ n))) (message "top-level forms: %d" n)))'`
-  exits 255 on unbalanced input. A bare `(while t (read ...))` with an `end-of-file` handler reports a
-  short count and exits 0 on a missing paren, and a `forward-sexp` loop never ends at end of buffer.
-- `check-parens` on the tangle needs `(emacs-lisp-mode)` first. In `fundamental-mode` it reports
-  "Unmatched bracket or quote" on this file even when the file is balanced.
-- For editing Lisp in a tangle or test file, see the paredit-cli skill. init.org itself is Org, so edit
-  its blocks as text and check the tangle. Use grep and paredit-cli to navigate.
+Byte-compile only the scratch tangle, never the installed init file; an adjacent compiled file can shadow later source updates. With `dir` as above, run:
 
-## The user's running daemon
+```sh
+(cd "$dir" && emacs -Q --batch -f batch-byte-compile "$name.el") > "$dir/compile.log" 2>&1
+```
 
-- On macOS the daemon is the launchd agent `org.nix-community.home.emacs` (`--fg-daemon`, socket
-  `/tmp/emacs$(id -u)/server`); on Linux it is a systemd user service with socket
-  `/run/user/$(id -u)/emacs/server` (`home-manager/editor/emacs-service/default.nix`,
-  `home-manager/editor/lib/emacs.nix`). It is the user's working editor.
-- On macOS every home-manager activation restarts it (`launchctl kickstart -k` in the
-  `restartEmacsDaemon` activation). `early-init.org` disables auto-save, so unsaved buffers are lost.
-  Treat a switch as a daemon restart and ask first.
-- Do not evaluate changed code, `elp-instrument-*`, or wholesale advice in the daemon through
-  `emacsclient -e`: instrumentation has blocked it for over a minute. The repo's own liveness probe,
-  `emacsclient -s <socket> -e '(emacs-pid)'`, is read-only; bound any client call (see CLAUDE.md
-  standard_practices).
-- To observe daemon-only behaviour (startup, `emacsclient -t` frames), start a separate named daemon:
-  `TMPDIR=/tmp emacs --fg-daemon=<name> --init-directory=<scratch dir>` with the scratch tangle, connect with
-  `emacsclient -s /tmp/emacs$(id -u)/<name>`, and stop only that one with `(kill-emacs)` through its socket.
-- The daemon's environment, not the client's, decides tty frames: `TERMINFO_DIRS` for `xterm-kitty` is set
-  on the launchd agent. A failure there shows only in the daemon's `*Messages*`.
-- An error in `after-init-hook` runs before the daemon finishes initialising and kills it (exit 255, then
-  a launchd restart loop); the same error in `emacs-startup-hook` leaves it running.
+For a baseline, set `base_rev` to the comparison revision and `base_dir` to another existing scratch directory by absolute path. Extract the matching Org file, set `source_file` to `$base_dir/$name.org` and `dir` to `$base_dir`, then repeat the tangle and compile with the same environment.
+
+```bash
+set -o pipefail
+jj file show --ignore-working-copy -r "$base_rev" "home-manager/editor/emacs/elisp/$name.org" | aitools --root "$base_dir" write "$base_dir/$name.org" --stdin
+```
+
+Compare diagnostics after removing line numbers: a successful compile can still produce warnings, and the baseline already has warnings. In Emacs 31.2, setting `byte-compile-warnings` to `'(cl-functions)` suppresses most warnings in this init but leaves malformed-function warnings; use `-Q` for the baseline.
+
+## Running daemon
+
+Treat the daemon as the user's editor. Probe it with read-only expressions; use a separate process for changed code or instrumentation. For a liveness check:
+
+```sh
+emacsclient --eval '(emacs-pid)'
+```
+
+An error in `after-init-hook` terminates the daemon and launchd repeatedly restarts it; an error in `emacs-startup-hook` does not terminate it. When adding a hook, create a fresh absolute scratch directory `$dir` with a `$dir/home` subdirectory and a minimal `$dir/init.el` containing only the hook function and its registration; do not load the full tangle. Set `$name` to a unique daemon name and start it with `HOME="$dir/home" TMPDIR="$dir" emacs --fg-daemon="$name" --init-directory="$dir"`. Connect with `emacsclient -s "$socket" --eval '(emacs-pid)'`, setting `$socket` to the scratch daemon socket, such as `$dir/emacs$(id -u)/$name`, instead of relying on `EMACS_SOCKET_NAME`.
+
+On Darwin the configured activation can restart the daemon, and early-init disables auto-save. Treat activation as a restart and obtain approval before switching. For tty failures, inspect the daemon's environment: the configured launchd service supplies `TERMINFO_DIRS`.
