@@ -494,6 +494,6 @@ basename. Canonicalize for comparison, never for invocation.**
 ## Related
 
 - [trust-boundaries](../trust-boundaries/SKILL.md): general untrusted-input and privilege-boundary rules
-- [investigation-patterns](../investigation-patterns/SKILL.md): debugging evaluation and derivation failures
-- [testing-patterns](../testing-patterns/SKILL.md): what acceptance means for a declarative change
+- [investigation](../investigation/SKILL.md): diagnosing evaluation and derivation failures
+- [testing](../testing/SKILL.md): testing observable behavior of a declarative change
 - Language conventions for nixpkgs packaging: [common-lisp-ecosystem](../common-lisp-ecosystem/SKILL.md)

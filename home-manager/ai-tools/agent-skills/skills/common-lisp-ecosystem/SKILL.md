@@ -311,10 +311,8 @@ skill where that binary is installed.
 - [trust-boundaries](../trust-boundaries/SKILL.md): general input-validation rules (limits before
   allocation, validate before normalize) that the FORMAT-injection and pathname-coercion traps
   instantiate in Common Lisp.
-- [investigation-patterns](../investigation-patterns/SKILL.md): debugging condition handling, macro
-  expansion, and SBCL-specific issues.
+- [investigation](../investigation/SKILL.md): diagnosing failures in condition handling, macro expansion, and SBCL.
 - [nix-ecosystem](../nix-ecosystem/SKILL.md): pinned SBCL runtime environments with nix shell/flake.
 - [performance-benchmarking](../performance-benchmarking/SKILL.md): benchmark methodology (paired protocols,
   noise floor, interval-based gating) behind the SBCL profiling tools.
-- [test-integrity](../test-integrity/SKILL.md): false-green testing: suites that report success without
-  exercising the contract.
+- [testing](../testing/SKILL.md): checking whether a green suite exercises the contract.
