@@ -89,7 +89,7 @@ ones.
 ## Check before returning
 
 Check that every factual premise is verified, every Outstanding issue meets its definition, a simpler alternative
-was considered, acceptance is observable, and each task is ready or names its blocker. Then run the slop pass and
+was considered, acceptance is observable, and each task is ready or names its blocker. Then run the ai-slop-detector skill and
 the "Cold read" that CLAUDE.md output_discipline sets; the specification counts as prose for other readers.
 
 ## Specification file

@@ -22,6 +22,7 @@ Reproduce one PR locally, run probes, prepare manual checks, and review the diff
 - Directory: `${XDG_STATE_HOME:-$HOME/.local/state}/qa/<owner>/<repo>/`, with `<owner>` and `<repo>` from the PR URL's base repository, each accepted only if it matches `^[A-Za-z0-9._-]+$` and is neither `.` nor `..`.
 - Files: `pr-<number>.md` (report, written in Japanese except code, paths, commands, and Mermaid identifiers) and `pr-<number>.json` (ledger). Before overwriting, copy the previous pair to `pr-<number>.<first 12 hex digits of its head>.{md,json}`.
 - The ledger shape is what `qa-findings` validates. A finding's `status` is `proven`, `unproven`, `refuted`, or `pre_existing`, and its `disposition` is `new`, `carried`, or `resolved`. Keep each finding's `id` unchanged across runs, because `qa-findings diff` matches findings by `id`.
+- Required top-level keys: `format_version`, `repository`, `pr`, `head`, `base`, `merge_base`, `depth`, `stack`, `intent`, `base_tip`, `base_commits`, `threads`, `tracks`, `probes`, `findings`; `stack` requires `base_branch`, `parent_pr`; each `threads` entry requires `url`, `classification`, `evidence`; each `tracks` entry requires `name`, `executed`, `count`; each `probes` entry requires `category`, `result`, `capture`, `doctor`. Each `findings` entry requires `id`, `track`, `file`, `line`, `severity`, `original_severity`, `status`, `disposition`, `category`, `summary`, `scenario`, `proof`, `refutation`; `proof` requires `tier`, `command`, `output`, `expected`, and `refutation` requires `result`, `reason`.
 
 ## Prepare
 
