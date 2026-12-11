@@ -3,5 +3,8 @@ let
   tools = pkgs.callPackage ./packages.nix { };
 in
 {
-  home.packages = [ tools.findings tools.mermaid ];
+  home.packages = [
+    tools.findings
+    tools.mermaid
+  ];
 }

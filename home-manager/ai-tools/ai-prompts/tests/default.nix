@@ -1,4 +1,8 @@
-{ runCommand, python3, lib }:
+{
+  runCommand,
+  python3,
+  lib,
+}:
 let
   prompts = ../.;
   shared = import ../../shared { inherit lib; };

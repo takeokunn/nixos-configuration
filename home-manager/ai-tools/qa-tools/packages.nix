@@ -9,7 +9,10 @@
 {
   findings = writeShellApplication {
     name = "qa-findings";
-    runtimeInputs = [ jq coreutils ];
+    runtimeInputs = [
+      jq
+      coreutils
+    ];
     text = builtins.readFile ./qa-findings.sh;
   };
   mermaid = buildNpmPackage {
