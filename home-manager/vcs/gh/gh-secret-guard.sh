@@ -12,7 +12,14 @@
 # Fails closed; the merge prefix is the only override.
 #
 # Every run, people's included, also picks the github.com account itself instead of leaving it to
-# the active account in hosts.yml, which any session can switch; see choose_account.
+# the active account in hosts.yml, which any session can switch; see choose_account. The owner
+# comes from the command (find_target_owner), including GraphQL documents and search qualifiers;
+# text inside a document, such as a comment body naming organization(login: "O"), counts too, which
+# can only pick another account of this machine, as GH_ACCOUNT can.
+# When the guard chose the account and gh fails because the target is not visible to it, a read
+# whose output is not a terminal is rerun as each other logged-in account and the first success
+# is shown as if it were the only run; any other failure ends with a line naming the account that
+# ran and how to choose another (run_gh).
 #
 # Not covered: secrets split across words, interactive editor input, and commits gh pushes. Agent
 # policy does not cover deliberately cleared markers, direct upstream binaries, or other API clients.
@@ -32,6 +39,18 @@ gh refused to run (gh-secret-guard): $1
 Write the name of the environment variable or credential store instead of its value, and never
 paste executed command lines or shell output into a body, comment, or field. If this is wrong,
 stop and ask the user.
+EOF
+        exit 1
+}
+
+# direnv sets DIRENV_IN_ENVRC while it loads an environment, so this is an .envrc asking for the
+# token. block's advice to stop would have agents investigate an expected refusal on every
+# `direnv exec`; the environment loads without the token.
+refuse_token_to_direnv() {
+        cat >&2 <<'EOF'
+gh refused to run (gh-secret-guard): token output is not allowed from agents, so the environment
+direnv loads has no GitHub token. This is expected; carry on, and do not obtain the token another
+way. gh picks the account for each command itself, so use gh for GitHub access.
 EOF
         exit 1
 }
@@ -83,7 +102,10 @@ check_agent_command() {
         "repo delete") block "repository deletion requires the user to run gh" ;;
         "alias set" | "alias import") block "gh aliases are not allowed; run the full command" ;;
         "extension install" | "extension exec" | "extension upgrade" | "ext install" | "ext exec" | "ext upgrade") block "extension installation and execution are not allowed from agents" ;;
-        "auth token") block "token output is not allowed from agents" ;;
+        "auth token")
+                [[ ${DIRENV_IN_ENVRC-} == 1 ]] && refuse_token_to_direnv
+                block "token output is not allowed from agents"
+                ;;
         # `auth switch` stays allowed: this guard never reads the active account (see choose_account),
         # but tools that call the real gh, such as sprout's credential materialization, do.
         "auth logout") block "logging out removes an account every session shares; ask the user to run it" ;;
@@ -135,12 +157,17 @@ hosts_accounts() {
 # also matching an owner named org. The active account in hosts.yml is never consulted: every shell
 # and agent session shares it, so a switch in one session would otherwise change the account of
 # all the others.
+#
+# Also sets account_source to how the account was chosen (GH_ACCOUNT, owner, default, or empty
+# when none was) and logged_in to the github.com accounts.
 choose_account() {
         local owner=$1 host name base count=0 accounts=() bases=()
         account=""
+        account_source=""
         while read -r host name; do
                 [[ $host == github.com ]] && accounts+=("$name")
         done < <(hosts_accounts)
+        logged_in=("${accounts[@]+"${accounts[@]}"}")
         shopt -s nocasematch
         if [[ -n ${GH_ACCOUNT-} ]]; then
                 for name in "${accounts[@]+"${accounts[@]}"}"; do
@@ -148,12 +175,14 @@ choose_account() {
                 done
                 shopt -u nocasematch
                 [[ -n $account ]] || block "GH_ACCOUNT names $GH_ACCOUNT, which is not logged in to github.com"
+                account_source=GH_ACCOUNT
                 return 0
         fi
         if [[ -n ${GH_TOKEN-}${GITHUB_TOKEN-} ]] || ((${#accounts[@]} == 0)); then
                 shopt -u nocasematch
                 return 0
         fi
+        account_source=owner
         if [[ $owner =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]]; then
                 for name in "${accounts[@]}"; do
                         for base in "${accounts[@]}"; do
@@ -166,6 +195,7 @@ choose_account() {
                 done
         fi
         if ((count == 0)); then
+                account_source=default
                 if ((${#accounts[@]} == 1)); then
                         account=${accounts[0]}
                 else
@@ -185,21 +215,133 @@ choose_account() {
         [[ -n $account ]] || block "no default github.com account: exactly one logged-in account must be the one the other account names are built on. Choose one with GH_ACCOUNT=<login>"
 }
 
+# Prints the stored github.com token of account $1; a token in the environment would override it.
+token_of() {
+        (unset GH_TOKEN GITHUB_TOKEN && "$real_gh" auth token -h github.com -u "$1" 2>/dev/null)
+}
+
 # Exports GH_TOKEN for the account choose_account picks for owner $1.
 use_account_for() {
         choose_account "$1"
         [[ -n $account ]] || return 0
-        GH_TOKEN=$(unset GH_TOKEN GITHUB_TOKEN && "$real_gh" auth token -h github.com -u "$account" 2>/dev/null) &&
-                [[ -n $GH_TOKEN ]] || block "could not read the token of $account"
+        GH_TOKEN=$(token_of "$account") && [[ -n $GH_TOKEN ]] || block "could not read the token of $account"
         export GH_TOKEN
 }
 
-# Sets owner to the owner of the repository a gh run is about: --repo, then GH_REPO, then a gh api
-# endpoint, an OWNER/REPO argument of gh repo, or a github.com URL argument, then the origin remote
-# of the current directory. Empty when an explicit repository is not on github.com.
+# Adds $1 to named_owners unless an owner differing only in case is already there.
+add_named_owner() {
+        local known
+        [[ $1 =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || return 0
+        shopt -s nocasematch
+        for known in "${named_owners[@]+"${named_owners[@]}"}"; do
+                if [[ $known == "$1" ]]; then
+                        shopt -u nocasematch
+                        return 0
+                fi
+        done
+        shopt -u nocasematch
+        named_owners+=("$1")
+}
+
+# Owners named by the search qualifiers org:, user:, and repo:OWNER/NAME in the search text $1.
+add_search_owners() {
+        local word words
+        read -ra words <<<"$1"
+        for word in "${words[@]+"${words[@]}"}"; do
+                word=${word//\"/}
+                if [[ $word =~ ^(org|user):(.+)$ ]]; then
+                        add_named_owner "${BASH_REMATCH[2]}"
+                elif [[ $word =~ ^repo:([^/]+)/ ]]; then
+                        add_named_owner "${BASH_REMATCH[1]}"
+                fi
+        done
+}
+
+# Owners a GraphQL document $1 names literally: repository(owner: "O"), organization(login: "O")
+# and repositoryOwner(login: "O"), and the qualifiers of a search(query: "...").
+add_graphql_owners() {
+        local field rest match value
+        # Each pattern captures the whole call as the first group and the quoted value as the last.
+        local -A patterns=(
+                [owner]='(repository[[:space:]]*[(][^)]*owner[[:space:]]*:[[:space:]]*"([^"]*)")'
+                [login]='((organization|repositoryOwner)[[:space:]]*[(][^)]*login[[:space:]]*:[[:space:]]*"([^"]*)")'
+                [search]='(search[[:space:]]*[(][^)]*query[[:space:]]*:[[:space:]]*"([^"]*)")'
+        )
+        for field in owner login search; do
+                rest=$1
+                while [[ $rest =~ ${patterns[$field]} ]]; do
+                        # Saved first: the add_* calls run their own matches and reset BASH_REMATCH.
+                        match=${BASH_REMATCH[1]}
+                        value=${BASH_REMATCH[${#BASH_REMATCH[@]} - 1]}
+                        rest=${rest#*"$match"}
+                        if [[ $field == search ]]; then
+                                add_search_owners "$value"
+                        else
+                                add_named_owner "$value"
+                        fi
+                done
+        done
+}
+
+# Sets named_owners to the owners a gh api GraphQL or search request, or a gh search, names in its
+# fields, document, or query.
+collect_named_owners() {
+        local i key value text prev="" arg
+        named_owners=()
+        case ${1-} in
+        api)
+                ((api_ok)) || return 0
+                for i in "${!api_field_values[@]}"; do
+                        key=${api_field_values[i]%%=*}
+                        value=${api_field_values[i]#*=}
+                        if is_graphql; then
+                                case $key in
+                                owner | login) add_named_owner "$value" ;;
+                                query)
+                                        text=$value
+                                        if is_typed_field "${api_field_options[i]}" && [[ $value == @* ]]; then
+                                                text=""
+                                                # Not /dev/stdin and the like: reading it here would
+                                                # consume the input gh is about to get.
+                                                [[ ${value#@} != - && ${value#@} != /dev/* && -f ${value#@} && -r ${value#@} ]] &&
+                                                        text=$(<"${value#@}")
+                                        fi
+                                        add_graphql_owners "$text"
+                                        ;;
+                                esac
+                        elif [[ $api_path == search/* && $key == q ]]; then
+                                add_search_owners "$value"
+                        fi
+                done
+                ;;
+        search)
+                for arg in "${@:2}"; do
+                        if [[ $prev == -- ]]; then
+                                # After --, every word is search text, including negated qualifiers.
+                                add_search_owners "$arg"
+                                continue
+                        elif [[ $prev == --owner ]]; then
+                                add_named_owner "$arg"
+                        elif [[ $arg == --owner=* ]]; then
+                                add_named_owner "${arg#--owner=}"
+                        elif [[ $arg != -* ]]; then
+                                add_search_owners "$arg"
+                        fi
+                        prev=$arg
+                done
+                ;;
+        esac
+}
+
+# Sets owner to the owner of the repository a gh run is about: --repo, then GH_REPO, then the
+# owners a GraphQL or search request names (collect_named_owners), then a gh api endpoint, an
+# OWNER/REPO argument of gh repo, or a github.com URL argument, then the origin remote of the
+# current directory. Empty when an explicit repository is not on github.com, or when the request
+# names more than one owner: one token cannot serve them all.
 find_target_owner() {
         local arg prev="" repo="" url
         owner=""
+        named_owners=()
         for arg in "$@"; do
                 case $prev in -R | --repo) repo=$arg ;; esac
                 case $arg in -R?*) repo=${arg#-R} ;; --repo=*) repo=${arg#--repo=} ;; esac
@@ -212,6 +354,12 @@ find_target_owner() {
                 [[ $repo =~ ^([^/]+)/[^/]+/?$ ]] && owner=${BASH_REMATCH[1]}
                 return 0
         fi
+        collect_named_owners "$@"
+        if ((${#named_owners[@]} == 1)); then
+                owner=${named_owners[0]}
+                return 0
+        fi
+        ((${#named_owners[@]} == 0)) || return 0
         for arg in "${@:2}"; do
                 if [[ ${1-} == api && $arg =~ ^(https://api\.github\.com)?/*(repos|orgs)/+([^/?{}]+) ]]; then
                         owner=${BASH_REMATCH[3]}
@@ -312,15 +460,18 @@ collect_outgoing() {
         ((${#files[@]} == 0)) || append -- "${files[@]}"
 }
 
-# Agent policy for gh api: the options must parse, REST writes must be on the allowlist, and a
-# GraphQL document must not merge or delete.
-check_agent_api() {
-        local method="" endpoint="" input="" has_body=0 typed_placeholder=0 api_args=("$@") i=0
-        local arg option value source_path path doc seg n allowed
+# Parses the arguments of gh api into api_method, api_endpoint, api_path (the endpoint without host,
+# query, or /api/v3), api_input, api_typed_placeholder, and the -f/-F fields as api_field_options
+# and api_field_values. Returns 1 with api_error set when an argument does not parse; the guard
+# only trusts what it can read.
+parse_api_args() {
+        local args=("$@") i=0 arg option value has_body=0
         # gh's own pattern for typed fields, (\:(owner|repo|branch)\b|\{[a-z]+\}), with \b spelled out.
         local placeholder='(:(owner|repo|branch)([^A-Za-z0-9_]|$)|[{][a-z]+[}])'
-        while ((i < ${#api_args[@]})); do
-                arg=${api_args[i]}
+        api_method="" api_endpoint="" api_path="" api_input="" api_typed_placeholder=0 api_error=""
+        api_field_options=() api_field_values=()
+        while ((i < ${#args[@]})); do
+                arg=${args[i]}
                 option=${arg%%=*}
                 value=""
                 case $arg in
@@ -335,80 +486,119 @@ check_agent_api() {
                 -X | --method | -f | -F | --raw-field | --field | --input | -H | --header | -q | --jq | -t | --template | -p | --preview | --hostname | --cache)
                         if [[ $arg == "$option" ]]; then
                                 ((i += 1))
-                                ((i < ${#api_args[@]})) || block "gh api is missing an option value"
-                                value=${api_args[i]}
+                                ((i < ${#args[@]})) || { api_error="gh api is missing an option value" && return 1; }
+                                value=${args[i]}
                         fi
                         case $option in
                         -X | --method)
-                                method=$(printf '%s' "$value" | tr '[:lower:]' '[:upper:]') || block "gh api method could not be parsed"
-                                [[ -n $method ]] || block "gh api method could not be parsed"
+                                api_method=$(printf '%s' "$value" | tr '[:lower:]' '[:upper:]') && [[ -n $api_method ]] ||
+                                        { api_error="gh api method could not be parsed" && return 1; }
                                 ;;
                         --input)
                                 has_body=1
-                                input=$value
-                                [[ -n $input ]] || block "gh api has an empty input path"
+                                api_input=$value
+                                [[ -n $api_input ]] || { api_error="gh api has an empty input path" && return 1; }
                                 ;;
                         -f | -F | --raw-field | --field)
                                 has_body=1
-                                [[ $value == *=* ]] || block "gh api field could not be parsed"
+                                [[ $value == *=* ]] || { api_error="gh api field could not be parsed" && return 1; }
                                 # Filled variables stay data; only the document fields can gain a mutation name.
-                                if [[ $option == -F || $option == --field ]] && [[ ${value%%=*} == query || ${value%%=*} == operationName ]] &&
+                                if is_typed_field "$option" && [[ ${value%%=*} == query || ${value%%=*} == operationName ]] &&
                                         [[ ${value#*=} =~ $placeholder ]]; then
-                                        typed_placeholder=1
+                                        api_typed_placeholder=1
                                 fi
-                                if [[ $option == -F || $option == --field ]] && [[ ${value#*=} == @* ]]; then
-                                        source_path=${value#*=@}
-                                        [[ $source_path == - || $source_path == /dev/stdin ]] && source_path=$stdin_copy
-                                        [[ -n $source_path && -f $source_path && -r $source_path ]] || block "gh api field file could not be read"
-                                fi
+                                api_field_options+=("$option")
+                                api_field_values+=("$value")
                                 ;;
                         esac
                         ;;
-                -i | --include | --paginate | --slurp | --silent | --verbose | --allow-escape-sequences) [[ $arg == "$option" ]] || block "gh api flag could not be parsed" ;;
+                -i | --include | --paginate | --slurp | --silent | --verbose | --allow-escape-sequences)
+                        [[ $arg == "$option" ]] || { api_error="gh api flag could not be parsed" && return 1; }
+                        ;;
                 --help | -h) ;;
-                -*) block "gh api option is not recognised by the guard" ;;
+                -*) api_error="gh api option is not recognised by the guard" && return 1 ;;
                 *)
-                        [[ -z $endpoint ]] || block "gh api has multiple endpoints"
-                        endpoint=$arg
+                        [[ -z $api_endpoint ]] || { api_error="gh api has multiple endpoints" && return 1; }
+                        api_endpoint=$arg
                         ;;
                 esac
                 ((i += 1))
         done
-        [[ -n $endpoint ]] || block "gh api endpoint could not be parsed"
-        if [[ -z $method ]]; then
-                if ((has_body)); then method=POST; else method=GET; fi
+        [[ -n $api_endpoint ]] || { api_error="gh api endpoint could not be parsed" && return 1; }
+        if [[ -z $api_method ]]; then
+                if ((has_body)); then api_method=POST; else api_method=GET; fi
         fi
-        case $method in GET | HEAD | POST | PATCH | PUT | DELETE | OPTIONS) ;; *) block "gh api method could not be parsed" ;; esac
-        path=${endpoint#http*://*/}
-        path=${path#/}
-        path=${path%%\?*}
-        path=${path#api/v3/}
-        if [[ $path == graphql || $path == api/graphql ]]; then
-                ((typed_placeholder == 0)) || block "GraphQL typed-field placeholders cannot be verified; use a literal raw field"
-                [[ $endpoint != *\?* ]] || block "GraphQL query strings cannot be verified; use a query field or JSON input"
-                doc="$work/graphql"
-                cp "$content" "$doc" || block "could not record the GraphQL document"
-                if [[ -n $input ]]; then
-                        source_path=$input
-                        [[ $source_path == - || $source_path == /dev/stdin ]] && source_path=$stdin_copy
-                        [[ -n $source_path && -f $source_path && -r $source_path ]] || block "the GraphQL input could not be read"
-                        "$jq" -er 'if type == "object" and (.query | type) == "string" then .. | strings else error("invalid body") end' \
-                                <"$source_path" >>"$doc" 2>/dev/null || block "the GraphQL input is not a readable JSON query"
+        case $api_method in GET | HEAD | POST | PATCH | PUT | DELETE | OPTIONS) ;; *) api_error="gh api method could not be parsed" && return 1 ;; esac
+        api_path=${api_endpoint#http*://*/}
+        api_path=${api_path#/}
+        api_path=${api_path%%\?*}
+        api_path=${api_path#api/v3/}
+}
+
+is_graphql() { [[ $api_path == graphql || $api_path == api/graphql ]]; }
+
+# gh api reads @path in the value of a typed field (-F) as a file, and only there.
+is_typed_field() { [[ $1 == -F || $1 == --field ]]; }
+
+# Prints the file gh reads for path $1, which is the copy of standard input for - and /dev/stdin.
+# Fails when that file is not readable.
+readable_path() {
+        local path=$1
+        [[ $path == - || $path == /dev/stdin ]] && path=${stdin_copy-}
+        [[ -n $path && -f $path && -r $path ]] && printf '%s' "$path"
+}
+
+# Writes to $work/graphql the text that can carry the GraphQL document: $content, which holds every
+# argument, the files they name, and standard input, plus the strings of the --input JSON body,
+# decoded so a \u-escaped name is seen as itself. Returns 1 with graphql_error set when the body
+# cannot be read as a JSON query.
+write_graphql_doc() {
+        local source
+        cp "$content" "$work/graphql" || {
+                graphql_error="could not record the GraphQL document"
+                return 1
+        }
+        [[ -n $api_input ]] || return 0
+        source=$(readable_path "$api_input") || {
+                graphql_error="the GraphQL input could not be read"
+                return 1
+        }
+        "$jq" -er 'if type == "object" and (.query | type) == "string" then .. | strings else error("invalid body") end' \
+                <"$source" >>"$work/graphql" 2>/dev/null || {
+                        graphql_error="the GraphQL input is not a readable JSON query"
+                        return 1
+                }
+}
+
+# Agent policy for gh api: the options must parse, field files must be readable, REST writes must
+# be on the allowlist, and a GraphQL document must not merge or delete.
+check_agent_api() {
+        local i value seg n allowed
+        ((api_ok)) || block "$api_error"
+        for i in "${!api_field_values[@]}"; do
+                value=${api_field_values[i]}
+                if is_typed_field "${api_field_options[i]}" && [[ ${value#*=} == @* ]]; then
+                        readable_path "${value#*=@}" >/dev/null || block "gh api field file could not be read"
                 fi
-                grep -qE '(^|[^A-Za-z0-9_])(mergePullRequest|enablePullRequestAutoMerge|enqueuePullRequest|mergeBranch|deleteRepository)([^A-Za-z0-9_]|$)' "$doc"
+        done
+        if is_graphql; then
+                ((api_typed_placeholder == 0)) || block "GraphQL typed-field placeholders cannot be verified; use a literal raw field"
+                [[ $api_endpoint != *\?* ]] || block "GraphQL query strings cannot be verified; use a query field or JSON input"
+                write_graphql_doc || block "$graphql_error"
+                grep -qE '(^|[^A-Za-z0-9_])(mergePullRequest|enablePullRequestAutoMerge|enqueuePullRequest|mergeBranch|deleteRepository)([^A-Za-z0-9_]|$)' "$work/graphql"
                 case $? in
                 0) block "GraphQL merge, auto-merge, merge queue, and repository deletion are not allowed" ;;
                 1) ;;
                 *) block "the GraphQL check did not complete" ;;
                 esac
-        elif [[ $method != GET && $method != HEAD ]]; then
+        elif [[ $api_method != GET && $api_method != HEAD ]]; then
                 seg='[A-Za-z0-9_{}-][A-Za-z0-9_.{}-]*'
                 n='[0-9]+'
                 allowed="^repos/$seg/$seg/(pulls|issues)(/$n(/(comments|reviews|requested_reviewers|labels|assignees))?)?$"
                 allowed+="|^repos/$seg/$seg/pulls/$n/(comments/$n/replies|reviews/$n(/events)?)$"
                 allowed+="|^repos/$seg/$seg/(pulls|issues)/comments/$n$"
                 allowed+="|^repos/$seg/$seg/git/(refs|tags)$"
-                [[ $path =~ $allowed ]] || block "the REST write endpoint is not on the agent allowlist; ask the user"
+                [[ $api_path =~ $allowed ]] || block "the REST write endpoint is not on the agent allowlist; ask the user"
         fi
 }
 
@@ -478,33 +668,160 @@ check_gitleaks() {
         fi
 }
 
+invoke_gh() {
+        if [[ -n ${stdin_copy-} ]]; then
+                "$real_gh" "$@" <"$stdin_copy"
+        else
+                "$real_gh" "$@"
+        fi
+}
+
+# The first argument after the command that is not an option, skipping the values of the options
+# gh takes before a subcommand.
+subcommand_of() {
+        local arg prev=""
+        for arg in "${@:2}"; do
+                case $prev in -R | --repo | --hostname)
+                        prev=""
+                        continue
+                        ;;
+                esac
+                [[ $arg == -* ]] || {
+                        printf '%s' "$arg"
+                        return 0
+                }
+                prev=$arg
+        done
+}
+
+# Whether running the command again cannot change anything: REST GET and HEAD, GraphQL without a
+# mutation, gh search, and the view, list, status, diff, and checks subcommands without --watch or
+# --web. Anything the guard cannot classify counts as a write.
+is_read_only() {
+        local arg
+        case ${1-} in
+        search) return 0 ;;
+        api)
+                ((api_ok)) || return 1
+                # A retry sends every other account's token; only GitHub's API gets them.
+                [[ $api_endpoint != *://* || $api_endpoint == https://api.github.com/* ]] || return 1
+                if is_graphql; then
+                        [[ $api_endpoint != *\?* ]] && write_graphql_doc || return 1
+                        grep -qE '(^|[^A-Za-z0-9_])mutation([^A-Za-z0-9_]|$)' "$work/graphql"
+                        (($? == 1))
+                        return
+                fi
+                [[ $api_method == GET || $api_method == HEAD ]]
+                return
+                ;;
+        pr | issue | repo | release | run | workflow | label | gist | ruleset | project)
+                case $(subcommand_of "$@") in view | list | status | diff | checks) ;; *) return 1 ;; esac
+                for arg in "${@:2}"; do
+                        case $arg in --watch | --watch=* | --web | --web=*) return 1 ;; esac
+                        # -w and bundles such as -cw; a glued value containing w also lands here, which
+                        # only costs the retry.
+                        [[ $arg =~ ^-[A-Za-z]*w ]] && return 1
+                done
+                return 0
+                ;;
+        esac
+        return 1
+}
+
+# gh's ways of saying the target does not exist for this token: GraphQL's NOT_FOUND, REST's 404,
+# and search's refusal of owners it cannot see.
+hidden_from_account() {
+        grep -qE 'Could not resolve to a|\(HTTP 404\)|cannot be searched either because the resources do not exist' "$1"
+}
+
+# Prints one line to standard error naming the account the guard chose for this failed run, why,
+# the accounts tried ($@), and how to choose another. Says nothing when one account is logged in.
+report_account() {
+        local why tried="" shown
+        ((${#logged_in[@]} > 1)) || return 0
+        # The owner can come from -R or the origin remote unchecked; keep control bytes off the terminal.
+        shown=${owner//[^A-Za-z0-9._-]/?}
+        shown=${shown:0:64}
+        if [[ $account_source == owner ]]; then
+                why="the account for owner $shown"
+        elif ((${#named_owners[@]} > 1)); then
+                why="the default account; the command names several owners: ${named_owners[*]}"
+        elif [[ -n $owner ]]; then
+                why="the default account; no logged-in account is named after owner $shown"
+        else
+                why="the default account; no repository owner was found in the command or the origin remote"
+        fi
+        (($# < 2)) || tried="; also tried ${*:2}"
+        printf 'gh-secret-guard: gh ran as %s (%s)%s. If the target exists, rerun with GH_ACCOUNT=<login>, one of: %s\n' \
+                "$1" "$why" "$tried" "${logged_in[*]}" >&2
+}
+
+# Runs a read as the chosen account and, when the target is hidden from it, as each other logged-in
+# account. Shows only the first successful run, so the caller sees what one run as the right
+# account would have shown; when none succeeds, shows the first run and report_account.
+run_read_as_each_account() {
+        local status tried=("$account") name token
+        invoke_gh "$@" >"$work/out" 2>"$work/err"
+        status=$?
+        if ((status != 0)) && hidden_from_account "$work/err"; then
+                for name in "${logged_in[@]}"; do
+                        [[ $name == "$account" ]] && continue
+                        token=$(token_of "$name") && [[ -n $token ]] || continue
+                        tried+=("$name")
+                        export GH_TOKEN=$token
+                        if invoke_gh "$@" >"$work/retry-out" 2>"$work/retry-err"; then
+                                cat "$work/retry-out"
+                                cat "$work/retry-err" >&2
+                                exit 0
+                        fi
+                done
+        fi
+        cat "$work/out"
+        cat "$work/err" >&2
+        ((status == 0)) || report_account "${tried[@]}"
+        exit "$status"
+}
+
+# Runs gh. When the guard chose the account itself, a read whose output goes to no terminal is
+# retried as the other accounts (run_read_as_each_account); any other failure is followed by
+# report_account. Capturing a terminal's output would lose its progress and prompts, and standard
+# input can be replayed only when it was copied.
+run_gh() {
+        local status
+        if [[ $account_source == owner || $account_source == default ]]; then
+                if ((${#logged_in[@]} > 1)) && [[ ! -t 1 && ! -t 2 ]] &&
+                        { ((${reads_stdin:-0} == 0)) || [[ -n ${stdin_copy-} ]]; } && is_read_only "$@"; then
+                        run_read_as_each_account "$@"
+                fi
+                invoke_gh "$@"
+                status=$?
+                ((status == 0)) || report_account "$account"
+                exit "$status"
+        fi
+        invoke_gh "$@"
+        exit
+}
+
+api_ok=0
 ((agent)) && check_agent_command "$@"
 [[ "${1-} ${2-}" == "auth git-credential" ]] && serve_git_credential "$@"
 [[ "${1-} ${2-}" == "auth token" ]] && print_directory_token "$@"
 case "${1-}" in
-"" | auth | help | completion | version | --version | -h | --help) ;;
-*)
-        find_target_owner "$@"
-        use_account_for "$owner"
-        ;;
-esac
-
-case "${1-}" in
-"" | auth | secret | help | completion | version | --version | -h | --help)
+"" | auth | help | completion | version | --version | -h | --help)
         exec "$real_gh" "$@"
         ;;
 esac
+[[ ${1-} == api ]] && parse_api_args "${@:2}" && api_ok=1
+find_target_owner "$@"
+use_account_for "$owner"
+# secret carries credentials by design, so what it sends is not scanned.
+[[ ${1-} == secret ]] && run_gh "$@"
 # An alias runs later with arguments this guard never sees.
 [[ ${1-} == alias && (${2-} == set || ${2-} == import) ]] && block "gh aliases are not allowed; run the full command"
 
 collect_outgoing "$@"
-((agent)) && [[ ${1-} == api ]] && check_agent_api "${@:2}"
+((agent)) && [[ ${1-} == api ]] && check_agent_api
 collect_git_text "$@"
 check_held_secrets
 check_gitleaks
-
-if [[ -n $stdin_copy ]]; then
-        "$real_gh" "$@" <"$stdin_copy"
-else
-        "$real_gh" "$@"
-fi
+run_gh "$@"
