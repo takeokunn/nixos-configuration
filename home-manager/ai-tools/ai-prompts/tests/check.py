@@ -101,9 +101,14 @@ check(l1 > 0 and l1 <= 4000, "L1 descriptions empty or exceed 4000 bytes")
 owner_match = re.search(r"GitHub owners?\s*\(([^)]*)\)", claude, re.I | re.S)
 policy_owners = set(re.findall(r"`([a-zA-Z0-9-]+)`", owner_match.group(1))) if owner_match else set()
 check(policy_owners == owners and "miseura" in owners, f"CLAUDE owner list mismatch: policy={sorted(policy_owners)} trusted={sorted(owners)}")
-require(claude, r"(?:other|elsewhere|outside)(?:(?!\n\s*\n).){0,500}(?:approval|approv)", "missing approval rule for other owners")
-require(claude, r"(?:other|elsewhere|outside)(?:(?!\n\s*\n).){0,500}(?:post|comment|issue)", "missing posting rule for other owners")
-require(claude, r"(?:other|elsewhere|outside)(?:(?!\n\s*\n).){0,500}default.branch", "missing default branch rule for other owners")
+other_owner_paragraphs = "\n\n".join(
+    paragraph for paragraph in re.split(r"\n\s*\n", claude)
+    if re.search(r"\b(?:other|elsewhere|outside)\b", paragraph, re.I)
+    and re.search(r"\b(?:repos?(?:itor(?:y|ies))?|owners?)\b", paragraph, re.I)
+)
+require(other_owner_paragraphs, r"approval|approv|\bask\b", "missing approval rule for other owners")
+require(other_owner_paragraphs, r"post|comment|issue", "missing posting rule for other owners")
+require(other_owner_paragraphs, r"default.branch", "missing default branch rule for other owners")
 require(claude, r"\bdraft\b.{0,100}(?:\bPR\b|pull request)|(?:\bPR\b|pull request).{0,100}\bdraft\b", "missing Draft PR rule")
 qa = (prompts / "commands/qa/SKILL.md").read_text()
 for pattern, label in [
@@ -116,8 +121,14 @@ for pattern, label in [
     (r"(?:dismiss.{0,400}security|security.{0,400}dismiss)", "QA prohibited dismiss categories"),
 ]:
     require(qa, pattern, label)
+
+dismiss_paragraphs = "\n\n".join(
+    paragraph for paragraph in re.split(r"\n\s*\n", qa)
+    if re.search(r"dismiss", paragraph, re.I)
+    and re.search(r"\b(?:not|never|must not|do not|cannot|prohibit)\b", paragraph, re.I)
+)
 for category in ("security", "privacy", "auth", "migration", "schema", "idempotenc", "concurren"):
-    require(qa, category, f"QA dismiss category: {category}")
+    require(dismiss_paragraphs, category, f"QA dismiss category: {category}")
 all_text = "\n".join(p.read_text() for root in (prompts, skills) for p in root.rglob("*.md") if "tests" not in p.parts)
 for pattern in (r"ALLOW_RAW_FILE_OP", r"Ask the user about every design branch", r"or record the gap as an assumption", r"becomes a recorded assumption", r"smallest diff", r"syntax is unverified", r"git patch-id", r"git range-diff"):
     forbid(all_text, pattern, f"forbidden: {pattern}")
