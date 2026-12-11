@@ -50,7 +50,7 @@ let
       `bash`, `read`, `write` and `edit`; its message arrives as the tool error. Treat it as a boundary
       and do not retry with another spelling.
     - The `bash` tool call must include its `description` argument; a call without it fails.
-    - A named Claude Code agent role (exploration, design, performance, quality-assurance, code-quality)
+    - A named Claude Code agent role (exploration, review, verification, general-purpose)
       becomes a `subagent` call whose prompt states the role and its scope, or a check performed
       yourself. Claude Code's tool names map to dsh's: Agent tool to `subagent` or `subagent_fork`,
       AskUserQuestion to `ask_user_question`, WebSearch and WebFetch to `web_search` and `web_fetch`,
