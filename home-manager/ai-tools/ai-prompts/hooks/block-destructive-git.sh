@@ -583,6 +583,7 @@ sub aitools_program_index {
 my %GIT_READONLY = map { $_ => 1 } qw(
     status log diff show blame rev-parse ls-files ls-tree ls-remote merge-base rev-list cat-file
     grep describe shortlog name-rev for-each-ref show-ref count-objects check-ignore version diff-tree
+    range-diff check-attr
 );
 
 # Options of `git config <key>` that keep it a read of one key.
@@ -744,7 +745,7 @@ sub git_blocked {
     if ($sub eq 'tag') {
         return 1 if grep { /^(?:-d|-a|-s|-u|-f|-m|-F|--delete|--annotate|--sign|--force|--local-user|--message|--file)(?:=|$)/ } keys %opt;
         return 0 if !@pos;
-        return (grep { /^(?:-l|--list)$/ } keys %opt) ? 0 : 1;
+        return (grep { /^(?:-l|--list|--contains|--no-contains|--merged|--no-merged|--points-at)(?:=|$)/ } keys %opt) ? 0 : 1;
     }
     return ((@pos and $pos[0] eq 'list') ? 0 : 1) if $sub eq 'stash' or $sub eq 'worktree';
     return 1;

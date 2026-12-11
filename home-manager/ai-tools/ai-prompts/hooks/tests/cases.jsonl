@@ -17,6 +17,11 @@
 {"id":"git-branch-list","cmd":"git branch --list","expect":"allow","why":"read-only branch form"}
 {"id":"git-stash-list","cmd":"git stash list","expect":"allow","why":"read-only stash form"}
 {"id":"git-config-get","cmd":"git config --get user.email","expect":"allow","why":"explicit read"}
+{"id":"git-tag-contains","cmd":"git tag --contains HEAD","expect":"allow","why":"--contains implies list mode"}
+{"id":"git-tag-points-at","cmd":"git tag --points-at HEAD","expect":"allow","why":"--points-at implies list mode"}
+{"id":"git-tag-contains-delete","cmd":"git tag --contains HEAD -d v1","expect":"block","why":"a delete flag still blocks"}
+{"id":"git-range-diff","cmd":"git range-diff main~3 main topic","expect":"allow","why":"read-only subcommand"}
+{"id":"git-check-attr","cmd":"git check-attr -a README.md","expect":"allow","why":"read-only subcommand"}
 {"id":"git-version","cmd":"git --version","expect":"allow","why":"prints the version"}
 {"id":"git-bash-c-read","cmd":"bash -c 'git status'","expect":"allow","why":"wrapped read"}
 {"id":"git-diff-pipe","cmd":"git diff HEAD~1 -- src | head -50","expect":"allow","why":"read-only subcommand in a pipeline"}
