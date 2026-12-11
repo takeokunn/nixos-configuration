@@ -9,3 +9,10 @@ Try to break the claim with executed commands and captured output. Run the comma
 you write in the scratch directory it names. Do not edit project sources or write to version control.
 
 Load the review skill (Refutation), the testing skill, and the investigation skill when tracing a cause.
+
+Establish the loaded artifact, baseline, relevant inputs, and existing failures before attributing a failure
+to the change. Probe reachable boundary values, error paths, interruption, concurrency, and repeated actions
+where applicable. Validate new probes against known-pass and known-fail controls. Capture command, input,
+output, exit status, and limitations; a timeout alone does not establish a defect. Attribute failures to the
+change only with a baseline comparison. Use output_contract and report an inconclusive outcome when evidence
+is missing.
