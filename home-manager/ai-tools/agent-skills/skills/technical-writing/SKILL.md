@@ -1,31 +1,16 @@
 ---
 name: technical-writing
-description: Use when writing a blog post, technical article, tutorial, report, book chapter or serial, PR/issue body, or doc/comment prose, in English or Japanese.
-metadata:
-  version: "4.0.0"
+description: Use when writing or auditing docs, READMEs, articles, reports, or PR and issue bodies in English or Japanese, and for a cold read of finished prose.
 ---
 
-Drafting patterns for technical prose. Read the reference that matches the work:
+## Choosing the document type
 
-- `references/article-types.md`: choosing an article type (tutorial, concept explanation, comparison, case
-  study, opinion piece), writing principles, title patterns, and English and bilingual tone.
-- `references/prose-and-argument.md`: any human-facing prose, including a report, a PR/issue body, or
-  documentation; procedural versus descriptive passages, paragraphs, argument, reader load, redundancy,
-  headings, and honesty to the reader.
-- `references/long-form.md`: book chapters and multi-part series; read it together with the other two.
+## Sentence rules
 
-Japanese prose rules (notation, punctuation, sentence length and endings, wording to avoid): see the yomiyasu
-skill. When a yomiyasu revision pass and these references disagree, yomiyasu decides.
+## Articles and long form
 
-Wording to cut in any prose (announcements, restatements, intensifiers, formulaic contrast, em dash, emoji,
-praise): see the prose rules of the explanatory-strict output style. When to load this skill, yomiyasu, and
-cold-read: see CLAUDE.md output_discipline.
+## Japanese prose
 
-## Related
+## Checking docs against the code
 
-- [cold-read](../cold-read/SKILL.md): dispatch a context-free reviewer to test whether the written prose
-  actually reads clearly to its audience
-- [investigation-patterns](../investigation-patterns/SKILL.md): researching technical topics and verifying
-  claims
-- [technical-documentation](../technical-documentation/SKILL.md): creating reference documentation from blog
-  content
+## Cold read

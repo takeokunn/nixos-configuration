@@ -1,6 +1,6 @@
 ---
 name: jujutsu
-description: "Use when planning or running version-control operations: jj for every write and history edit, git for reads only. Includes history edits and recovery, conflicts, workspaces, identity and signing, bookmarks, and pre-push checks."
+description: "Use for version control: jj for every write and history edit, git for reads only. Covers recovery, conflicts, workspaces, identity and signing, bookmarks, and pre-push checks."
 metadata:
   version: "1.5.0"
 ---
