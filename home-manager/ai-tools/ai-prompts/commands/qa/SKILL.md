@@ -40,14 +40,14 @@ With a previous `pr-<number>.json`:
 2. Redo everything when the previous head is missing locally, the merge base moved and new base commits touch the PR's changed files, the previous ledger fails `qa-findings` validation (exit 1, such as another `format_version`), or the request asks for it.
 3. Otherwise run `jj interdiff --ignore-working-copy --from <previous merge base>..<previous head> --to <merge base>..<head>`.
 4. Empty: dispatch no track. Relocate each previous finding to the same code at the new head and mark it `carried`; a finding you cannot relocate goes back into its track's scope.
-5. Nonempty: review scope is the interdiff's files plus files calling symbols it changes; carry findings outside that scope as in step 4. If the interdiff touches only tests, docs, or lint settings, rerun only the tests lens and proof commands.
-6. Rerun only probes of groups containing an interdiff file; report the rest as "carried from `<previous head>`, not rerun".
+5. Nonempty: review scope is the interdiff's files plus files calling symbols it changes; carry findings outside that scope as in step 4.
+6. Probes: if the interdiff touches only tests, docs, or lint settings, carry every application probe and rerun only the tests lens and proof commands. Otherwise rerun only probes of groups containing an interdiff file. Report carried probes as "carried from `<previous head>`, not rerun".
 
-Open the report with `qa-findings diff <previous ledger> <new ledger>`. A previous `/qa` report on the same repository in this session supplies the bring-up derivation unless this PR changes a file that defines bring-up.
+With a previous ledger, open the report with `qa-findings diff <previous ledger> <new ledger>`; otherwise state that this is the first run. A previous `/qa` report on the same repository in this session supplies the bring-up derivation unless this PR changes a file that defines bring-up.
 
 ## Isolate
 
-Reuse a `qa-pr-<number>-` workspace from `jj workspace list --ignore-working-copy` only if its content matches the PR head, it has no unrelated edits, and no other session owns it. Otherwise create a new workspace on the head (the execution-workflow skill, "Workspace isolation"); never `gh pr checkout`. Record commands and paths.
+Reuse a `qa-pr-<number>-` workspace from `jj workspace list --ignore-working-copy` only if its content matches the PR head, it has no unrelated edits, and no other session owns it. Otherwise create a new workspace on the head (the execution-workflow skill, "Workspace isolation"); never `gh pr checkout`. Record commands and paths, and make that workspace the active project root before writing under `.qa/`.
 
 ## Choose the depth
 
@@ -141,7 +141,7 @@ State each finding as input, actual result, and required result, with the CLAUDE
 
 Rerun failed and unmet probes in an isolated merge-base workspace with the same shell, order, and concurrency; classify each pr_caused, pre_existing, or unattributed, recording the command that would settle an unattributed one. Report a runner that never reached the artifact as a setup failure.
 
-After all tracks return, for each track with critical or important proven findings dispatch one new `verification` agent with the QA worktree, head and merge-base SHAs, the intent restatement, and each finding with evidence, severity, and its proof command to rerun, without the producer's reasoning (the review skill, "Refutation"). Keep only findings whose rerun reproduces a failure contradicting the intent; move the rest to Refuted with the reason. Change severity only where returned evidence shows a different impact; an inconclusive critical stays critical. Merge findings sharing a root cause, listing the original IDs. Mark each still present or resolved on the settled tree, and name the weakest consequential claim.
+After all tracks return, for each track with critical or important proven findings dispatch one new `verification` agent with the QA worktree, head and merge-base SHAs, the intent restatement, and each finding with evidence, severity, and its proof command to rerun, without the producer's reasoning (the review skill, "Refutation"). Move a finding to Refuted, with the reason, only when the rerun ran and shows no failure or no contradiction of the intent. A finding the agent could not rerun (environment or setup failure) is inconclusive: keep its original severity and record the gap. Change severity only where returned evidence shows a different impact; an inconclusive critical stays critical. Merge findings sharing a root cause, listing the original IDs. Mark each still present or resolved on the settled tree, and name the weakest consequential claim.
 
 Write the one or two facts the change's safety depends on, each with its tier and output or "unproven".
 
