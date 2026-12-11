@@ -20,7 +20,6 @@
       llm-agents
       cclens
       nur-packages
-      anthropic-skills
       paredit-cli-skills
       aitools-skills
       yomiyasu-skill

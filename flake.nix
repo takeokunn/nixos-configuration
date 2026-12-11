@@ -48,8 +48,6 @@
     agent-skills.inputs.nixpkgs.follows = "nixpkgs";
     guard-and-guide.url = "github:kawarimidoll/guard-and-guide";
     guard-and-guide.inputs.nixpkgs.follows = "nixpkgs";
-    anthropic-skills.url = "github:anthropics/skills";
-    anthropic-skills.flake = false;
     paredit-cli-skills.url = "github:takeokunn/paredit-cli";
     paredit-cli-skills.flake = false;
     aitools-skills.url = "github:nerima-lisp/aitools";
@@ -119,7 +117,6 @@
                 cclensPkg = inputs.cclens.packages.${pkgs.stdenv.hostPlatform.system}.default;
                 inherit (inputs)
                   mcp-servers-nix
-                  anthropic-skills
                   paredit-cli-skills
                   aitools-skills
                   yomiyasu-skill

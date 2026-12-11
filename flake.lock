@@ -81,22 +81,6 @@
         "type": "github"
       }
     },
-    "anthropic-skills": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796405336,
-        "narHash": "sha256-nRGOpLtU+chTbXIm5j9nKTLWFhGz4I16NF3f0GAZibU=",
-        "owner": "anthropics",
-        "repo": "skills",
-        "rev": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-        "type": "github"
-      },
-      "original": {
-        "owner": "anthropics",
-        "repo": "skills",
-        "type": "github"
-      }
-    },
     "base16": {
       "inputs": {
         "fromYaml": "fromYaml"
@@ -1771,7 +1755,6 @@
       "inputs": {
         "agent-skills": "agent-skills",
         "aitools-skills": "aitools-skills",
-        "anthropic-skills": "anthropic-skills",
         "cclens": "cclens",
         "disko": "disko",
         "emacs-overlay": "emacs-overlay",

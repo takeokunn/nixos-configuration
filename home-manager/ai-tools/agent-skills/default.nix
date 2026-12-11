@@ -2,7 +2,6 @@
   config,
   pkgs,
   lib,
-  anthropic-skills,
   paredit-cli-skills,
   aitools-skills,
   yomiyasu-skill,
@@ -22,8 +21,6 @@ in
 
   programs.agent-skills.sources.custom.path = ./skills;
   programs.agent-skills.sources.custom.filter.maxDepth = 1;
-  programs.agent-skills.sources.anthropic.path = anthropic-skills;
-  programs.agent-skills.sources.anthropic.subdir = "skills";
   programs.agent-skills.sources."paredit-cli".path = paredit-cli-skills;
   programs.agent-skills.sources."paredit-cli".subdir = "skills";
   programs.agent-skills.sources."aitools".path = aitools-skills;
@@ -53,7 +50,6 @@ in
 
   # An unknown entry fails evaluation rather than being skipped, so this list cannot rot silently.
   programs.agent-skills.skills.enable = [
-    "webapp-testing"
     "yomiyasu"
   ];
 
