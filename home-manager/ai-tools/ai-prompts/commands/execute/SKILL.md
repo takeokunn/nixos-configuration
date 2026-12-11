@@ -11,7 +11,8 @@ Implement the requested task, verify it, and land it as CLAUDE.md hard_rules all
 1. When /define wrote a specification file for this task, read it and treat its decisions as settled.
 2. Run `jj status` first when you will need to tell your changes apart from existing ones at the end.
 3. When the work will ship as a pull request, compare the planned diff with the repository's PR size guideline, or
-   the median of its recent merged pull requests, and propose a split when it is larger.
+   the median of its recent merged pull requests. When it is larger, propose a split and wait for the user's
+   decision before implementing.
 
 ## Implement
 
