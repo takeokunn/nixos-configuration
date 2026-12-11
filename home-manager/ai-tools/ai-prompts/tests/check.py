@@ -1,0 +1,127 @@
+import json
+import re
+import sys
+from pathlib import Path
+
+prompts, skills = map(Path, sys.argv[1:3])
+owners = set(json.loads(sys.argv[3]))
+failures = []
+require_count = 0
+forbid_count = 0
+
+
+def check(ok, message):
+    if not ok:
+        failures.append(message)
+
+
+def require(text, pattern, label):
+    global require_count
+    require_count += 1
+    check(re.search(pattern, text, re.I | re.S) is not None, label)
+
+
+def forbid(text, pattern, label):
+    global forbid_count
+    forbid_count += 1
+    check(re.search(pattern, text, re.I | re.S) is None, label)
+
+
+def frontmatter(path, fields):
+    text = path.read_text()
+    check(bool(text.strip()), f"empty input: {path}")
+    match = re.match(r"\A---\n(.*?)\n---(?:\n|$)", text, re.S)
+    if not match:
+        failures.append(f"missing frontmatter: {path}")
+        return {}
+    result = dict(re.findall(r"^([\w-]+):\s*(.+)$", match.group(1), re.M))
+    for key in fields:
+        check(bool(result.get(key, "").strip(' \"\'')), f"missing {key}: {path}")
+    return result
+
+
+def byte_limit(data, limit):
+    return len(data) <= limit
+
+
+# Exercise the exact byte-limit predicate on both sides of the boundary.
+check(byte_limit(b"x" * 9000, 9000), "budget fixture: limit rejected")
+check(not byte_limit(b"x" * 9001, 9000), "budget fixture: one byte over accepted")
+print("budget fixtures: 2 assertions (9000 and 9001 bytes)")
+
+claude_path = prompts / "CLAUDE.md"
+claude_bytes = claude_path.read_bytes()
+claude = claude_bytes.decode()
+check(bool(claude.strip()), "CLAUDE.md is empty")
+lines = len(claude.splitlines())
+print(f"CLAUDE.md bytes={len(claude_bytes)} limit=9000 lines={lines} limit<200")
+check(byte_limit(claude_bytes, 9000), "CLAUDE.md exceeds 9000 bytes")
+check(lines < 200, "CLAUDE.md has 200 or more lines")
+
+commands = {"ask": "[question]", "define": "[message]", "execute": "[task-description]", "qa": "[pr-number-or-url]"}
+expected_skills = set("execution-workflow investigation testing code-design trust-boundaries review prompt-engineering technical-writing ai-slop-detector performance-benchmarking pull-request jujutsu nix-ecosystem common-lisp-ecosystem emacs-lisp-ecosystem".split())
+expected_agents = set("explore review verification general-purpose".split())
+actual_commands = {p.name for p in (prompts / "commands").iterdir() if p.is_dir()}
+actual_skills = {p.name for p in skills.iterdir() if p.is_dir()}
+actual_agents = {p.stem for p in (prompts / "agents").glob("*.md")}
+for kind, actual, expected in (("commands", actual_commands, set(commands)), ("skills", actual_skills, expected_skills), ("agents", actual_agents, expected_agents)):
+    print(f"{kind}: actual={len(actual)} expected={len(expected)}")
+    check(actual == expected, f"{kind} mismatch: missing={sorted(expected - actual)} extra={sorted(actual - expected)}")
+
+l1 = 0
+for name in sorted(actual_commands):
+    path = prompts / "commands" / name / "SKILL.md"
+    if not path.is_file():
+        failures.append(f"missing {path}")
+        continue
+    fm = frontmatter(path, ("description", "argument-hint"))
+    check(fm.get("argument-hint") == commands.get(name), f"argument-hint mismatch: {path}")
+    l1 += len(fm.get("description", "").strip(' \"\'').encode())
+for name in sorted(actual_skills):
+    path = skills / name / "SKILL.md"
+    if not path.is_file():
+        failures.append(f"missing {path}")
+        continue
+    fm = frontmatter(path, ("name", "description"))
+    check(fm.get("name", "").strip(' \"\'') == name, f"name mismatch: {path}")
+    l1 += len(fm.get("description", "").strip(' \"\'').encode())
+for name in sorted(actual_agents):
+    path = prompts / "agents" / (name + ".md")
+    fm = frontmatter(path, ("name", "description"))
+    check(fm.get("name", "").strip(' \"\'') == ("Explore" if name == "explore" else name), f"name mismatch: {path}")
+    l1 += len(fm.get("description", "").strip(' \"\'').encode())
+for path in sorted(list((prompts / "commands").glob("*/SKILL.md")) + list(skills.glob("*/SKILL.md"))):
+    count = len(path.read_text().splitlines())
+    print(f"skill lines: {path} {count}")
+    check(count < 500, f"SKILL.md has 500 or more lines: {path}")
+print(f"L1 description bytes={l1} limit=4000")
+check(l1 > 0 and l1 <= 4000, "L1 descriptions empty or exceed 4000 bytes")
+
+# Owner names are expressed as an explicit parenthesized list in the policy.
+owner_match = re.search(r"GitHub owners?\s*\(([^)]*)\)", claude, re.I | re.S)
+policy_owners = set(re.findall(r"`([a-zA-Z0-9-]+)`", owner_match.group(1))) if owner_match else set()
+check(policy_owners == owners and "miseura" in owners, f"CLAUDE owner list mismatch: policy={sorted(policy_owners)} trusted={sorted(owners)}")
+require(claude, r"(?:other|elsewhere|outside)(?:(?!\n\s*\n).){0,500}(?:approval|approv)", "missing approval rule for other owners")
+require(claude, r"(?:other|elsewhere|outside)(?:(?!\n\s*\n).){0,500}(?:post|comment|issue)", "missing posting rule for other owners")
+require(claude, r"(?:other|elsewhere|outside)(?:(?!\n\s*\n).){0,500}default.branch", "missing default branch rule for other owners")
+require(claude, r"\bdraft\b.{0,100}(?:\bPR\b|pull request)|(?:\bPR\b|pull request).{0,100}\bdraft\b", "missing Draft PR rule")
+qa = (prompts / "commands/qa/SKILL.md").read_text()
+for pattern, label in [
+    (r"(?:critical|important).{0,250}(?:tier|level|stage).{0,30}4", "QA proof tier 4"),
+    (r"\bUnproven\b", "QA Unproven"),
+    (r"qa-findings\s+counts", "QA finding counts"),
+    (r"qa-mermaid-check", "QA Mermaid check"),
+    (r"(?:depth|review|full).{0,250}(?:reason|because)", "QA automatic depth and reason"),
+    (r"jj interdiff", "QA interdiff"),
+    (r"(?:dismiss.{0,400}security|security.{0,400}dismiss)", "QA prohibited dismiss categories"),
+]:
+    require(qa, pattern, label)
+for category in ("security", "privacy", "auth", "migration", "schema", "idempotenc", "concurren"):
+    require(qa, category, f"QA dismiss category: {category}")
+all_text = "\n".join(p.read_text() for root in (prompts, skills) for p in root.rglob("*.md") if "tests" not in p.parts)
+for pattern in (r"ALLOW_RAW_FILE_OP", r"Ask the user about every design branch", r"or record the gap as an assumption", r"becomes a recorded assumption", r"smallest diff", r"syntax is unverified", r"git patch-id", r"git range-diff"):
+    forbid(all_text, pattern, f"forbidden: {pattern}")
+print(f"require={require_count} forbid={forbid_count} failures={len(failures)}")
+for failure in failures:
+    print(f"FAIL: {failure}", file=sys.stderr)
+sys.exit(bool(failures))

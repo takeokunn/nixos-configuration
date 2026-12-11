@@ -64,6 +64,7 @@ rec {
     "takeokunn"
     "nerima-lisp"
     "nerima-games"
+    "miseura"
   ];
 
   agentScrubbedEnvNames = [
