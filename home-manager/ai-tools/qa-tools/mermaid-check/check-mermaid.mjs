@@ -29,7 +29,7 @@ for (const line of lines) {
         console.log(`block ${count}: ok`);
       } catch (error) {
         failed++;
-        console.log(`block ${count}: NG: ${error.message}`);
+        console.log(`block ${count}: NG: ${error.message.replace(/\s*\n\s*/g, ' ')}`);
       }
     }
     fence = null;
