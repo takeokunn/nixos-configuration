@@ -82,12 +82,12 @@ Dispatch one `review` agent per row, together.
 | Lens | When | Scope beyond the lens reference |
 |---|---|---|
 | infra | Always | Setup, services, data restoration, and stop commands with defining file:line, not run; schema, migration, and query review when touched |
-| correctness | Always | Defects as input and wrong result; dependencies grep does not reach (wire formats, database columns, other-language readers, feature flags, distant readers); accepted-input requirements when the PR changes an acceptance rule |
-| security | Always | Trust boundaries and unexplained bring-up behavior |
+| correctness | Always | Defects as input and wrong result; accepted-input requirements when the PR changes an acceptance rule |
+| security | Always | Unexplained bring-up behavior |
 | tests | Always | Changed behavior no test exercises, with the regression it lets through |
 | design | Always | Introduced complexity, duplication, dead code; convention departures citing both sides' file:line |
 | performance | A hot path changes | Measured on both sides |
-| docs | A documented interface changes | Documentation against the code |
+| docs | A documented interface changes | |
 | claims | Always | Correctness lens, whole PR: mark each description claim correct, incomplete, wrong, or unchecked; assess author concerns; check each change request |
 
 Each brief follows the review skill, "Reviewer brief", and adds the QA worktree path, head and merge-base SHAs, and the intent restatement. Only the claims agent receives the description and review history. Reviewers exclude generated code, keep schema definitions, and skip scope the description defers to a later PR.
@@ -123,27 +123,13 @@ Classify each unresolved thread fix, dismiss, or ask (the review skill, "Triage 
 
 ## Prove, attribute, and refute
 
-Tiers follow the review skill, "Proof tiers".
-
-- Critical and important correctness, security, and data (migration, persisted format) findings need tier 4 or higher: a test, script, or `full` probe, with command, output excerpt, and the output the intent requires. Below tier 4 they go to Unproven with the claimed severity, a proving command, and why it was not reached; Unproven does not make the status error.
-- Consistency, design, and docs findings need both the changed and the convention file:line.
-- Run each proof at head and merge base; the same result at base makes it pre_existing.
-
-Report a finding only when all hold:
-
-1. An input or state reaching the code at head produces it. An unreachable path is not a finding; a checked concern goes to Cleared with the method.
-2. Actual output contradicts the intent or a contract the code states.
-3. The PR introduced, copied, or newly reaches it; otherwise it is one pre_existing line under Gaps, outside the status.
-4. The review skill's "What not to flag" does not exclude it.
-5. It names a defect, not a lens filled for its own sake; "no findings" is a valid result.
+Apply the review skill's "Proof tiers", "What not to flag", and "Pre-existing versus introduced". For critical and important correctness, security, and data findings, tier 4 and Unproven follow "Proof tiers". Record pre_existing findings under Gaps.
 
 State each finding as input, actual result, and required result, with the CLAUDE.md output_contract severity and no adjective the evidence does not carry.
 
 Rerun failed and unmet probes in an isolated merge-base workspace with the same shell, order, and concurrency; classify each pr_caused, pre_existing, or unattributed, recording the command that would settle an unattributed one. Report a runner that never reached the artifact as a setup failure.
 
 After all tracks return, for each track with critical or important proven findings dispatch one new `verification` agent with the QA worktree, head and merge-base SHAs, the intent restatement, and each finding with evidence, severity, and its proof command to rerun, without the producer's reasoning (the review skill, "Refutation"). Move a finding to Refuted, with the reason, only when the rerun ran and shows no failure or no contradiction of the intent. A finding the agent could not rerun (environment or setup failure) is inconclusive: keep its original severity and record the gap. Change severity only where returned evidence shows a different impact; an inconclusive critical stays critical. Merge findings sharing a root cause, listing the original IDs. Mark each still present or resolved on the settled tree, and name the weakest consequential claim.
-
-Write the one or two facts the change's safety depends on, each with its tier and output or "unproven".
 
 ## Write the ledger and report
 
@@ -156,7 +142,7 @@ The report carries the CLAUDE.md output_contract fields and, in order:
 
 - Header: PR, branch, head, base tip, and merge-base SHAs, lower PR when stacked, worktree and ledger paths.
 - Depth and rerun scope with reasons; the change table against the previous run.
-- Intent restatement and safety facts.
+- Intent restatement and safety facts, each with its tier and output or "unproven".
 - Environment (`full`): commands and exits, addresses, artifact identity, fixture origins, recovery recipe or gap, stop commands, and each state-changing target against its address.
 - CI coverage, apart from QA evidence.
 - Base drift.
