@@ -21,7 +21,7 @@ Reproduce one PR locally, run probes, prepare manual checks, and review the diff
 
 - Directory: `${XDG_STATE_HOME:-$HOME/.local/state}/qa/<owner>/<repo>/`, with `<owner>` and `<repo>` from the PR URL's base repository, each accepted only if it matches `^[A-Za-z0-9._-]+$` and is neither `.` nor `..`.
 - Files: `pr-<number>.md` (report, written in Japanese except code, paths, commands, and Mermaid identifiers) and `pr-<number>.json` (ledger). Before overwriting, copy the previous pair to `pr-<number>.<first 12 hex digits of its head>.{md,json}`.
-- The ledger shape is what `qa-findings` validates. Finding states are `proven`, `unproven`, `refuted`, `pre_existing`; dispositions are `new`, `carried`, `resolved`. Record the base branch and whether it is another open PR's head branch, the intent restatement, base-drift commits, thread triage, and each probe's doctor result.
+- The ledger shape is what `qa-findings` validates. A finding's `status` is `proven`, `unproven`, `refuted`, or `pre_existing`, and its `disposition` is `new`, `carried`, or `resolved`. Keep each finding's `id` unchanged across runs, because `qa-findings diff` matches findings by `id`.
 
 ## Prepare
 
@@ -37,7 +37,7 @@ Reproduce one PR locally, run probes, prepare manual checks, and review the diff
 With a previous `pr-<number>.json`:
 
 1. Same head: reply with the previous report path and "head unchanged; nothing rerun", unless the request asks for a full redo.
-2. Redo everything when the previous head is missing locally, the merge base moved and new base commits touch the PR's changed files, the ledger format version differs, or the request asks for it.
+2. Redo everything when the previous head is missing locally, the merge base moved and new base commits touch the PR's changed files, the previous ledger fails `qa-findings` validation (exit 1, such as another `format_version`), or the request asks for it.
 3. Otherwise run `jj interdiff --ignore-working-copy --from <previous merge base>..<previous head> --to <merge base>..<head>`.
 4. Empty: dispatch no track. Relocate each previous finding to the same code at the new head and mark it `carried`; a finding you cannot relocate goes back into its track's scope.
 5. Nonempty: review scope is the interdiff's files plus files calling symbols it changes; carry findings outside that scope as in step 4. If the interdiff touches only tests, docs, or lint settings, rerun only the tests lens and proof commands.
@@ -148,7 +148,7 @@ Write the one or two facts the change's safety depends on, each with its tier an
 ## Write the ledger and report
 
 1. If `headRefOid` moved since Prepare, report the new head and ask whether to rerun.
-2. Write the ledger and run `qa-findings counts <ledger>` until it exits 0. Take every count in the report and reply from its output.
+2. Write the ledger and run `qa-findings counts <ledger>` until it exits 0. Take every count in the report and reply from its output, and per-lens counts from `qa-findings list <ledger>`.
 3. Write the report, inserting Review findings, Unproven, and Refuted from `qa-findings render <ledger>`.
 4. Run `qa-mermaid-check <report>` after every edit to the report, fix each NG block, and state how many blocks passed.
 
