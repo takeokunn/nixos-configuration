@@ -1,0 +1,1 @@
+{"name":"qa-mermaid-check","version":"1.0.0","private":true,"type":"module","dependencies":{"jsdom":"25.0.1","mermaid":"11.4.1"}}

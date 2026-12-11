@@ -11,6 +11,7 @@
     ./dsh
     ./gbrain
     ./open-design
+    ./qa-tools
     ./pi
   ];
 
