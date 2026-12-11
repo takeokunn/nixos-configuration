@@ -31,3 +31,12 @@ GitHub API：
 
 文脈：
 - 進行役の文脈が 70% を超えたら、progress.md を更新してから round を閉じる。
+
+担当の kickoff に必ず入れる注意（hook に拒否されて止まらないため）：
+- 操作者に質問しない。AskUserQuestion と ExitPlanMode は使わない。決められないことは最終回答で進行役に返す。
+- VCS の書き込みは jj で行い、git は読むだけにする。`jj st` のような別名は使わず `jj status` と書く。fetch は `jj git fetch --remote origin --branch <branch>`。
+- `jj git push`、`jj new <rev>`、`jj edit` は、それだけを 1 つのコマンドとして流す（前に `cd <path> &&` を 1 つ付けるのは可）。pipe、`;`、`&&` で他のコマンドとつながない。結果は別のコマンドの `jj log` で確かめる。
+- 変数で git のパスを渡すときは `git -C "$R"` のように二重引用符で囲む。
+- プロセスは `pkill` で止めず、自分で起動したものの PID を `kill` する。
+- 資格情報を持ちうるファイル（`.env` で始まるもの、`.envrc`、`.npmrc`、SSH の設定の置き場所）の名前をコマンドに書かない。環境は `nix develop` で作る。
+- `rm` には変数とワイルドカードを使わず、絶対パスを直接書く。
