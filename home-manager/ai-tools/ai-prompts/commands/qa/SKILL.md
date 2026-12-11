@@ -63,7 +63,7 @@ Group changed paths by repository indicators, not extensions. Record each class'
 
 | Class | Bring up | Machine probe | Human check |
 |---|---|---|---|
-| web | Repository server script, local port | Playwright navigation, interaction, console and network captures | Enumerated URLs and actions |
+| web | Repository server script, local port | Playwright navigation and interaction; captures, console, and overflow per the ui-design skill's references/rendering.md | Enumerated URLs and actions |
 | service | Server and reachable client | curl or grpcurl with status and body assertions | Copyable requests |
 | cli | Binary or entry script | Real argv; stdout, stderr, and exit versus base | Filled-in shell transcript |
 | tui | Binary with an isolated PTY | Keystrokes and captured-frame comparison | Terminal load and key sequence |

@@ -32,7 +32,7 @@ let
     | Edit / Write | `apply_patch`, or an aitools write. |
     | WebSearch / WebFetch | `web.run`, when current external information is required. |
     | Reading an image | `view_image`. |
-    | Playwright MCP | Use Playwright MCP for browser verification, screenshots, console logs, and interaction checks. |
+    | Playwright MCP | Use Playwright MCP for browser verification and interaction checks; take screenshots as the ui-design skill's references/rendering.md describes. |
 
     ### aitools forms
 

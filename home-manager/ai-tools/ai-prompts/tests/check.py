@@ -59,7 +59,7 @@ check(byte_limit(claude_bytes, 9000), "CLAUDE.md exceeds 9000 bytes")
 check(lines < 200, "CLAUDE.md has 200 or more lines")
 
 commands = {"ask": "[question]", "define": "[message]", "execute": "[task-description]", "qa": "[pr-number-or-url]"}
-expected_skills = set("execution-workflow investigation testing code-design trust-boundaries review prompt-engineering technical-writing ai-slop-detector performance-benchmarking pull-request jujutsu nix-ecosystem common-lisp-ecosystem emacs-lisp-ecosystem".split())
+expected_skills = set("execution-workflow investigation testing code-design trust-boundaries review prompt-engineering technical-writing ai-slop-detector performance-benchmarking pull-request ui-design jujutsu nix-ecosystem common-lisp-ecosystem emacs-lisp-ecosystem".split())
 expected_agents = set("explore review verification general-purpose".split())
 actual_commands = {p.name for p in (prompts / "commands").iterdir() if p.is_dir()}
 actual_skills = {p.name for p in skills.iterdir() if p.is_dir()}

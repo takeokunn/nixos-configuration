@@ -27,16 +27,18 @@ Send a factual question or a diagnosis to /ask, and understood implementation to
 3. Trace the impact on callers, migrations, API compatibility, and tests.
 4. Close the investigation only when you can name the files and patterns the requirement builds on, the scope
    boundary, and any technical blocker or the checks that found none.
-5. When the specification needs a visual design and the Open Design MCP tools are available, produce it there
-   following the open-design skill and cite the project and artifact; otherwise describe the layout and name the
-   missing design as a gap.
+5. When the specification adds or changes a screen, settle its places, entries, and data states first, following
+   the ui-design skill. When it needs a visual design and the Open Design MCP tools are available, produce the design
+   there following the open-design skill and cite the project and artifact. Without those tools, describe the layout
+   and name the missing design as a gap.
 
 ## Decide the design
 
 1. Where real alternatives exist, compare at least two design shapes as the code-design skill's "Comparing design
    shapes" describes, giving each piece of state one owner.
 2. When only running code can settle a branch (performance, an unfamiliar API, a UX feel), build two or three
-   prototypes in the scratch directory and decide from what they show.
+   prototypes in the scratch directory and decide from what they show; for a UX feel, compare them as the ui-design
+   skill's "Visual decisions" and "Rendering and looking" describe.
 3. Ask of every feature why it must exist and what the user experiences without it, and drop features with no
    answer. Generalize a one-off need only after three evidenced cases.
 4. Specify observable behavior, options, constraints, and load-bearing decisions; leave function names and

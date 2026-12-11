@@ -29,7 +29,7 @@ Lead with the concrete problem and resulting behavior; explain a workaround's re
 
 ## Screenshots
 
-For visible UI changes attach actual before and after captures with context and concise descriptions. Inspect each image for sensitive information before uploading. Check the installed CLI help for attachment support. If an upload or edit fails, inspect what was actually published before retrying.
+For visible UI changes attach actual before and after captures taken at the same widths and color schemes, as the ui-design skill's references/rendering.md describes, with context and concise descriptions. Inspect each image for sensitive information before uploading. Check the installed CLI help for attachment support. If an upload or edit fails, inspect what was actually published before retrying.
 
 ## Revising an existing body
 

@@ -9,7 +9,7 @@ Restate the change's intended behavior from the request, commits, and review his
 
 ## Lenses
 
-Read only the relevant references: [correctness](references/correctness.md), [security](references/security.md), [performance](references/performance.md), [tests](references/tests.md), [docs](references/docs.md), [infrastructure](references/infra.md), and [design](references/design.md). State which lenses were applied and what was outside the review.
+Read only the relevant references: [correctness](references/correctness.md), [security](references/security.md), [performance](references/performance.md), [tests](references/tests.md), [docs](references/docs.md), [infrastructure](references/infra.md), [design](references/design.md), and [ui](references/ui.md). State which lenses were applied and what was outside the review.
 
 ## Proof tiers
 

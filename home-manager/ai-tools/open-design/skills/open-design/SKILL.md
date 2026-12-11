@@ -32,18 +32,15 @@ The CLI is `open-design`. A bare `od` is `/usr/bin/od`, the octal dump.
 
 ## Designing for an existing product
 
-When the design is a screen or component of an existing product, it must follow that product: its design tokens,
-components, layout, and navigation hierarchy. Without the source in the project, the run invents its own palette,
-components, and labels. Before `start_run`:
+Decide the screen's places, entries, and data states, and which product identity it must follow, with the ui-design
+skill. A run without the product's sources in the project invents its own palette, components, and labels, so after
+`collect_brief` and before `start_run`:
 
-- Copy the product's real sources into the project with `write_file`, under a directory such as `reference/`: the
-  stylesheet holding the tokens, the UI components the screen will use, the app layout and navigation (sidebar, route
-  nesting), and the existing screen closest to the new one.
-- In the prompt, name those files as the source of truth: reuse their tokens and component classes, add no colors,
-  fonts, or components of its own, and place the screen in the product's existing navigation hierarchy rather than a
-  new one.
-- Give the real domain values (field labels, enum options, model names) instead of letting the run make up
-  placeholders.
+- Copy the product's real sources into the project with `write_file` under `reference/`: the stylesheet holding the
+  tokens, the UI components the screen uses, the app shell and navigation (sidebar, route nesting), and the existing
+  screen with the same role.
+- In the prompt, name those files as the source of truth and state the identity and domain values that the ui-design
+  skill's "Visual decisions" says to follow.
 
 ## Bringing an artifact into a repository
 

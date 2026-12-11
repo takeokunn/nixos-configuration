@@ -26,6 +26,8 @@ Implement the requested task, verify it, and land it as CLAUDE.md hard_rules all
 4. When the task commits, put structural changes (refactors) and behavior changes in separate commits: reverting a
    structural commit must leave behavior unchanged. Create and split commits with jj, passing explicit paths. The
    pull-request skill's "Commits" governs how a whole pull request is split.
+5. When the change alters a UI, decide what the specification left open with the ui-design skill, and check the
+   result through its "Rendering and looking" and "Handing off for review" before calling the work done.
 
 ## Verify
 
