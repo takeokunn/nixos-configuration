@@ -19,9 +19,9 @@ Search case-insensitively for these English candidates:
 | Formulaic contrast | `not only .* but also\|it('s\| is) not just .*, it('s\| is)` |
 | Praise as an opener | `^(you('re\| are) absolutely right\|great question\|excellent point)` |
 
-Search English prose for U+2014 and decorative emoji as well; retain en dashes in ranges. A term such as
-robust standard errors conveys information. Functional status symbols and the decision-note star are not
-decoration. Context distinguishes these from empty claims and decoration.
+Japanese reply candidates: `rg -n '非常に|深掘りする|正面から扱う|効く|壊れる|黙って|について説明します|まとめると|：[[:space:]]*$' <file>`; also run yomiyasu's lint for Japanese documents.
+English em dash: `rg -n '\x{2014}' <file>`; emoji: `rg -n '[\x{1F300}-\x{1FAFF}\x{2600}-\x{2604}\x{2606}-\x{27BF}]' <file>`.
+Judge every hit in context: retain en dashes in ranges, technical terms such as robust standard errors, functional status symbols, and the decision-note star.
 
 ## Code tells
 
