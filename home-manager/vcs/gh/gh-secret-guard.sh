@@ -12,7 +12,7 @@
 # Fails closed; the merge prefix is the only override.
 #
 # Every run, people's included, also picks the github.com account itself instead of leaving it to
-# the active account in hosts.yml, which any session can switch; see use_account_for.
+# the active account in hosts.yml, which any session can switch; see choose_account.
 #
 # Not covered: secrets split across words, interactive editor input, and commits gh pushes. Agent
 # policy does not cover deliberately cleared markers, direct upstream binaries, or other API clients.
@@ -38,17 +38,18 @@ EOF
 
 agent=0
 [[ -n ${CLAUDECODE:-} || -n ${CODEX_THREAD_ID:-} ]] && agent=1
-if ((agent)); then
+
+# Agent policy on the command line itself, applied before anything else runs.
+check_agent_command() {
+        local sub="" sub_args=("${@:2}") i=0 arg
         case "${1-}" in
         "" | --version | -h | --help) ;;
         agent-task | alias | api | attestation | auth | browse | cache | codespace | cs | completion | config | discussion | extension | ext | gist | gpg-key | help | issue | label | licenses | org | pr | preview | project | release | repo | ruleset | run | search | secret | skill | ssh-key | status | variable | version | workflow) ;;
         -*) block "options before the gh command are ambiguous; put them after the subcommand" ;;
         *) block "the command is not a recognised gh built-in; aliases and extensions are not allowed" ;;
         esac
-        sub=""
-        sub_args=("${@:2}")
-        i=0
-        # api parses its own options below; other commands must name their subcommand unambiguously.
+        # api parses its own options in check_agent_api; other commands must name their subcommand
+        # unambiguously.
         while [[ ${1-} != api ]] && ((i < ${#sub_args[@]})); do
                 case ${sub_args[i]} in
                 -R | --repo | --hostname)
@@ -83,7 +84,7 @@ if ((agent)); then
         "alias set" | "alias import") block "gh aliases are not allowed; run the full command" ;;
         "extension install" | "extension exec" | "extension upgrade" | "ext install" | "ext exec" | "ext upgrade") block "extension installation and execution are not allowed from agents" ;;
         "auth token") block "token output is not allowed from agents" ;;
-        # `auth switch` stays allowed: this guard never reads the active account (see use_account_for),
+        # `auth switch` stays allowed: this guard never reads the active account (see choose_account),
         # but tools that call the real gh, such as sprout's credential materialization, do.
         "auth logout") block "logging out removes an account every session shares; ask the user to run it" ;;
         "config get")
@@ -110,7 +111,7 @@ if ((agent)); then
                 done
                 ;;
         esac
-fi
+}
 
 hosts_file="${GH_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/gh}/hosts.yml"
 # Prints "<host> <account>" for every account logged in to gh.
@@ -126,70 +127,79 @@ hosts_accounts() {
         done <"$hosts_file"
 }
 
-# Exports GH_TOKEN for the github.com account this process uses, in this order: the account named
-# by GH_ACCOUNT; a token the caller exported; for owner O, the account named A-O where A is another
-# logged-in account; otherwise the account the other account names are built on. The A-O rule
-# chooses a work account without its organisation being written down here, and requiring A keeps
-# the account someone-example-org from also matching an owner named org. The active account in
-# hosts.yml is never consulted: every shell and agent session shares it, so a switch in one
-# session would otherwise change the account of all the others.
-use_account_for() {
-        local owner=$1 host account base match="" count=0 accounts=() bases=()
-        while read -r host account; do
-                [[ $host == github.com ]] && accounts+=("$account")
+# Sets account to the github.com account this process uses for owner $1, in this order: the
+# account named by GH_ACCOUNT; none when the caller exported a token or no account is logged in;
+# for owner O, the account named A-O where A is another logged-in account; otherwise the account
+# the other account names are built on. The A-O rule chooses a work account without its
+# organisation being written down here, and requiring A keeps the account someone-example-org from
+# also matching an owner named org. The active account in hosts.yml is never consulted: every shell
+# and agent session shares it, so a switch in one session would otherwise change the account of
+# all the others.
+choose_account() {
+        local owner=$1 host name base count=0 accounts=() bases=()
+        account=""
+        while read -r host name; do
+                [[ $host == github.com ]] && accounts+=("$name")
         done < <(hosts_accounts)
         shopt -s nocasematch
         if [[ -n ${GH_ACCOUNT-} ]]; then
-                for account in "${accounts[@]+"${accounts[@]}"}"; do
-                        [[ $account == "$GH_ACCOUNT" ]] && match=$account
+                for name in "${accounts[@]+"${accounts[@]}"}"; do
+                        [[ $name == "$GH_ACCOUNT" ]] && account=$name
                 done
                 shopt -u nocasematch
-                [[ -n $match ]] || block "GH_ACCOUNT names $GH_ACCOUNT, which is not logged in to github.com"
-        else
-                if [[ -n ${GH_TOKEN-}${GITHUB_TOKEN-} ]] || ((${#accounts[@]} == 0)); then
-                        shopt -u nocasematch
-                        return 0
-                fi
-                if [[ $owner =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]]; then
-                        for account in "${accounts[@]}"; do
-                                for base in "${accounts[@]}"; do
-                                        if [[ $account == "$base-$owner" ]]; then
-                                                match=$account
-                                                ((count += 1))
+                [[ -n $account ]] || block "GH_ACCOUNT names $GH_ACCOUNT, which is not logged in to github.com"
+                return 0
+        fi
+        if [[ -n ${GH_TOKEN-}${GITHUB_TOKEN-} ]] || ((${#accounts[@]} == 0)); then
+                shopt -u nocasematch
+                return 0
+        fi
+        if [[ $owner =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]]; then
+                for name in "${accounts[@]}"; do
+                        for base in "${accounts[@]}"; do
+                                if [[ $name == "$base-$owner" ]]; then
+                                        account=$name
+                                        ((count += 1))
+                                        break
+                                fi
+                        done
+                done
+        fi
+        if ((count == 0)); then
+                if ((${#accounts[@]} == 1)); then
+                        account=${accounts[0]}
+                else
+                        for base in "${accounts[@]}"; do
+                                for name in "${accounts[@]}"; do
+                                        if [[ $name == "$base"-?* ]]; then
+                                                bases+=("$base")
                                                 break
                                         fi
                                 done
                         done
+                        ((${#bases[@]} == 1)) && account=${bases[0]}
                 fi
-                if ((count == 0)); then
-                        if ((${#accounts[@]} == 1)); then
-                                match=${accounts[0]}
-                        else
-                                for base in "${accounts[@]}"; do
-                                        for account in "${accounts[@]}"; do
-                                                if [[ $account == "$base"-?* ]]; then
-                                                        bases+=("$base")
-                                                        break
-                                                fi
-                                        done
-                                done
-                                ((${#bases[@]} == 1)) && match=${bases[0]}
-                        fi
-                fi
-                shopt -u nocasematch
-                ((count <= 1)) || block "more than one logged-in account is named *-$owner, so the account to use is ambiguous"
-                [[ -n $match ]] || block "no default github.com account: exactly one logged-in account must be the one the other account names are built on. Choose one with GH_ACCOUNT=<login>"
         fi
-        GH_TOKEN=$(unset GH_TOKEN GITHUB_TOKEN && "$real_gh" auth token -h github.com -u "$match" 2>/dev/null) &&
-                [[ -n $GH_TOKEN ]] || block "could not read the token of $match"
+        shopt -u nocasematch
+        ((count <= 1)) || block "more than one logged-in account is named *-$owner, so the account to use is ambiguous"
+        [[ -n $account ]] || block "no default github.com account: exactly one logged-in account must be the one the other account names are built on. Choose one with GH_ACCOUNT=<login>"
+}
+
+# Exports GH_TOKEN for the account choose_account picks for owner $1.
+use_account_for() {
+        choose_account "$1"
+        [[ -n $account ]] || return 0
+        GH_TOKEN=$(unset GH_TOKEN GITHUB_TOKEN && "$real_gh" auth token -h github.com -u "$account" 2>/dev/null) &&
+                [[ -n $GH_TOKEN ]] || block "could not read the token of $account"
         export GH_TOKEN
 }
 
-# The owner of the repository a gh run is about: --repo, then GH_REPO, then a gh api endpoint, an
-# OWNER/REPO argument of gh repo, or a github.com URL argument, then the origin remote of the
-# current directory. Prints nothing when an explicit repository is not on github.com.
-target_owner() {
+# Sets owner to the owner of the repository a gh run is about: --repo, then GH_REPO, then a gh api
+# endpoint, an OWNER/REPO argument of gh repo, or a github.com URL argument, then the origin remote
+# of the current directory. Empty when an explicit repository is not on github.com.
+find_target_owner() {
         local arg prev="" repo="" url
+        owner=""
         for arg in "$@"; do
                 case $prev in -R | --repo) repo=$arg ;; esac
                 case $arg in -R?*) repo=${arg#-R} ;; --repo=*) repo=${arg#--repo=} ;; esac
@@ -199,36 +209,35 @@ target_owner() {
         if [[ -n $repo ]]; then
                 repo=${repo#https://}
                 repo=${repo#github.com/}
-                [[ $repo =~ ^([^/]+)/[^/]+/?$ ]] && printf '%s' "${BASH_REMATCH[1]}"
+                [[ $repo =~ ^([^/]+)/[^/]+/?$ ]] && owner=${BASH_REMATCH[1]}
                 return 0
         fi
         for arg in "${@:2}"; do
                 if [[ ${1-} == api && $arg =~ ^(https://api\.github\.com)?/*(repos|orgs)/+([^/?{}]+) ]]; then
-                        printf '%s' "${BASH_REMATCH[3]}"
+                        owner=${BASH_REMATCH[3]}
                         return 0
                 elif [[ ${1-} == repo && $arg =~ ^([A-Za-z0-9][A-Za-z0-9-]*)/[A-Za-z0-9._-]+$ ]]; then
-                        printf '%s' "${BASH_REMATCH[1]}"
+                        owner=${BASH_REMATCH[1]}
                         return 0
                 elif [[ $arg =~ ^https://github\.com/([^/?#]+)/ ]]; then
-                        printf '%s' "${BASH_REMATCH[1]}"
+                        owner=${BASH_REMATCH[1]}
                         return 0
                 fi
         done
         url=$("$git" remote get-url origin 2>/dev/null) || return 0
-        [[ $url =~ github\.com[:/]+([^/]+)/ ]] && printf '%s' "${BASH_REMATCH[1]}"
+        [[ $url =~ github\.com[:/]+([^/]+)/ ]] && owner=${BASH_REMATCH[1]}
         return 0
 }
 
 # git asks for a credential with key=value lines on standard input; with credential.useHttpPath
 # they carry the repository path, whose first segment is the owner.
-if [[ "${1-} ${2-}" == "auth git-credential" ]]; then
-        request=()
+serve_git_credential() {
+        local request=() line protocol="" host="" path=""
         while IFS= read -r line || [[ -n $line ]]; do
                 [[ -n $line ]] || break
                 request+=("$line")
         done
         if [[ ${3-} == get ]]; then
-                protocol="" host="" path=""
                 for line in "${request[@]+"${request[@]}"}"; do
                         case $line in
                         protocol=*) protocol=${line#*=} ;;
@@ -239,12 +248,12 @@ if [[ "${1-} ${2-}" == "auth git-credential" ]]; then
                 [[ $protocol == https && $host == github.com ]] && use_account_for "${path%%/*}"
         fi
         exec "$real_gh" "$@" < <(printf '%s\n' "${request[@]+"${request[@]}"}" "")
-fi
+}
+
 # `gh auth token` naming no account prints the token use_account_for picks for the current
-# directory; any other form goes to gh unchanged.
-if [[ "${1-} ${2-}" == "auth token" ]]; then
-        token_args=("${@:3}")
-        i=0
+# directory; any other form returns and goes to gh unchanged.
+print_directory_token() {
+        local token_args=("${@:3}") i=0
         while ((i < ${#token_args[@]})); do
                 case ${token_args[i]} in
                 -h | --hostname) [[ ${token_args[i + 1]-} == github.com ]] && ((i += 1)) || break ;;
@@ -253,68 +262,63 @@ if [[ "${1-} ${2-}" == "auth token" ]]; then
                 esac
                 ((i += 1))
         done
-        if ((i == ${#token_args[@]})); then
-                use_account_for "$(target_owner auth token)"
-                if [[ -n ${GH_TOKEN-}${GITHUB_TOKEN-} ]]; then
-                        printf '%s\n' "${GH_TOKEN:-$GITHUB_TOKEN}"
-                        exit 0
-                fi
+        ((i == ${#token_args[@]})) || return 0
+        find_target_owner auth token
+        use_account_for "$owner"
+        if [[ -n ${GH_TOKEN-}${GITHUB_TOKEN-} ]]; then
+                printf '%s\n' "${GH_TOKEN:-$GITHUB_TOKEN}"
+                exit 0
         fi
-fi
-case "${1-}" in
-"" | auth | help | completion | version | --version | -h | --help) ;;
-*) use_account_for "$(target_owner "$@")" ;;
-esac
+}
 
-case "${1-}" in
-"" | auth | secret | help | completion | version | --version | -h | --help)
-        exec "$real_gh" "$@"
-        ;;
-esac
-# An alias runs later with arguments this guard never sees.
-[[ ${1-} == alias && (${2-} == set || ${2-} == import) ]] && block "gh aliases are not allowed; run the full command"
-
-work=$(mktemp -d "${TMPDIR:-/tmp}/gh-secret-guard.XXXXXX") || block "could not create a temporary directory"
-trap 'rm -rf "$work"' EXIT
-content="$work/content"
-printf '%s\n' "$@" >"$content" || block "could not record the arguments"
 append() { cat "$@" >>"$content" || block "could not read what gh would send"; }
 
-# Paths given as themselves or after `=`, `@`, a glued short flag, or before a release asset's
-# `#label`. Checking one that gh does not upload costs nothing.
-files=()
-reads_stdin=0
-for arg in "$@"; do
-        glued=""
-        [[ $arg =~ ^-[A-Za-z] ]] && glued=${arg:2}
-        for path in "$arg" "${arg#*=}" "${arg#*@}" "$glued" "${arg%%#*}"; do
-                if [[ $path == - || $path == /dev/stdin ]]; then
-                        reads_stdin=1
-                elif [[ -n $path && -e $path && ! -d $path ]]; then
-                        [[ -f $path ]] || block "$path is not a regular file; write the content to a file and pass that"
-                        files+=("$path")
-                fi
+# Collects into $content what gh would send: the arguments, every regular file an argument names,
+# and a copy of standard input when gh reads it.
+collect_outgoing() {
+        local arg glued path
+        work=$(mktemp -d "${TMPDIR:-/tmp}/gh-secret-guard.XXXXXX") || block "could not create a temporary directory"
+        trap 'rm -rf "$work"' EXIT
+        content="$work/content"
+        printf '%s\n' "$@" >"$content" || block "could not record the arguments"
+
+        # Paths given as themselves or after `=`, `@`, a glued short flag, or before a release asset's
+        # `#label`. Checking one that gh does not upload costs nothing.
+        files=()
+        reads_stdin=0
+        for arg in "$@"; do
+                glued=""
+                [[ $arg =~ ^-[A-Za-z] ]] && glued=${arg:2}
+                for path in "$arg" "${arg#*=}" "${arg#*@}" "$glued" "${arg%%#*}"; do
+                        if [[ $path == - || $path == /dev/stdin ]]; then
+                                reads_stdin=1
+                        elif [[ -n $path && -e $path && ! -d $path ]]; then
+                                [[ -f $path ]] || block "$path is not a regular file; write the content to a file and pass that"
+                                files+=("$path")
+                        fi
+                done
         done
-done
-# gist create with no file to upload reads its content from standard input.
-[[ "${1-} ${2-}" == "gist create" && ${#files[@]} -eq 0 ]] && reads_stdin=1
+        # gist create with no file to upload reads its content from standard input.
+        [[ "${1-} ${2-}" == "gist create" && ${#files[@]} -eq 0 ]] && reads_stdin=1
 
-# gh gets a copy of standard input, so the bytes checked are the bytes sent. A terminal is left
-# alone: that is a person typing.
-stdin_copy=""
-if ((reads_stdin)) && [[ ! -t 0 ]]; then
-        stdin_copy="$work/stdin"
-        cat >"$stdin_copy" || block "could not read standard input"
-        append "$stdin_copy"
-fi
-((${#files[@]} == 0)) || append -- "${files[@]}"
+        # gh gets a copy of standard input, so the bytes checked are the bytes sent. A terminal is left
+        # alone: that is a person typing.
+        stdin_copy=""
+        if ((reads_stdin)) && [[ ! -t 0 ]]; then
+                stdin_copy="$work/stdin"
+                cat >"$stdin_copy" || block "could not read standard input"
+                append "$stdin_copy"
+        fi
+        ((${#files[@]} == 0)) || append -- "${files[@]}"
+}
 
-if ((agent)) && [[ ${1-} == api ]]; then
-        method="" endpoint="" input="" has_body=0 typed_placeholder=0
+# Agent policy for gh api: the options must parse, REST writes must be on the allowlist, and a
+# GraphQL document must not merge or delete.
+check_agent_api() {
+        local method="" endpoint="" input="" has_body=0 typed_placeholder=0 api_args=("$@") i=0
+        local arg option value source_path path doc seg n allowed
         # gh's own pattern for typed fields, (\:(owner|repo|branch)\b|\{[a-z]+\}), with \b spelled out.
-        placeholder='(:(owner|repo|branch)([^A-Za-z0-9_]|$)|[{][a-z]+[}])'
-        api_args=("${@:2}")
-        i=0
+        local placeholder='(:(owner|repo|branch)([^A-Za-z0-9_]|$)|[{][a-z]+[}])'
         while ((i < ${#api_args[@]})); do
                 arg=${api_args[i]}
                 option=${arg%%=*}
@@ -406,63 +410,98 @@ if ((agent)) && [[ ${1-} == api ]]; then
                 allowed+="|^repos/$seg/$seg/git/(refs|tags)$"
                 [[ $path =~ $allowed ]] || block "the REST write endpoint is not on the agent allowlist; ask the user"
         fi
-fi
+}
 
 # Text gh can build from git: commit messages (pr create --fill and its spellings) and tag messages
 # (release --notes-from-tag). Read whenever the subcommand could use them, since matching the flags
 # misses combined shorthands like -fd. Outside a repository there is nothing to read and gh fails
 # anyway.
-if [[ ${1-} == pr && " $* " == *" create "* ]]; then
-        "$git" log -n 100 --format=%B >>"$content" 2>/dev/null
-fi
-if [[ ${1-} == release && (" $* " == *" create "* || " $* " == *" edit "*) ]]; then
-        "$git" tag -l --format='%(contents)' >>"$content" 2>/dev/null
-fi
+collect_git_text() {
+        if [[ ${1-} == pr && " $* " == *" create "* ]]; then
+                "$git" log -n 100 --format=%B >>"$content" 2>/dev/null
+        fi
+        if [[ ${1-} == release && (" $* " == *" create "* || " $* " == *" edit "*) ]]; then
+                "$git" tag -l --format='%(contents)' >>"$content" 2>/dev/null
+        fi
+}
 
-# Lines of at least 16 characters: shorter ones (a placeholder, "true", a blank line in a multi-line
-# value) would block ordinary text.
-secrets=()
+# Adds each line of $1 to the caller's secrets. Lines of at least 16 characters: shorter ones (a
+# placeholder, "true", a blank line in a multi-line value) would block ordinary text.
 add_secret() {
         local line
         while IFS= read -r line; do
                 ((${#line} >= 16)) && secrets+=("$line")
         done <<<"$1"
 }
-while read -r host account; do
-        held=$("$real_gh" auth token -h "$host" -u "$account" 2>/dev/null) ||
-                block "could not read the token of $account on $host to check against it"
-        add_secret "$held"
-done < <(hosts_accounts)
-# `export -p` rather than `compgen -e`: the non-interactive bash this runs under is built without
-# programmable completion, so compgen does not exist.
-shopt -s nocasematch
-while IFS= read -r line; do
-        [[ $line =~ ^declare\ -x\ ([A-Za-z_][A-Za-z0-9_]*)= ]] || continue
-        name=${BASH_REMATCH[1]}
-        [[ $name =~ (TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY|CREDENTIAL) ]] && add_secret "${!name}"
-done < <(export -p)
-shopt -u nocasematch
-for s in "${secrets[@]+"${secrets[@]}"}"; do
-        # The value goes in on stdin rather than argv, where `ps` would show it.
-        grep -aqF -f - "$content" <<<"$s"
-        case $? in
-        0) block "what gh would send contains the value of a credential held on this machine. The value is not shown." ;;
-        1) ;;
-        *) block "the credential check did not complete" ;;
-        esac
-done
 
-# Leaving the caller's directory keeps a .gitleaksignore there from applying.
-report=$(cd / && "$gitleaks" stdin --no-banner --no-color --redact --log-level error \
-        --ignore-gitleaks-allow --exit-code 10 --report-format json --report-path - \
-        --config "$gitleaks_config" <"$content")
-status=$?
-if ((status == 10)); then
-        rules=$(printf '%s' "$report" | "$jq" -r '[.[].RuleID] | unique | join(", ")' 2>/dev/null)
-        block "gitleaks found a secret (${rules:-unknown rule}) in what gh would send. The value is not shown."
-elif ((status != 0)); then
-        block "the secret scan did not complete (gitleaks exit $status), so nothing was sent"
-fi
+# Refuses when $content holds the value of a credential this machine holds: every gh account's
+# token and every environment variable named like a secret.
+check_held_secrets() {
+        local secrets=() host name held line s
+        while read -r host name; do
+                held=$("$real_gh" auth token -h "$host" -u "$name" 2>/dev/null) ||
+                        block "could not read the token of $name on $host to check against it"
+                add_secret "$held"
+        done < <(hosts_accounts)
+        # `export -p` rather than `compgen -e`: the non-interactive bash this runs under is built without
+        # programmable completion, so compgen does not exist.
+        shopt -s nocasematch
+        while IFS= read -r line; do
+                [[ $line =~ ^declare\ -x\ ([A-Za-z_][A-Za-z0-9_]*)= ]] || continue
+                name=${BASH_REMATCH[1]}
+                [[ $name =~ (TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY|CREDENTIAL) ]] && add_secret "${!name}"
+        done < <(export -p)
+        shopt -u nocasematch
+        for s in "${secrets[@]+"${secrets[@]}"}"; do
+                # The value goes in on stdin rather than argv, where `ps` would show it.
+                grep -aqF -f - "$content" <<<"$s"
+                case $? in
+                0) block "what gh would send contains the value of a credential held on this machine. The value is not shown." ;;
+                1) ;;
+                *) block "the credential check did not complete" ;;
+                esac
+        done
+}
+
+check_gitleaks() {
+        local report status rules
+        # Leaving the caller's directory keeps a .gitleaksignore there from applying.
+        report=$(cd / && "$gitleaks" stdin --no-banner --no-color --redact --log-level error \
+                --ignore-gitleaks-allow --exit-code 10 --report-format json --report-path - \
+                --config "$gitleaks_config" <"$content")
+        status=$?
+        if ((status == 10)); then
+                rules=$(printf '%s' "$report" | "$jq" -r '[.[].RuleID] | unique | join(", ")' 2>/dev/null)
+                block "gitleaks found a secret (${rules:-unknown rule}) in what gh would send. The value is not shown."
+        elif ((status != 0)); then
+                block "the secret scan did not complete (gitleaks exit $status), so nothing was sent"
+        fi
+}
+
+((agent)) && check_agent_command "$@"
+[[ "${1-} ${2-}" == "auth git-credential" ]] && serve_git_credential "$@"
+[[ "${1-} ${2-}" == "auth token" ]] && print_directory_token "$@"
+case "${1-}" in
+"" | auth | help | completion | version | --version | -h | --help) ;;
+*)
+        find_target_owner "$@"
+        use_account_for "$owner"
+        ;;
+esac
+
+case "${1-}" in
+"" | auth | secret | help | completion | version | --version | -h | --help)
+        exec "$real_gh" "$@"
+        ;;
+esac
+# An alias runs later with arguments this guard never sees.
+[[ ${1-} == alias && (${2-} == set || ${2-} == import) ]] && block "gh aliases are not allowed; run the full command"
+
+collect_outgoing "$@"
+((agent)) && [[ ${1-} == api ]] && check_agent_api "${@:2}"
+collect_git_text "$@"
+check_held_secrets
+check_gitleaks
 
 if [[ -n $stdin_copy ]]; then
         "$real_gh" "$@" <"$stdin_copy"
