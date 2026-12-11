@@ -29,6 +29,31 @@ runCommand "ai-prompts-invariants" { } ''
   require "$claude" "Estimate effort only when asked"
   require ${prompts}/commands/define/SKILL.md "adopt the recommended option"
   require ${skills}/pull-request/SKILL.md "is only a ceiling"
+  require ${prompts}/commands/define/SKILL.md "confirm it exits nonzero"
+
+  # done.sh decides when a long run may complete, so its exit status is checked against each items.md shape.
+  expect() {
+    want=$1
+    shift
+    work=$(mktemp -d)
+    cp ${prompts}/long-run/template/done.sh "$work/"
+    printf '%s\n' "$@" >"$work/items.md"
+    touch "$work/present"
+    got=0
+    bash "$work/done.sh" "$work" ''${id_prefix:-} >/dev/null 2>&1 || got=$?
+    if [ "$got" -ne "$want" ]; then
+      echo "done.sh exited $got, want $want, for: $*" >&2
+      fail=1
+    fi
+  }
+  expect 0 '- [x] I-01 | a | run: - | check: test -f present' '- [x] I-02 | b | run: - | check: echo ok | grep -q ok'
+  expect 1 '- [x] I-01 | a | run: - | check: test -f missing'
+  expect 1 '- [x] I-01 | a | run: - | check: true' '- [ ] I-02 | b | run: - | check: true'
+  expect 2 '# no items'
+  expect 2 '- [x] I-01 no check command'
+  id_prefix=S1- expect 0 '- [x] S1-01 | a | run: - | check: true' '- [ ] S2-01 | b | run: - | check: true'
+  id_prefix=S3- expect 2 '- [x] S1-01 | a | run: - | check: true'
+  expect 1 "$(grep '^- \[' ${prompts}/long-run/template/items.md)"
 
   forbid "ALLOW_RAW_FILE_OP"
   forbid "Ask the user about every design branch"

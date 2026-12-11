@@ -18,4 +18,10 @@
     llmAgentsPkgs.ccusage
     cclensPkg
   ];
+
+  # The plan folder template /define copies to <git-common-dir>/.reinloom/plan/<slug>/ for a long run.
+  xdg.dataFile."reinloom-long-run/template" = {
+    source = ./ai-prompts/long-run/template;
+    recursive = true;
+  };
 }

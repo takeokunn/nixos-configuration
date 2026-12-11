@@ -3,7 +3,7 @@ argument-hint: [message]
 description: Turn a request into an implementation-ready specification. Use when scope is unresolved before implementation.
 ---
 
-Turn a request into an implementation-ready specification. This command is read-only except for the specification file below, the Open Design project of step 8, and probes in a scratch directory outside every repository: do not edit other files, write memories, or implement; return memory candidates instead (see CLAUDE.md memory_policy).
+Turn a request into an implementation-ready specification. This command is read-only except for the specification file below, the long-run plan folder below when the request is for a long run, the Open Design project of step 8, and probes in a scratch directory outside every repository: do not edit other files, write memories, or implement; return memory candidates instead (see CLAUDE.md memory_policy).
 
 Use this command for ambiguous scope, meaningful alternatives, cross-file impact, or high-risk decisions. A factual question or a diagnosis belongs in /ask, and understood implementation in /execute.
 
@@ -60,5 +60,16 @@ Write the final specification, including later revisions, to
 `${XDG_STATE_HOME:-$HOME/.local/state}/specs/<repository name>/<YYYYMMDD>-<slug>.md`, outside every repository, and
 name its absolute path in the reply. An orchestrator or a later session reads that file as the plan of record; a
 specification that exists only in the conversation is lost when the context is compacted.
+
+## Long-run plan folder
+
+When the request is for a long run (an unattended run, or work expected to take more than a day), also write a plan folder, which the run reads and updates in place of the specification:
+
+1. Copy `${XDG_DATA_HOME:-$HOME/.local/share}/reinloom-long-run/template/` to `<git-common-dir>/.reinloom/plan/<slug>/` with `cp -RL`, then `chmod -R u+w` the copy: the template files are read-only links into the nix store. `<git-common-dir>` is `git -C <repo> rev-parse --path-format=absolute --git-common-dir`. Never overwrite an existing folder; choose another slug.
+2. Fill `README.md`: purpose, working directory, completion definition, the decisions with the option adopted and its tradeoff, constraints, and the specification file's path. Settle every branch that would need the user before launch: a long run asks no one after it starts.
+3. Fill `items.md` from the task breakdown in the template's line format. Give each item a check command that exits 0 only when the item is done; split or reword a task until it has one. Put steps only the user can take (approvals, credentials, signing) in `preflight.md`, not `items.md`. For a run per stage, prefix item IDs by stage (`S1-`).
+4. Put Outstanding issues in `pending.md`, and name in the reply each one that blocks launch.
+5. Run `done.sh <working directory>` and confirm it exits nonzero: a folder that already reports done lets the run complete at once.
+6. Fill the paths in `brief.md`, and name the plan folder's absolute path in the reply.
 
 Reply in plain prose in the output style's form, with the specification and any design branches still open.
