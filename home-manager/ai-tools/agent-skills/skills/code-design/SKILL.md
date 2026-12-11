@@ -13,7 +13,7 @@ Before implementing behavior, identify the types, entrypoints, data path, persis
 
 ## Modeling the domain
 
-Represent distinct states as data with explicit valid transitions. Use types that make impossible combinations unrepresentable when the language supports them. Separate domain facts from presentation and transport details, and preserve the contracts of existing consumers.
+Represent domain states as data with explicit valid transitions.
 
 ## Parsing at the boundary
 
@@ -21,7 +21,7 @@ Parse external representations into domain types at the boundary. Use the trust-
 
 ## Reader load
 
-Keep logic close to its responsibility and make data flow visible. Inline a wrapper called from one place when it adds no meaningful contract or independently useful name. Extract a function when it names a coherent responsibility and reduces the reader's work. Remove code made unreachable by the change after tracing dynamic and external callers.
+Inline a wrapper called from one place when it adds no meaningful contract or independently useful name.
 
 ## Separating shared state
 

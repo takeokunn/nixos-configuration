@@ -5,7 +5,7 @@ description: Use when explaining code or its history, diagnosing failures, traci
 
 ## Rigor tiers
 
-Scale the investigation to the consequence: answer a local lookup from its defining source; trace callers and relevant branches for a behavior claim; reproduce and challenge competing hypotheses for consequential failures. Cite files and commands, distinguish verified, inferred, and assumed claims, and name unexamined paths and the search that bounded the inquiry.
+Scale the investigation to the consequence: answer a local lookup from its defining source; trace callers and relevant branches for a behavior claim; reproduce and challenge competing hypotheses for consequential failures. Name unexamined paths and the search that bounded the inquiry.
 
 ## Explaining how code works
 
@@ -17,17 +17,17 @@ Inspect relevant commits, discussions, and PRs. Attribute reasons to their autho
 
 ## Diagnosing a failure
 
-Reproduce the symptom with its input and environment when practical. List competing hypotheses, evidence for and against each, and remaining uncertainty. Identify the suspected layer and choose the narrowest signal that can confirm or clear it. Compare configured behavior with the implementation actually loaded. Ask whether the observed state is valid before treating it as a defect; report when reproduction was unavailable.
+Reproduce the symptom with its input and environment when practical. List competing hypotheses, evidence for and against each, and remaining uncertainty. Identify the suspected layer and choose the narrowest signal that can confirm or clear it. Ask whether the observed state is valid before treating it as a defect; report when reproduction was unavailable.
 
 For a moving bisection boundary, repeat the identical probe before narrowing further. If results vary, check concurrent processes, shared caches, and temporary path collisions; disappearance alone does not establish a cause. A counter inside a guard measures gated executions, so inspect the guard and instrument the events before it when needed.
 
 ## Fixing the root cause
 
-Find the earliest incorrect decision in the causal path and fix it there. A guard at the symptom is appropriate when the incoming state is legitimate and the receiving boundary owns the decision. Re-run the original failing probe, then check affected behavior at the relevant boundaries.
+Re-run the original failing probe, then check affected behavior at the relevant boundaries.
 
 ## Attacking the premise
 
-After two failed fixes based on the same premise, stop changing code. Write down the shared assumption and test it against source, runtime evidence, and plausible alternatives. Resume only after the evidence identifies a supported direction.
+Test the shared premise against source, runtime evidence, and plausible alternatives before choosing the next direction.
 
 ## Runtime traces
 

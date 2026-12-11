@@ -5,14 +5,11 @@ description: Use when authoring or revising project instructions, skills, comman
 
 ## Correct: repeated mistakes into checks
 
-1. Find a mistake that occurred at least twice in commits, reverts, or review comments. Identify its cause and an actual historical example.
-2. Choose the highest practical prevention layer in order: architecture, types, lint, tests, then documentation. A structural constraint prevents recurrence without relying on a reader remembering prose.
-3. Demonstrate that a new automated check fails on the historical mistake and passes on the corrected artifact, then commit it within the task's authority. State the commands and results.
-4. Propose changes to always-loaded instructions or skills for approval unless the task already authorizes the wording change.
+Classify recurring mistakes from commits, reverts, or review comments and choose the highest practical prevention layer: architecture, types, lint, tests, then documentation. Demonstrate that a new check fails on an actual historical mistake and passes on the corrected artifact.
 
 ## Reflect: session lessons into candidates
 
-Review corrections, discovered procedures, and missed checks. Keep lessons likely to remain useful six months later; identify the destination skill and section for each. Present candidates with their evidence and await authorization before changing instruction prose.
+Review corrections, discovered procedures, and missed checks. Keep lessons likely to remain useful six months later; identify the destination skill and section for each. Present candidates with their evidence.
 
 ## No-prose: enforceable claims into checks
 
@@ -20,7 +17,7 @@ For each proposed rule, identify its consumer and the observable failure it prev
 
 ## Eval: blind comparison
 
-The current adoption plan excludes blind evaluations. Do not treat an unrun comparison as evidence that prompt behavior improved. Report the validation performed and any unmeasured behavioral claim. A future comparison requires its own authorized task and a fixed rubric and task set before seeing results.
+For an authorized comparison, fix the tasks and rubric before running, include a representative failure and an unaffected control, and hold runtime, model, and tools constant where practical. Report confounders and unmeasured claims.
 
 ## Authoring a skill, command, or agent
 

@@ -13,9 +13,9 @@ Read only the relevant references: [correctness](references/correctness.md), [se
 
 ## Proof tiers
 
-Record the strongest evidence for each finding: 1, assertion alone; 2, cited file and line; 3, traced failure path and reachability; 4, executed test or script calling real code; 5, reproduction in a running application. For critical or important correctness, security, and data findings, require tier 4 or higher, with command, output, and intended output. Compare head with merge base. If proof is insufficient, record the claim, proposed command, and reason in Unproven; use warning rather than error for that claim. Consistency, design, and documentation findings need at least tier 2 citations for both changed and established behavior.
+Record the strongest evidence for each finding: 1, assertion alone; 2, cited file and line; 3, traced failure path and reachability; 4, executed test or script calling real code; 5, reproduction in a running application. For critical or important correctness, security, and data findings, require tier 4 or higher, with command, output, and intended output. Compare head with merge base. If proof is insufficient, record the claim, proposed command, and reason as Unproven (a claim not established by the required evidence); use warning rather than error for that claim. Consistency, design, and documentation findings need at least tier 2 citations for both changed and established behavior.
 
-Identify one or two facts on which the change's safety depends and record their proof or mark them unproven. Record checked concerns and their evidence under Cleared.
+Identify one or two facts on which the change's safety depends and record their proof or mark them unproven. Record checked concerns and their evidence as Cleared (concerns checked and found not to be defects).
 
 ## What not to flag
 
