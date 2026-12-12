@@ -54,7 +54,7 @@
     aitools-skills.flake = false;
     yomiyasu-skill.url = "github:nanaism/yomiyasu";
     yomiyasu-skill.flake = false;
-    ai-prompts.url = "github:takeokunn/ai-prompts";
+    ai-prompts.url = "github:takeokunn/ai-prompts/generated";
     ai-prompts.flake = false;
     # bge-m3's registry manifest, which gbrain embeds with (home-manager/ai-tools/gbrain); the
     # lockfile update moves it with the tag, and gbrain re-embeds the brain when it moves.

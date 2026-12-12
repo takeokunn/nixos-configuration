@@ -14,11 +14,11 @@ jobs:
       changed: ${{ steps.revisions.outputs.changed }}
     steps:
       - uses: actions/checkout@v7
-      - name: Compare the locked revision with the ai-prompts default branch
+      - name: Compare the locked revision with the ai-prompts generated branch
         id: revisions
         run: |
           locked="$(jq -r '.nodes["ai-prompts"].locked.rev' flake.lock)"
-          latest="$(git ls-remote https://github.com/takeokunn/ai-prompts.git HEAD | cut -f1)"
+          latest="$(git ls-remote https://github.com/takeokunn/ai-prompts.git refs/heads/generated | cut -f1)"
           echo "locked=$locked latest=$latest"
           test -n "$latest"
           echo "changed=$([ "$locked" != "$latest" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
@@ -47,12 +47,7 @@ jobs:
         # The update workflow or a person may have bumped the lock while this job waited for the group.
         run: |
           nix flake update ai-prompts
-          echo "rev=$(jq -r '.nodes["ai-prompts"].locked.rev' flake.lock)" >> "$GITHUB_OUTPUT"
           echo "changed=$(git diff --quiet flake.lock && echo false || echo true)" >> "$GITHUB_OUTPUT"
-      # ai-prompts' own checks: its Markdown matches its sources and passes its content checks.
-      - name: Check ai-prompts
-        if: steps.lock.outputs.changed == 'true'
-        run: nix flake check --print-build-logs "github:takeokunn/ai-prompts/${{ steps.lock.outputs.rev }}"
       # The same gate as the ci workflow.
       - name: flake check
         if: steps.lock.outputs.changed == 'true'
