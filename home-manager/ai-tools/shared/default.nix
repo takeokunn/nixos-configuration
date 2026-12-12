@@ -1,9 +1,14 @@
 { lib }:
 rec {
+  # Claude Code slash commands, from the claude-code target of github:takeokunn/ai-prompts.
   commandNames =
     ai-prompts:
-    builtins.attrNames (
-      lib.filterAttrs (_: type: type == "directory") (builtins.readDir "${ai-prompts}/commands")
+    map (lib.removeSuffix ".md") (
+      builtins.attrNames (
+        lib.filterAttrs (name: type: type == "regular" && lib.hasSuffix ".md" name) (
+          builtins.readDir "${ai-prompts}/claude-code/commands"
+        )
+      )
     );
 
   # Where the Open Design launchd agent (home-manager/ai-tools/open-design) serves its daemon.
@@ -328,60 +333,4 @@ rec {
   guardrailHookNames = [
     "block-destructive-git"
   ];
-
-  agentIsReadOnly =
-    frontmatterLines:
-    let
-      tools =
-        prefix:
-        let
-          line = lib.findFirst (lib.hasPrefix prefix) null frontmatterLines;
-        in
-        if line == null then null else map lib.trim (lib.splitString "," (lib.removePrefix prefix line));
-      allowed = tools "tools:";
-      denied = tools "disallowedTools:";
-    in
-    lib.all
-      (
-        tool:
-        (allowed != null && !(builtins.elem tool allowed)) || (denied != null && builtins.elem tool denied)
-      )
-      [
-        "Write"
-        "Edit"
-        "NotebookEdit"
-      ];
-
-  parseFrontmatter =
-    content:
-    let
-      lines = lib.splitString "\n" content;
-      len = builtins.length lines;
-      findClosing =
-        i:
-        if i >= len then
-          null
-        else if builtins.elemAt lines i == "---" then
-          i
-        else
-          findClosing (i + 1);
-      closingIndex = findClosing 1;
-    in
-    assert lib.hasPrefix "---" (builtins.head lines);
-    assert closingIndex != null;
-    {
-      frontmatterLines = lib.sublist 1 (closingIndex - 1) lines;
-      body = lib.concatStringsSep "\n" (lib.drop (closingIndex + 1) lines);
-    };
-
-  decodeFrontmatterScalar =
-    value: if lib.hasPrefix "\"" value then builtins.fromJSON value else value;
-
-  findLineWithPrefix =
-    prefix: lines:
-    let
-      found = lib.findFirst (l: lib.hasPrefix prefix l) null lines;
-    in
-    assert found != null;
-    found;
 }

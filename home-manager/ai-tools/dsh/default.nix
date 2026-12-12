@@ -29,42 +29,6 @@ let
 
   aiPromptsPath = ../ai-prompts;
 
-  # Claude Code takes the context from programs.claude-code.context and the output style from its
-  # settings. dsh has no output-style mechanism, so the body is appended to the instructions, as the
-  # Codex module does.
-  outputStyleBody = lib.trim (
-    (shared.parseFrontmatter (builtins.readFile "${ai-prompts}/output-styles/explanatory-strict.md"))
-    .body
-  );
-
-  # The policy stays Claude Code's; this section corrects only what differs in dsh. The Codex module
-  # carries the same kind of adapter.
-  runtimeAdapter = ''
-    ## dsh_runtime_adapter
-
-    The sections above and the skills were written for Claude Code. Apply them here with dsh's tools.
-
-    - environment_facts' zsh note covers Claude Code and Codex only: dsh's `bash` tool runs `bash -c`.
-    - hard_rules' hook overrides (`ALLOW_DESTRUCTIVE_GIT=1`, `ALLOW_RAW_FILE_OP=1`) have no dsh
-      counterpart. A PreToolUse guard still blocks destructive git and jj commands and secret paths for
-      `bash`, `read`, `write` and `edit`; its message arrives as the tool error. Treat it as a boundary
-      and do not retry with another spelling.
-    - The `bash` tool call must include its `description` argument; a call without it fails.
-    - A named Claude Code agent role (exploration, review, verification, general-purpose)
-      becomes a `subagent` call whose prompt states the role and its scope, or a check performed
-      yourself. Claude Code's tool names map to dsh's: Agent tool to `subagent` or `subagent_fork`,
-      AskUserQuestion to `ask_user_question`, WebSearch and WebFetch to `web_search` and `web_fetch`,
-      Read, Write and Edit to `read`, `write` and `edit`.
-  '';
-
-  instructions = ''
-    ${builtins.readFile "${ai-prompts}/instructions/CLAUDE.md"}
-    ${runtimeAdapter}
-    ## output_style
-
-    ${outputStyleBody}
-  '';
-
   # The servers Claude Code and Codex get. mcp-servers-nix points mcp-client at store binaries, so no
   # npx runs; shared.mcpServers adds ast-grep.
   nixMcpServers =
@@ -311,7 +275,7 @@ in
 {
   home.packages = [ dsh ];
 
-  home.file.".dsh/AGENTS.md".source = pkgs.writeText "dsh-AGENTS.md" instructions;
+  home.file.".dsh/AGENTS.md".source = "${ai-prompts}/dsh/AGENTS.md";
   home.file.".dsh/cordis.patch.yml".source = patchFile;
   home.file.".dsh/skills".source = config.programs.agent-skills.targetBundlePaths.claude;
 }

@@ -11,106 +11,21 @@ let
 
   shared = import ../shared { inherit lib; };
 
-  agentPromptsPath = "${ai-prompts}/agents";
-
-  codexRuntimeAdapter = ''
-    ## codex_runtime_adapter
-
-    The sections below and the skills were written for Claude Code. Apply them in Codex with Codex tool semantics.
-
-    - When a prompt names a Claude-only mechanism, translate the intent to the Codex tools available in the current session instead of treating the name as a literal requirement.
-    - If the user's instructions conflict with a skill's instructions, follow the user's instructions.
-
-    ### Tool mapping
-
-    | Claude Code mechanism | Codex equivalent |
-    |---|---|
-    | Agent tool / sub-agents / subagent_type | `spawn_agent` with a role from the agent catalog, then `wait_agent`; `send_message` or `followup_task` continues one, `list_agents` and `interrupt_agent` manage them. If a requested role is unavailable, perform its checks yourself and identify that limitation; do not recreate a role that requires unavailable runtime restrictions. |
-    | AskUserQuestion | The `request_user_input` tool the session exposes, when the current mode permits it; otherwise ask the user a concise blocking question. |
-    | run_in_background | Start the process with `exec_command`, keep its session id, and poll it with `write_stdin` or `wait` before finishing. |
-    | Bash / Read | `exec_command`; file reads and searches follow environment_facts. |
-    | Edit / Write | `apply_patch`, or an aitools write. |
-    | WebSearch / WebFetch | `web.run`, when current external information is required. |
-    | Reading an image | `view_image`. |
-    | Playwright MCP | Use Playwright MCP for browser verification and interaction checks; take screenshots as the ui-design skill's references/rendering.md describes. |
-
-    ### aitools forms
-
-    aitools does not take grep, find, or sed flags. Patterns and paths are positional.
-
-    | Task | Form |
-    |---|---|
-    | Read lines | `aitools read <path> --range S:E --max-lines N` (no `--limit`, `--start-line`, `--offset`) |
-    | List files | `aitools find '<glob or substring>' [dir] --depth N --type file` (no `--name`, `--pattern`, `--max-depth`) |
-    | Search | `aitools search '<regex>' [path...] --glob '<glob>' --limit N` |
-    | Replace | `aitools replace '<regex>' '<replacement>' <path> --expect-count N`; `--fixed` for a literal pattern, `--dry-run` reports N (no `--old`, `--new`, `--pattern`) |
-  '';
-
-  # Claude Code loads the output style separately; Codex gets its body appended so replies follow the same rules.
-  outputStyleBody =
-    (shared.parseFrontmatter (builtins.readFile "${ai-prompts}/output-styles/explanatory-strict.md"))
-    .body;
-
-  codexAgents = ''
-    ${codexRuntimeAdapter}
-    ${builtins.readFile "${ai-prompts}/instructions/CLAUDE.md"}
-    ## output_style
-
-    ${outputStyleBody}
-  '';
-
-  agentFiles = builtins.readDir agentPromptsPath;
-  agentNames = map (name: lib.removeSuffix ".md" name) (
-    # Codex role overrides cannot enforce per-agent sandbox or MCP restrictions.
-    builtins.filter (
-      name:
-      agentFiles.${name} == "regular"
-      && lib.hasSuffix ".md" name
-      && !shared.agentIsReadOnly
-        (shared.parseFrontmatter (builtins.readFile (agentPromptsPath + "/${name}"))).frontmatterLines
-    ) (builtins.attrNames agentFiles)
-  );
-
-  agentPromptToCodexAgent =
-    agent:
-    let
-      content = builtins.readFile (agentPromptsPath + "/${agent}.md");
-      parsed = shared.parseFrontmatter content;
-      nameLine = shared.findLineWithPrefix "name: " parsed.frontmatterLines;
-      descriptionLine = shared.findLineWithPrefix "description: " parsed.frontmatterLines;
-      name = lib.removePrefix "name: " nameLine;
-      description = shared.decodeFrontmatterScalar (lib.removePrefix "description: " descriptionLine);
-      claudeModel = lib.removePrefix "model: " (
-        shared.findLineWithPrefix "model: " parsed.frontmatterLines
+  # The codex target of github:takeokunn/ai-prompts writes each agent as a Codex agent file.
+  agentFileAttrs =
+    lib.mapAttrs'
+      (file: _: {
+        name = "codex/agents/${file}";
+        value = {
+          source = "${ai-prompts}/codex/agents/${file}";
+          force = true;
+        };
+      })
+      (
+        lib.filterAttrs (file: type: type == "regular" && lib.hasSuffix ".toml" file) (
+          builtins.readDir "${ai-prompts}/codex/agents"
+        )
       );
-      effortLine = lib.findFirst (line: lib.hasPrefix "effort: " line) null parsed.frontmatterLines;
-      reasoningEffort =
-        if effortLine != null then
-          lib.removePrefix "effort: " effortLine
-        else
-          {
-            claude-sonnet-5-5 = "medium";
-            claude-opus-5-5 = "high";
-          }
-          .${claudeModel};
-    in
-    pkgs.writeText "codex-agent-${agent}.toml" ''
-      name = ${builtins.toJSON name}
-      description = ${builtins.toJSON description}
-      model = ${builtins.toJSON codexSettings.model}
-      model_reasoning_effort = ${builtins.toJSON reasoningEffort}
-      developer_instructions = ${builtins.toJSON parsed.body}
-    '';
-
-  agentFileAttrs = builtins.listToAttrs (
-    map (agent: {
-      name = "codex/agents/${agent}.toml";
-      value = {
-        source = agentPromptToCodexAgent agent;
-        force = true;
-      };
-    }) agentNames
-  );
 
   nixMcpServers =
     (mcp-servers-nix.lib.evalModule pkgs {
@@ -225,7 +140,7 @@ in
     # Declared values win on every activation.
     mutableSettings = true;
     settings = codexSettings;
-    context = codexAgents;
+    context = builtins.readFile "${ai-prompts}/codex/AGENTS.md";
     # Safety hooks and deny rules live only in /etc/codex/requirements.toml.
   };
 

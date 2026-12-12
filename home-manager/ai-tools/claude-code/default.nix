@@ -45,7 +45,7 @@ let
   agentNames = map (lib.removeSuffix ".md") (
     builtins.attrNames (
       lib.filterAttrs (name: type: type == "regular" && lib.hasSuffix ".md" name) (
-        builtins.readDir "${ai-prompts}/agents"
+        builtins.readDir "${ai-prompts}/claude-code/agents"
       )
     )
   );
@@ -65,7 +65,7 @@ in
   # Pinned: the module's default moves to the XDG config directory once home.stateVersion reaches 26.11
   # or home.preferXdgDirectories is set, and the managed hook commands hardcode this path.
   programs.claude-code.configDir = "${config.home.homeDirectory}/.claude";
-  programs.claude-code.context = builtins.readFile "${ai-prompts}/instructions/CLAUDE.md";
+  programs.claude-code.context = builtins.readFile "${ai-prompts}/claude-code/CLAUDE.md";
   # mutableSettings merges the declared keys into a writable `~/.claude/settings.json` on activation
   # instead of placing a read-only store symlink, so Claude Code can still persist a `/model` choice
   # and tools can still install hook entries there. Declared keys win on every activation.
@@ -80,13 +80,13 @@ in
     modelSettings.claude-opus-5-5.effortLevel = "medium";
   };
 
-  programs.claude-code.agents = readFiles "${ai-prompts}/agents" agentNames;
+  programs.claude-code.agents = readFiles "${ai-prompts}/claude-code/agents" agentNames;
 
   programs.claude-code.commands = lib.genAttrs (shared.commandNames ai-prompts) (
-    name: builtins.readFile "${ai-prompts}/commands/${name}/SKILL.md"
+    name: builtins.readFile "${ai-prompts}/claude-code/commands/${name}.md"
   );
 
-  programs.claude-code.outputStyles = readFiles "${ai-prompts}/output-styles" [
+  programs.claude-code.outputStyles = readFiles "${ai-prompts}/claude-code/output-styles" [
     "explanatory-strict"
   ];
 

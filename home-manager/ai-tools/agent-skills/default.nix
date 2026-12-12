@@ -19,8 +19,11 @@ in
 {
   programs.agent-skills.enable = true;
 
+  # github:takeokunn/ai-prompts writes one directory per target. A skill id may come from only one
+  # source, so the skills every target shares come from the claude-code directory; the generator
+  # writes them identically for each target, which checks.ai-prompts asserts.
   programs.agent-skills.sources.custom.path = ai-prompts;
-  programs.agent-skills.sources.custom.subdir = "skills";
+  programs.agent-skills.sources.custom.subdir = "claude-code/skills";
   programs.agent-skills.sources.custom.filter.maxDepth = 1;
   programs.agent-skills.sources."paredit-cli".path = paredit-cli-skills;
   programs.agent-skills.sources."paredit-cli".subdir = "skills";
@@ -31,14 +34,21 @@ in
   # bundle excludes the root's tests/, articles/ and evals/.
   programs.agent-skills.sources."yomiyasu".path = yomiyasu-skill;
   programs.agent-skills.sources."yomiyasu".subdir = "skills";
-  # The slash-command prompts are stored as <name>/SKILL.md so this source is the input's directory,
-  # not a generated one. agent-skills reads a source's directory during evaluation, so a generated source
-  # is import-from-derivation, which fails when the machine cannot build for the host being
-  # evaluated (a Mac evaluating the Linux host X13Gen2). Codex ignores the files' argument-hint
-  # key and names each skill after its directory, so they need no rewrite.
-  programs.agent-skills.sources."commands".path = ai-prompts;
-  programs.agent-skills.sources."commands".subdir = "commands";
-  programs.agent-skills.sources."commands".filter.maxDepth = 1;
+  # Claude Code serves the commands as slash commands; Codex and pi reach them as skills, written
+  # per target (Codex's carry agents/openai.yaml, pi's carry disable-model-invocation). These sources
+  # are directories of the input, not generated ones: agent-skills reads a source's directory during
+  # evaluation, so a generated source is import-from-derivation, which fails when the machine cannot
+  # build for the host being evaluated (a Mac evaluating the Linux host X13Gen2).
+  # Their directories repeat the shared skills, so their catalog ids carry a prefix that keeps them
+  # apart from the custom source's.
+  programs.agent-skills.sources."codex-commands".path = ai-prompts;
+  programs.agent-skills.sources."codex-commands".subdir = "codex/skills";
+  programs.agent-skills.sources."codex-commands".filter.maxDepth = 1;
+  programs.agent-skills.sources."codex-commands".idPrefix = "codex";
+  programs.agent-skills.sources."pi-commands".path = ai-prompts;
+  programs.agent-skills.sources."pi-commands".subdir = "pi/skills";
+  programs.agent-skills.sources."pi-commands".filter.maxDepth = 1;
+  programs.agent-skills.sources."pi-commands".idPrefix = "pi";
 
   # Installed skill metadata consumes catalog context even when its body is not loaded. Keep broad
   # sources selective; measure the emitted catalog for each client rather than the source inventory.
@@ -55,12 +65,28 @@ in
     "yomiyasu"
   ];
 
-  # Claude Code serves the commands/ prompts as slash commands, so the same prompts are
-  # skills only for Codex and pi, which reach them as skills (`/skill:<name>` in pi).
-  programs.agent-skills.skills.explicit = lib.genAttrs (shared.commandNames ai-prompts) (_: {
-    from = "commands";
-    agents = [ "codex" ] ++ lib.optional isDarwin "pi";
-  });
+  # Both variants of a command share its name, and a skill id must be unique across targets, so pi's
+  # are installed under pi/, which pi searches recursively.
+  programs.agent-skills.skills.explicit =
+    let
+      names = shared.commandNames ai-prompts;
+    in
+    lib.genAttrs names (_: {
+      from = "codex-commands";
+      agents = [ "codex" ];
+    })
+    // lib.optionalAttrs isDarwin (
+      lib.listToAttrs (
+        map (name: {
+          name = "pi/${name}";
+          value = {
+            from = "pi-commands";
+            path = name;
+            agents = [ "pi" ];
+          };
+        }) names
+      )
+    );
 
   programs.agent-skills.targets.claude.enable = true;
   programs.agent-skills.targets.codex = {

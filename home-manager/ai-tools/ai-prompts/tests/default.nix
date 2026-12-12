@@ -32,6 +32,15 @@ runCommand "ai-prompts-invariants" { nativeBuildInputs = [ python3 ]; } ''
   id_prefix=S3- expect 2 '- [x] S1-01 | a | run: - | check: true'
   expect 1 "$(grep '^- \[' ${prompts}/long-run/template/items.md)"
   echo "long-run done.sh: 8 fixtures"
-  python3 ${./check.py} ${ai-prompts}/instructions/CLAUDE.md '${builtins.toJSON shared.trustedGithubOwners}'
+  for file in claude-code/CLAUDE.md codex/AGENTS.md pi/AGENTS.md dsh/AGENTS.md; do
+    python3 ${./check.py} ${ai-prompts}/$file '${builtins.toJSON shared.trustedGithubOwners}'
+  done
+  # agent-skills installs the shared skills to every target from claude-code/skills.
+  for skill in ${ai-prompts}/claude-code/skills/*/; do
+    name=$(basename "$skill")
+    for target in codex pi; do
+      diff -r "$skill" ${ai-prompts}/$target/skills/"$name"
+    done
+  done
   touch "$out"
 ''
