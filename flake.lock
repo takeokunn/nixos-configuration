@@ -85,11 +85,11 @@
     "aitools-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1796070727,
-        "narHash": "sha256-owas2lzlhLBou2oCoBVV/YJ0Y96CiSjRVjNRQBAUmb4=",
+        "lastModified": 1797067910,
+        "narHash": "sha256-/e2h6DZz6ct5YH58okZ0xG8L2XT867Ubb3EZAcqDpPg=",
         "owner": "nerima-lisp",
         "repo": "aitools",
-        "rev": "81c87d6da46fb4895cc03b373879411d3904528d",
+        "rev": "f8ce07aa5bc833e4f784f4d64efb29bb6454f79b",
         "type": "github"
       },
       "original": {
@@ -1733,11 +1733,11 @@
     "paredit-cli-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1796101969,
-        "narHash": "sha256-BXqtqYTZGq0D6XhrtqoQGhso4ePEs7fG04xEsTH8asg=",
+        "lastModified": 1797073489,
+        "narHash": "sha256-KcPk4RGruSzmnSbLdvyIB9lhDch4PvRsJNoRdY11B3s=",
         "owner": "takeokunn",
         "repo": "paredit-cli",
-        "rev": "78934f9d1f0e83c8e1fa66fb89b65fee85f9fd50",
+        "rev": "e4b37e1dcbf1621855a0462c6c728504ed5cf4c0",
         "type": "github"
       },
       "original": {
