@@ -8,7 +8,6 @@ jobs:
   nix-update:
     name: Update lockfile
     runs-on: ubuntu-latest
-    # Shared with the ai-prompts workflow so the two never push lockfile commits at the same time.
     concurrency:
       group: flake-lock
       cancel-in-progress: false
@@ -34,12 +33,16 @@ jobs:
         run: cd deploy && nix flake update
       - name: Run fmt
         run: nix fmt
+      - name: Detect changes
+        id: diff
+        run: echo "changed=$(git diff --quiet && echo false || echo true)" >> "$GITHUB_OUTPUT"
+      # The same gate as the ci workflow.
+      - name: flake check
+        if: steps.diff.outputs.changed == 'true'
+        run: nix flake check --option allow-import-from-derivation false
       - name: Commit changes
+        if: steps.diff.outputs.changed == 'true'
         run: |
-          if git diff --quiet; then
-            echo "No changes to commit"
-            exit 0
-          fi
           git add .
           git commit -S -m "Update lockfile"
           git push origin HEAD:"${GITHUB_REF_NAME}"
