@@ -129,6 +129,20 @@ dismiss_paragraphs = "\n\n".join(
 )
 for category in ("security", "privacy", "auth", "migration", "schema", "idempotenc", "concurren"):
     require(dismiss_paragraphs, category, f"QA dismiss category: {category}")
+testing = (skills / "testing/SKILL.md").read_text()
+tests_lens = (skills / "review/references/tests.md").read_text()
+define = (prompts / "commands/define/SKILL.md").read_text()
+for text, pattern, label in [
+    (testing, r"named broken variant.{0,200}observe the property fail on each", "testing: property fails on broken variants"),
+    (testing, r"reached zero times is unchecked", "testing: named states need reach counts"),
+    (testing, r"preconditions on the model's current state", "testing: exploration chooses actions by preconditions"),
+    (testing, r"(?m)^## Property strength$", "testing: Property strength heading"),
+    (testing, r"scripted phase sequence.{0,80}are example tests", "testing: scripted exploration is an example test"),
+    (tests_lens, r"\"Property strength\".{0,200}calls an example test.{0,200}reach count", "tests lens: property strength flags"),
+    (define, r"invariants.{0,200}broken implementation", "define: invariants with broken implementations"),
+]:
+    require(text, pattern, label)
+
 all_text = "\n".join(p.read_text() for root in (prompts, skills) for p in root.rglob("*.md") if "tests" not in p.parts)
 for pattern in (r"ALLOW_RAW_FILE_OP", r"Ask the user about every design branch", r"or record the gap as an assumption", r"becomes a recorded assumption", r"smallest diff", r"syntax is unverified", r"git patch-id", r"git range-diff"):
     forbid(all_text, pattern, f"forbidden: {pattern}")

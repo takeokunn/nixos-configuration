@@ -5,10 +5,11 @@ description: Turn a request into an implementation-ready specification. Use when
 
 Turn the user's request into a specification an implementer can start from without asking anything. Write only the
 specification file below, the long-run plan folder when needed, the Open Design project of "Investigate", and
-probes in a scratch directory outside every repository; leave other files, version control, and memory unchanged,
-and return memory candidates instead.
+probes and prototypes in a scratch directory outside every repository; leave other files, version control, and
+memory unchanged, and return memory candidates instead.
 
-Send a factual question or a diagnosis to /ask, and understood implementation to /execute.
+When the request is a factual question or a diagnosis, answer it as /ask does. When its implementation is already
+understood, tell the user to run /execute instead of writing a specification.
 
 ## Separate the problem
 
@@ -39,8 +40,9 @@ Send a factual question or a diagnosis to /ask, and understood implementation to
 2. When only running code can settle a branch (performance, an unfamiliar API, a UX feel), build two or three
    prototypes in the scratch directory and decide from what they show; for a UX feel, compare them as the ui-design
    skill's "Visual decisions" and "Rendering and looking" describe.
-3. Ask of every feature why it must exist and what the user experiences without it, and drop features with no
-   answer. Generalize a one-off need only after three evidenced cases.
+3. Ask of every feature the specification adds beyond the user's request why it must exist and what the user
+   experiences without it, and drop features with no answer. Generalize a one-off need only after three evidenced
+   cases.
 4. Specify observable behavior, options, constraints, and load-bearing decisions; leave function names and
    algorithms to the implementer.
 
@@ -67,7 +69,9 @@ Omit empty sections.
 - Summary: the request in one sentence, the problem, the intended outcome, and why it matters.
 - Current state: verified capabilities and limitations.
 - Functional requirements: an identifier (FR-001), mandatory or optional with the reason, and acceptance criteria
-  specific enough to test.
+  specific enough to test. For a requirement involving state, ordering, concurrency, or recovery from a failure,
+  state its invariants, its allowed transitions, and for each invariant the simplest broken implementation it must
+  reject, so the user can judge correctness from the specification without reading the code.
 - Non-functional requirements, when they apply: a measurable target, such as a latency percentile and threshold.
 - Technical specification: each decision with its rationale, impact scope, and rejected alternatives, plus data,
   schema, or API contract changes.
@@ -90,15 +94,18 @@ ones.
 
 ## Check before returning
 
-Check that every factual premise is verified, every Outstanding issue meets its definition, a simpler alternative
-was considered, acceptance is observable, and each task is ready or names its blocker. Then run the ai-slop-detector skill and
-the "Cold read" that CLAUDE.md output_discipline sets; the specification counts as prose for other readers.
+Check that every factual premise is verified or its dependent tasks are listed as blocked, every Outstanding issue
+meets its definition, a simpler alternative was considered, acceptance is observable, and each task is ready or
+names its blocker. Then run the ai-slop-detector skill and the technical-writing skill's "Cold read"; the
+specification counts as prose for other readers.
 
 ## Specification file
 
 Write the specification, and every later revision, to
 `${XDG_STATE_HOME:-$HOME/.local/state}/specs/<repository name>/<YYYYMMDD>-<slug>.md`, outside every repository, and
-name its absolute path in the reply. Orchestrators and later sessions read that file as the plan of record.
+name its absolute path in the reply. `<repository name>` is the repository's name without a `.git` suffix, and
+`<slug>` is a short kebab-case name for the task. Orchestrators and later sessions read that file as the plan of
+record, except that a long-run plan folder supersedes it for the run it prepares.
 
 ## Long-run plan folder
 
@@ -115,5 +122,7 @@ updates in place of the specification:
    0 only when it is done; split or reword tasks until they have one. Put user-only steps such as approvals,
    credentials, and signing in `preflight.md`. Prefix item IDs by stage for a run per stage.
 4. Record Outstanding issues in `pending.md` and name launch blockers in the reply.
-5. Run `done.sh <working directory>` and confirm it exits nonzero, so the run does not start already complete.
+5. Run the plan folder's `done.sh <working directory>` and confirm it exits nonzero, so the run does not start
+   already complete. An exit 0 means every item is already marked done with a passing check; unmark the item or
+   fix its check.
 6. Fill the paths in `brief.md` and include the plan folder's absolute path in the reply.

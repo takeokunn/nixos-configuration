@@ -1,3 +1,5 @@
 # Tests
 
-Load the testing skill to evaluate behavior and whether a green suite proves it. Check test and CI diffs for removed assertions, added skips, and raised thresholds.
+Load the testing skill to evaluate behavior and whether a green suite proves it. Check test and CI diffs for removed assertions, added skips, and loosened thresholds, tolerances, or timeouts.
+
+For a property, exhaustive, or state-exploring test, apply the testing skill's "Property strength". Flag a property that section calls an example test, a missing broken variant, a broken variant that also breaks rules other than the one under test, and a named state with no reach count or a count of zero. Treat a narrowed domain, a reduced exploration depth, or a dropped broken variant as a weakened assertion.
