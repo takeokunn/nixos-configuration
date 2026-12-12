@@ -5,11 +5,11 @@
   llmAgentsPkgs,
   ollama-qwen4,
   nixpkgs-ollama,
+  ai-prompts,
   ...
 }:
 let
   shared = import ../shared { inherit lib; };
-  aiPromptsPath = ../ai-prompts;
 
   qwen = import ../gbrain/ollama-model.nix { inherit lib pkgs; } {
     name = "qwen4";
@@ -39,9 +39,8 @@ let
 
   # Claude Code loads the output style separately; pi gets its body appended so replies follow the same rules.
   outputStyleBody =
-    (shared.parseFrontmatter (
-      builtins.readFile (aiPromptsPath + "/output-styles/explanatory-strict.md")
-    )).body;
+    (shared.parseFrontmatter (builtins.readFile "${ai-prompts}/output-styles/explanatory-strict.md"))
+    .body;
 in
 lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
   home.packages = [ llmAgentsPkgs.pi ];
@@ -58,7 +57,7 @@ lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     };
     ".pi/agent/AGENTS.md".text = ''
       ${piRuntimeAdapter}
-      ${builtins.readFile (aiPromptsPath + "/CLAUDE.md")}
+      ${builtins.readFile "${ai-prompts}/instructions/CLAUDE.md"}
       ## output_style
 
       ${outputStyleBody}

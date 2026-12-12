@@ -54,6 +54,8 @@
     aitools-skills.flake = false;
     yomiyasu-skill.url = "github:nanaism/yomiyasu";
     yomiyasu-skill.flake = false;
+    ai-prompts.url = "github:takeokunn/ai-prompts";
+    ai-prompts.flake = false;
     # bge-m3's registry manifest, which gbrain embeds with (home-manager/ai-tools/gbrain); the
     # lockfile update moves it with the tag, and gbrain re-embeds the brain when it moves.
     ollama-bge-m3.url = "file+https://registry.ollama.ai/v2/library/bge-m3/manifests/latest";
@@ -120,6 +122,7 @@
                   paredit-cli-skills
                   aitools-skills
                   yomiyasu-skill
+                  ai-prompts
                   ollama-bge-m3
                   ollama-qwen4
                   nixpkgs-ollama
@@ -210,7 +213,9 @@
           checks.ai-hooks = pkgs.callPackage ./home-manager/ai-tools/ai-prompts/hooks/tests {
             guardAndGuide = inputs'.guard-and-guide.packages.default;
           };
-          checks.ai-prompts = pkgs.callPackage ./home-manager/ai-tools/ai-prompts/tests { };
+          checks.ai-prompts = pkgs.callPackage ./home-manager/ai-tools/ai-prompts/tests {
+            inherit (inputs) ai-prompts;
+          };
           checks.qa-tools = pkgs.callPackage ./home-manager/ai-tools/qa-tools/tests { };
 
           treefmt.projectRootFile = "flake.nix";

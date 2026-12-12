@@ -5,12 +5,12 @@
   paredit-cli-skills,
   aitools-skills,
   yomiyasu-skill,
+  ai-prompts,
   ...
 }:
 let
   shared = import ../shared { inherit lib; };
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
-  commandPromptsPath = ../ai-prompts/commands;
 
   # Mirrors the CODEX_HOME that programs.codex exports (home.preferXdgDirectories puts it at ~/.config/codex);
   # the activation environment may not export it.
@@ -19,7 +19,8 @@ in
 {
   programs.agent-skills.enable = true;
 
-  programs.agent-skills.sources.custom.path = ./skills;
+  programs.agent-skills.sources.custom.path = ai-prompts;
+  programs.agent-skills.sources.custom.subdir = "skills";
   programs.agent-skills.sources.custom.filter.maxDepth = 1;
   programs.agent-skills.sources."paredit-cli".path = paredit-cli-skills;
   programs.agent-skills.sources."paredit-cli".subdir = "skills";
@@ -30,12 +31,13 @@ in
   # bundle excludes the root's tests/, articles/ and evals/.
   programs.agent-skills.sources."yomiyasu".path = yomiyasu-skill;
   programs.agent-skills.sources."yomiyasu".subdir = "skills";
-  # The slash-command prompts are stored as <name>/SKILL.md so this source is a plain path, not a
-  # generated one. agent-skills reads a source's directory during evaluation, so a generated source
+  # The slash-command prompts are stored as <name>/SKILL.md so this source is the input's directory,
+  # not a generated one. agent-skills reads a source's directory during evaluation, so a generated source
   # is import-from-derivation, which fails when the machine cannot build for the host being
   # evaluated (a Mac evaluating the Linux host X13Gen2). Codex ignores the files' argument-hint
   # key and names each skill after its directory, so they need no rewrite.
-  programs.agent-skills.sources."commands".path = commandPromptsPath;
+  programs.agent-skills.sources."commands".path = ai-prompts;
+  programs.agent-skills.sources."commands".subdir = "commands";
   programs.agent-skills.sources."commands".filter.maxDepth = 1;
 
   # Installed skill metadata consumes catalog context even when its body is not loaded. Keep broad
@@ -53,9 +55,9 @@ in
     "yomiyasu"
   ];
 
-  # Claude Code serves ai-prompts/commands/ as slash commands, so the same prompts are
+  # Claude Code serves the commands/ prompts as slash commands, so the same prompts are
   # skills only for Codex and pi, which reach them as skills (`/skill:<name>` in pi).
-  programs.agent-skills.skills.explicit = lib.genAttrs shared.commandNames (_: {
+  programs.agent-skills.skills.explicit = lib.genAttrs (shared.commandNames ai-prompts) (_: {
     from = "commands";
     agents = [ "codex" ] ++ lib.optional isDarwin "pi";
   });

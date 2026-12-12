@@ -20,6 +20,22 @@
         "type": "github"
       }
     },
+    "ai-prompts": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797050882,
+        "narHash": "sha256-fFjk2zFVBW+wzdQ0IJ8YEy/ul+9nqjPXc777Q+lAZco=",
+        "owner": "takeokunn",
+        "repo": "ai-prompts",
+        "rev": "6147cfd695e850c8304dcce741a3f67e21ae7867",
+        "type": "github"
+      },
+      "original": {
+        "owner": "takeokunn",
+        "repo": "ai-prompts",
+        "type": "github"
+      }
+    },
     "aitools": {
       "inputs": {
         "cl-boundary-kit": "cl-boundary-kit",
@@ -1754,6 +1770,7 @@
     "root": {
       "inputs": {
         "agent-skills": "agent-skills",
+        "ai-prompts": "ai-prompts",
         "aitools-skills": "aitools-skills",
         "cclens": "cclens",
         "disko": "disko",

@@ -1,8 +1,10 @@
 { lib }:
 rec {
-  commandNames = builtins.attrNames (
-    lib.filterAttrs (_: type: type == "directory") (builtins.readDir ../ai-prompts/commands)
-  );
+  commandNames =
+    ai-prompts:
+    builtins.attrNames (
+      lib.filterAttrs (_: type: type == "directory") (builtins.readDir "${ai-prompts}/commands")
+    );
 
   # Where the Open Design launchd agent (home-manager/ai-tools/open-design) serves its daemon.
   openDesign = {

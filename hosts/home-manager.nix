@@ -23,6 +23,7 @@
       paredit-cli-skills
       aitools-skills
       yomiyasu-skill
+      ai-prompts
       ollama-bge-m3
       ollama-qwen4
       nixpkgs-ollama

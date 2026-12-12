@@ -3,6 +3,7 @@
   nurPkgs,
   llmAgentsPkgs,
   mcp-servers-nix,
+  ai-prompts,
   ...
 }:
 let
@@ -10,8 +11,7 @@ let
 
   shared = import ../shared { inherit lib; };
 
-  aiPromptsPath = ../ai-prompts;
-  agentPromptsPath = aiPromptsPath + "/agents";
+  agentPromptsPath = "${ai-prompts}/agents";
 
   codexRuntimeAdapter = ''
     ## codex_runtime_adapter
@@ -48,13 +48,12 @@ let
 
   # Claude Code loads the output style separately; Codex gets its body appended so replies follow the same rules.
   outputStyleBody =
-    (shared.parseFrontmatter (
-      builtins.readFile (aiPromptsPath + "/output-styles/explanatory-strict.md")
-    )).body;
+    (shared.parseFrontmatter (builtins.readFile "${ai-prompts}/output-styles/explanatory-strict.md"))
+    .body;
 
   codexAgents = ''
     ${codexRuntimeAdapter}
-    ${builtins.readFile (aiPromptsPath + "/CLAUDE.md")}
+    ${builtins.readFile "${ai-prompts}/instructions/CLAUDE.md"}
     ## output_style
 
     ${outputStyleBody}

@@ -20,6 +20,7 @@
   llmAgentsPkgs,
   nurPkgs,
   mcp-servers-nix,
+  ai-prompts,
   osConfig ? null,
   ...
 }:
@@ -32,9 +33,8 @@ let
   # settings. dsh has no output-style mechanism, so the body is appended to the instructions, as the
   # Codex module does.
   outputStyleBody = lib.trim (
-    (shared.parseFrontmatter (
-      builtins.readFile (aiPromptsPath + "/output-styles/explanatory-strict.md")
-    )).body
+    (shared.parseFrontmatter (builtins.readFile "${ai-prompts}/output-styles/explanatory-strict.md"))
+    .body
   );
 
   # The policy stays Claude Code's; this section corrects only what differs in dsh. The Codex module
@@ -58,7 +58,7 @@ let
   '';
 
   instructions = ''
-    ${builtins.readFile (aiPromptsPath + "/CLAUDE.md")}
+    ${builtins.readFile "${ai-prompts}/instructions/CLAUDE.md"}
     ${runtimeAdapter}
     ## output_style
 

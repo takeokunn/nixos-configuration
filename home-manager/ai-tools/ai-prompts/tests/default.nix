@@ -2,6 +2,7 @@
   runCommand,
   python3,
   lib,
+  ai-prompts,
 }:
 let
   prompts = ../.;
@@ -31,7 +32,6 @@ runCommand "ai-prompts-invariants" { nativeBuildInputs = [ python3 ]; } ''
   id_prefix=S3- expect 2 '- [x] S1-01 | a | run: - | check: true'
   expect 1 "$(grep '^- \[' ${prompts}/long-run/template/items.md)"
   echo "long-run done.sh: 8 fixtures"
-  tr '\n' ' ' <${prompts}/commands/define/SKILL.md | grep -qF 'confirm it exits nonzero'
-  python3 ${./check.py} ${prompts} ${../../agent-skills/skills} '${builtins.toJSON shared.trustedGithubOwners}'
+  python3 ${./check.py} ${ai-prompts}/instructions/CLAUDE.md '${builtins.toJSON shared.trustedGithubOwners}'
   touch "$out"
 ''
