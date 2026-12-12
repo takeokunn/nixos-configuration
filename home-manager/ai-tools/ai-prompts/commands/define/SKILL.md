@@ -40,10 +40,14 @@ understood, tell the user to run /execute instead of writing a specification.
 2. When only running code can settle a branch (performance, an unfamiliar API, a UX feel), build two or three
    prototypes in the scratch directory and decide from what they show; for a UX feel, compare them as the ui-design
    skill's "Visual decisions" and "Rendering and looking" describe.
-3. Ask of every feature the specification adds beyond the user's request why it must exist and what the user
+3. When the testing skill's "Choosing the method" calls for model checking a design, write the TLA+ model in the
+   scratch directory and run TLC before writing the specification. Copy the model next to the specification file,
+   record that path and the TLC result (invariants checked, bounds, distinct states, counterexamples) in the
+   specification, and add a task that moves the model into the repository with its check.
+4. Ask of every feature the specification adds beyond the user's request why it must exist and what the user
    experiences without it, and drop features with no answer. Generalize a one-off need only after three evidenced
    cases.
-4. Specify observable behavior, options, constraints, and load-bearing decisions; leave function names and
+5. Specify observable behavior, options, constraints, and load-bearing decisions; leave function names and
    algorithms to the implementer.
 
 ## Resolve every unknown
@@ -77,7 +81,7 @@ Omit empty sections.
   schema, or API contract changes.
 - Constraints.
 - Test requirements: map every requirement to an observable acceptance check, failure behavior included, in the
-  form the repository's rules require (a property instead of an example test, where they say so).
+  form the testing skill's "Choosing the method" selects.
 - Outstanding issues: only a branch the user left open when asked, or an item whose resolution needs access
   unavailable here (credentials, production systems, a paid or externally visible action) or whose probe failed.
   Give each its priority, the steps tried with their evidence, why they stopped, and the action that would resolve

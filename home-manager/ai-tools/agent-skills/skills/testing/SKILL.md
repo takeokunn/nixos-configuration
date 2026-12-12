@@ -1,6 +1,6 @@
 ---
 name: testing
-description: Use when designing, running, or judging tests, including regression cases, fixtures, asynchronous behavior, and false-green suites.
+description: Use when designing, running, or judging tests, properties, model checks, or proofs, including regression cases, fixtures, asynchronous behavior, and false-green suites.
 ---
 
 ## Whether a test should exist
@@ -9,13 +9,23 @@ Identify the contract, a credible regression, existing coverage, and the boundar
 
 Before deleting a test, record the failure it detects, remaining evidence, callers, collateral removals, and validation command. Preserve the only protection for a public API, format, migration, security property, or observable ordering. Slowness or static inspection alone does not justify deletion.
 
+## Choosing the method
+
+A repository's own test rules (AGENTS.md, CONTRIBUTING.md, or a documented test policy) take precedence over this section. In a repository under your own GitHub owners (CLAUDE.md hard_rules), judged by the owner of the remote you push to, verify behavior with properties: generated inputs, bounded exhaustive enumeration, state-machine exploration, or comparison with a reference model written independently of the subject. Properties are also the default where a repository's rules require them. Write an example test only for behavior with no statable invariant, such as agreement with a fixed sample an external party defines. Use the repository's property tool; without one, add the language's established property library or enumerate a bounded domain in the existing test runner.
+
+In your own repositories, model-check a design before implementing it when the change creates or alters the states, messages, or ordering of a protocol that has concurrent actors, retries, duplicated, lost, or reordered messages, or recovery after a crash; tuning a constant such as a backoff interval does not qualify. Write the design in TLA+ and check the invariants the requirement promises with TLC (`tlc` from nixpkgs' `tlaplus`) under small bounds, plus liveness where the requirement promises progress; change the design until TLC finds no counterexample. Commit the model with a check that runs TLC from the repository's flake or CI; where it has neither, commit a script beside the model that runs TLC and name it in the report. Make the implementation's state-machine property use the TLA+ model's actions and invariants, because TLC checks the model, not the code.
+
+When you create or change the contract of a pure core whose failure is costly, such as cryptography, a codec or parser whose output others trust, a compiler transformation, or an authorization decision, state the contract in Lean 4 (`lean4` in nixpkgs) and prove it. Connect the proof to the code with a property that compares the implementation with the executable Lean definition; where no such comparison can run, report that the proof covers only the model. A defect fix that keeps the contract of such a core reruns its proof, or, where none exists, adds a property and names the missing proof in the report. Other pure functions need properties, not proofs.
+
+In a repository under any other owner, a repository with no GitHub remote, or a fork whose changes go to another owner's upstream, use the test forms and tools the repository already has. Add no test library, model, or proof tool unless the repository or the user asks; name where one would help in the report instead. "Property strength" applies to every property you write, in any repository.
+
 ## Failing test first
 
-When a bug has a cheap test path, write a regression test before the fix and observe it fail for the reported reason on the unfixed code. For requested test-first work, cover the intended behavior before implementation. Implement the fix and rerun the same test; report an unobserved red as a verification gap. Keep existing behavior tests green. Where the repository requires properties instead of example tests, treat the unfixed code as a broken variant (see "Property strength") and observe the property fail on it for the reported reason.
+When a bug has a cheap test path, write a regression test before the fix and observe it fail for the reported reason on the unfixed code. For requested test-first work, cover the intended behavior before implementation. Implement the fix and rerun the same test; report an unobserved red as a verification gap. Keep existing behavior tests green. Where properties are the default ("Choosing the method"), the regression check is a property: treat the unfixed code as a broken variant ("Property strength") and observe the property fail on it for the reported reason.
 
 ## Pinning behavior before a refactor
 
-Capture relevant existing behavior at its observable boundary before changing structure. Run the characterization tests on the original and refactored code. Preserve intentional behavior, including errors and ordering, and name any behavior deliberately changed by the task.
+Capture relevant existing behavior at its observable boundary before changing structure. Run the characterization tests on the original and refactored code; where properties are the default, write them as a property that keeps the original implementation in the test code as a reference model and compares its results and observable effects with the refactored code. Preserve intentional behavior, including errors and ordering, and name any behavior deliberately changed by the task.
 
 ## Testing behavior, not implementation
 

@@ -140,6 +140,11 @@ for text, pattern, label in [
     (testing, r"scripted phase sequence.{0,80}are example tests", "testing: scripted exploration is an example test"),
     (tests_lens, r"\"Property strength\".{0,200}calls an example test.{0,200}reach count", "tests lens: property strength flags"),
     (define, r"invariants.{0,200}broken implementation", "define: invariants with broken implementations"),
+    (testing, r"own GitHub owners.{0,120}verify behavior with properties", "testing: own repositories default to properties"),
+    (testing, r"check the invariants.{0,120}with TLC", "testing: designs are model-checked with TLC"),
+    (testing, r"state the contract in Lean 4", "testing: costly pure cores are proved in Lean 4"),
+    (testing, r"Add no test library, model, or proof tool", "testing: other owners keep repository conventions"),
+    (define, r"\"Choosing the method\" calls for model checking.{0,200}run TLC", "define: model-check the design before specifying"),
 ]:
     require(text, pattern, label)
 
