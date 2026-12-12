@@ -33,12 +33,12 @@ let
   # npx runs; shared.mcpServers adds ast-grep.
   nixMcpServers =
     (mcp-servers-nix.lib.evalModule pkgs {
+      imports = [ (shared.browserMcpModule { inherit (config.home) homeDirectory; }) ];
       programs.context7.enable = true;
-      programs.playwright.enable = true;
     }).config.settings.servers;
 
   mcpServers = {
-    inherit (nixMcpServers) context7 playwright;
+    inherit (nixMcpServers) context7 playwright chrome-devtools;
   }
   // shared.mcpServers {
     inherit nurPkgs;

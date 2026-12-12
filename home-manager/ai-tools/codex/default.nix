@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   nurPkgs,
   llmAgentsPkgs,
@@ -29,8 +30,8 @@ let
 
   nixMcpServers =
     (mcp-servers-nix.lib.evalModule pkgs {
+      imports = [ (shared.browserMcpModule { inherit (config.home) homeDirectory; }) ];
       programs.context7.enable = true;
-      programs.playwright.enable = true;
     }).config.settings.servers;
 
   pickMcpServer =
@@ -53,6 +54,7 @@ let
   codexMcpServers = {
     context7 = pickMcpServer nixMcpServers.context7;
     playwright = pickMcpServer nixMcpServers.playwright;
+    chrome-devtools = pickMcpServer nixMcpServers.chrome-devtools;
   }
   // sharedMcpServers
   // lib.optionalAttrs (sharedMcpServers ? open-design) {

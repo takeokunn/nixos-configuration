@@ -55,6 +55,36 @@ rec {
       };
     };
 
+  # Relative to the home directory. Holds session cookies, so ai-tools/default.nix creates it mode 600.
+  playwrightStorageState = ".local/state/playwright-mcp/storage.json";
+
+  # mcp-servers-nix module for the browser servers. Playwright MCP's default persistent profile is
+  # keyed by workspace path, so every new worktree started with an empty, logged-out profile;
+  # --isolated keeps the profile in memory and --storage-state seeds it from a file saved with
+  # `nix run nixpkgs#playwright-test -- open --channel chrome --save-storage <file> <url>`.
+  # chrome-devtools attaches to the user's running Chrome (remote debugging enabled at
+  # chrome://inspect/#remote-debugging) for sites behind Google SSO.
+  browserMcpModule =
+    { homeDirectory }:
+    {
+      programs.playwright = {
+        enable = true;
+        args = [
+          "--isolated"
+          "--storage-state"
+          "${homeDirectory}/${playwrightStorageState}"
+        ];
+      };
+      programs.chrome-devtools.enable = true;
+      # The server module always passes --executable-path, which chrome-devtools-mcp rejects next to
+      # --autoConnect. The two --no-* flags keep page URLs and usage data from being sent to Google.
+      settings.servers.chrome-devtools.args = lib.mkForce [
+        "--autoConnect"
+        "--no-usage-statistics"
+        "--no-performance-crux"
+      ];
+    };
+
   # Handed to Claude Code as NODE_EXTRA_CA_CERTS from two places: the claude wrapper
   # (home-manager/ai-tools/claude-code/default.nix) and the managed-settings env
   # (shared/claude-code-managed-settings.nix at the repository root).

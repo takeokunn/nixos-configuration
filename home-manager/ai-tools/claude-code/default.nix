@@ -118,8 +118,8 @@ in
 
   programs.claude-code.mcpServers =
     (mcp-servers-nix.lib.evalModule pkgs {
+      imports = [ (shared.browserMcpModule { inherit (config.home) homeDirectory; }) ];
       programs.context7.enable = true;
-      programs.playwright.enable = true;
       programs.slite.enable = true;
     }).config.settings.servers
     // shared.mcpServers {
