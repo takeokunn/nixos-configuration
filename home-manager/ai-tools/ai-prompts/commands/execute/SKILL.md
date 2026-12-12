@@ -22,9 +22,10 @@ Implement the requested task, verify it, and land it as CLAUDE.md hard_rules all
 2. Before removing or migrating a definition, search for the identifier itself, including declarations, comments,
    and test doubles. Before adding a member to a family, follow the investigation skill's "Tracing registration
    before concluding absence".
-3. For a defect a test can reproduce cheaply, write that test first and watch it fail (the testing skill, "Failing
-   test first"). Before a refactor, pin the current behavior (the testing skill, "Pinning behavior before a
-   refactor"). A user instruction not to write tests takes precedence. Document changed public behavior.
+3. Verify behavior in the form the testing skill's "Choosing the method" selects, including any model check or proof
+   it requires. For a defect a test can reproduce cheaply, write that test first and watch it fail (the testing
+   skill, "Failing test first"). Before a refactor, pin the current behavior (the testing skill, "Pinning behavior
+   before a refactor"). A user instruction not to write tests takes precedence. Document changed public behavior.
 4. When the task commits, put structural changes (refactors) and behavior changes in separate commits: reverting a
    structural commit must leave behavior unchanged. Create and split commits with jj, passing explicit paths. The
    pull-request skill's "Commits" governs how a whole pull request is split.

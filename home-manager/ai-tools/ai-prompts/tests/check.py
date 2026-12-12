@@ -132,6 +132,7 @@ for category in ("security", "privacy", "auth", "migration", "schema", "idempote
 testing = (skills / "testing/SKILL.md").read_text()
 tests_lens = (skills / "review/references/tests.md").read_text()
 define = (prompts / "commands/define/SKILL.md").read_text()
+execute = (prompts / "commands/execute/SKILL.md").read_text()
 for text, pattern, label in [
     (testing, r"named broken variant.{0,200}observe the property fail on each", "testing: property fails on broken variants"),
     (testing, r"reached zero times is unchecked", "testing: named states need reach counts"),
@@ -145,6 +146,9 @@ for text, pattern, label in [
     (testing, r"state the contract in Lean 4", "testing: costly pure cores are proved in Lean 4"),
     (testing, r"Add no test library, model, or proof tool", "testing: other owners keep repository conventions"),
     (define, r"\"Choosing the method\" calls for model checking.{0,200}run TLC", "define: model-check the design before specifying"),
+    (define, r"proof it needs: a test in the form\s+the\s+testing skill's \"Choosing the method\"", "define: task proof follows the method choice"),
+    (execute, r"Verify behavior in the form the testing skill's \"Choosing the method\"", "execute: verify in the selected form"),
+    (tests_lens, r"Flag a verification form.{0,120}\"Choosing the method\" does not select", "tests lens: method choice flags"),
 ]:
     require(text, pattern, label)
 

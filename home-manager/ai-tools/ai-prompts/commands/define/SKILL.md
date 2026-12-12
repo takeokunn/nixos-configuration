@@ -88,10 +88,11 @@ Omit empty sections.
   it, and mark each requirement that rests on it.
 - Task breakdown for an orchestrator that dispatches tasks in parallel: phases, and per task the files it owns (no
   file in two concurrent tasks), its dependencies, its verification command, its references, and its constraints.
-  Order the units so each ends with its checks passing, and give each the proof it needs: a unit test, a check on
-  the real artifact, or a measurement for a performance claim. When the work ships as pull requests, size each
-  against the repository's PR size guideline, or the median of its recent merged pull requests. When one is
-  larger, propose a split and ask the user before finalizing the breakdown.
+  Order the units so each ends with its checks passing, and give each the proof it needs: a test in the form the
+  testing skill's "Choosing the method" selects, a check on the real artifact, or a measurement for a performance
+  claim. When the work ships as pull requests, size each against the repository's PR size guideline, or the median
+  of its recent merged pull requests. When one is larger, propose a split and ask the user before finalizing the
+  breakdown.
 
 A premise still assumed at handoff cannot support dependent tasks: list those tasks as blocked, apart from the ready
 ones.

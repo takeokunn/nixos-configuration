@@ -33,7 +33,7 @@ Assert results and externally visible effects rather than internal call order or
 
 ## Designing cases
 
-Cover normal and error paths, boundary values, invariants, and realistic adversarial inputs. Identify the wrong outcome each assertion rejects. For classification families use stable case IDs in failure messages and record skips with reasons. Use property-based inputs where an invariant applies across a domain, with a bounded generator, and judge the property by "Property strength". Check omission, null, and supplied values when the contract distinguishes them. Assert unrelated records remain unchanged.
+Cover normal and error paths, boundary values, invariants, and realistic adversarial inputs. Identify the wrong outcome each assertion rejects. For classification families use stable case IDs in failure messages and record skips with reasons. Where an invariant applies across a domain, use property-based inputs from the tools "Choosing the method" allows, with a bounded generator, and judge the property by "Property strength". Check omission, null, and supplied values when the contract distinguishes them. Assert unrelated records remain unchanged.
 
 Test operation-count guarantees across input sizes rather than relying on noisy elapsed-time assertions. When a change affects generated declarative output such as configuration or build results, build every affected output and confirm that removed items are absent from it.
 
