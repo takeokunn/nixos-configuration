@@ -8,6 +8,10 @@ jobs:
   nix-update:
     name: Update lockfile
     runs-on: ubuntu-latest
+    # Shared with the ai-prompts workflow so the two never push lockfile commits at the same time.
+    concurrency:
+      group: flake-lock
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:

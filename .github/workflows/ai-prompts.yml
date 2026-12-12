@@ -1,0 +1,80 @@
+name: ai-prompts
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+jobs:
+  detect:
+    name: Compare with ai-prompts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.revisions.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare the locked revision with the ai-prompts default branch
+        id: revisions
+        run: |
+          locked="$(jq -r '.nodes["ai-prompts"].locked.rev' flake.lock)"
+          latest="$(git ls-remote https://github.com/takeokunn/ai-prompts.git HEAD | cut -f1)"
+          echo "locked=$locked latest=$latest"
+          test -n "$latest"
+          echo "changed=$([ "$locked" != "$latest" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+  update:
+    name: Update ai-prompts
+    needs: detect
+    if: needs.detect.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Only a run with a change joins the group the update workflow uses, so the two never push lockfile
+    # commits at the same time and polling runs that find nothing never displace a pending update.
+    concurrency:
+      group: flake-lock
+      cancel-in-progress: false
+    permissions:
+      actions: write
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup nix
+        uses: ./.github/actions/setup-nix
+        with:
+          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - name: Update the ai-prompts input
+        id: lock
+        # The update workflow or a person may have bumped the lock while this job waited for the group.
+        run: |
+          nix flake update ai-prompts
+          echo "rev=$(jq -r '.nodes["ai-prompts"].locked.rev' flake.lock)" >> "$GITHUB_OUTPUT"
+          echo "changed=$(git diff --quiet flake.lock && echo false || echo true)" >> "$GITHUB_OUTPUT"
+      # ai-prompts' own checks: its Markdown matches its sources and passes its content checks.
+      - name: Check ai-prompts
+        if: steps.lock.outputs.changed == 'true'
+        run: nix flake check --print-build-logs "github:takeokunn/ai-prompts/${{ steps.lock.outputs.rev }}"
+      # The same gate as the ci workflow.
+      - name: flake check
+        if: steps.lock.outputs.changed == 'true'
+        run: nix flake check --option allow-import-from-derivation false
+      - name: Import GPG key
+        if: steps.lock.outputs.changed == 'true'
+        uses: crazy-max/ghaction-import-gpg@v7
+        with:
+          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
+          passphrase: ${{ secrets.GPG_PASSPHRASE }}
+          git_user_signingkey: true
+          git_commit_gpgsign: true
+          git_config_global: true
+      - name: Commit and push
+        if: steps.lock.outputs.changed == 'true'
+        run: |
+          git add flake.lock
+          git commit -S -m "Update ai-prompts"
+          git push origin HEAD:"${GITHUB_REF_NAME}"
+      # A push made with GITHUB_TOKEN starts no workflow, but a dispatch does.
+      - name: Build the new closures into the binary cache
+        if: steps.lock.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run cache.yml --ref "${GITHUB_REF_NAME}"

@@ -1,7 +1,8 @@
 name: cache
 on:
-  # The daily lockfile update is what changes the closures. Its commit is pushed with GITHUB_TOKEN,
-  # which starts no push-triggered workflow, so this one follows the update workflow instead.
+  # Lockfile updates are what change the closures. Their commits are pushed with GITHUB_TOKEN, which
+  # starts no push-triggered workflow, so this one follows the update workflow instead, and the
+  # ai-prompts workflow dispatches it.
   workflow_run:
     workflows:
       - update
