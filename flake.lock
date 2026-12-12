@@ -23,11 +23,11 @@
     "ai-prompts": {
       "flake": false,
       "locked": {
-        "lastModified": 1797066887,
-        "narHash": "sha256-w+GKwf9rKGuhp760dqgyS32mM1JJKBgn/Jt9sZWJxmw=",
+        "lastModified": 1797068040,
+        "narHash": "sha256-pIpHwd6HMfpXguXpuYJA/fjxZNC0Y8U4YvzpIWlrmIo=",
         "owner": "takeokunn",
         "repo": "ai-prompts",
-        "rev": "7d9ef71fc288fa540c1ff83026a74fb7c9f89a18",
+        "rev": "820493e0a4a4c4fe209e85c1b0fae61ed1a2bdd1",
         "type": "github"
       },
       "original": {

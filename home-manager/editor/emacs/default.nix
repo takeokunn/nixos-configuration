@@ -14,6 +14,10 @@ let
   selection = "#494161";
 in
 {
+  programs.agent-skills.sources.emacs-lisp.path = ./skills;
+  programs.agent-skills.sources.emacs-lisp.filter.maxDepth = 1;
+  programs.agent-skills.skills.enableAll = [ "emacs-lisp" ];
+
   xdg.desktopEntries.emacsclient-gui = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     name = "Emacs (Client)";
     genericName = "Text Editor";
