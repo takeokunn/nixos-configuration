@@ -32,6 +32,8 @@ runCommand "ai-prompts-invariants" { nativeBuildInputs = [ python3 ]; } ''
   id_prefix=S3- expect 2 '- [x] S1-01 | a | run: - | check: true'
   expect 1 "$(grep '^- \[' ${prompts}/long-run/template/items.md)"
   echo "long-run done.sh: 8 fixtures"
+  CONTROL_CHART=${prompts}/long-run/template/control-chart.py python3 -I ${./control_chart_test.py}
+  python3 -I ${./control_chart_mutants.py} ${prompts}/long-run/template/control-chart.py ${./control_chart_test.py}
   for file in claude-code/CLAUDE.md codex/AGENTS.md pi/AGENTS.md dsh/AGENTS.md; do
     python3 ${./check.py} ${ai-prompts}/$file '${builtins.toJSON shared.trustedGithubOwners}'
   done

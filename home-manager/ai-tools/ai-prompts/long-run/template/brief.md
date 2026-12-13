@@ -18,6 +18,9 @@
 
 記録：
 - round を閉じるたびに progress.md を上書きし、起きたことを log-YYYY-MM.md に追記する。
+- log-YYYY-MM.md には、round ごとに冒頭の書式の 1 行を書く。その後 `python3 -I control-chart.py log-*.md` を流す。手で限界を計算しない。
+- control-chart.py が exit 1 で終わったら、新しい変更をマージせず、特殊原因を調べる項目を pending.md に積む（preregistration.md の手順）。exit 2 は記録の書式の誤りなので、直してから流し直す。
+- 各区間の最初の 10 round がそろったら、出た限界を control-limits.md に 1 回だけ書く。書いた後は変えない。
 
 行わないこと：
 - README の「制約と行わないこと」に書かれた操作。
