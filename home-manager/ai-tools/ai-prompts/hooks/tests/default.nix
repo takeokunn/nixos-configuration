@@ -1,6 +1,8 @@
-# The fixture suite for block-destructive-git.sh and the Bash rules of rules.toml, as a flake check.
+# The fixture suites for block-destructive-git.sh, the Bash rules of rules.toml, and the prose hooks
+# (prose-gate.sh, prose-stop.sh, require-pr-screenshot.sh), as a flake check.
 {
   lib,
+  callPackage,
   runCommand,
   bash,
   coreutils,
@@ -14,6 +16,7 @@
 }:
 let
   hooks = ../.;
+  proseLint = (callPackage ../../../qa-tools/packages.nix { }).proseLint;
 in
 runCommand "ai-hooks-tests"
   {
@@ -25,6 +28,7 @@ runCommand "ai-hooks-tests"
       jujutsu
       perl
       python3
+      proseLint
     ];
   }
   ''
@@ -34,5 +38,8 @@ runCommand "ai-hooks-tests"
       GUARD_BIN=${lib.getExe' guardAndGuide "guard-and-guide"} \
       GITLEAKS_BIN=${lib.getExe gitleaks} \
       bash ${hooks}/tests/run.sh
+    for hook in gate stop shot; do
+      PROSE_LINT_BIN=${lib.getExe proseLint} bash ${hooks}/tests/run-prose-hooks.sh $hook
+    done
     touch $out
   ''
