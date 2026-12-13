@@ -7,6 +7,7 @@
   nodejs,
   runCommand,
   python3,
+  imagemagick,
 }:
 {
   findings = writeShellApplication {
@@ -22,6 +23,16 @@
     substituteInPlace $out/bin/prose-lint \
       --replace-fail '#!/usr/bin/env -S python3 -I' '#!${python3.interpreter} -I'
   '';
+  prShotBox =
+    let
+      python = python3.withPackages (ps: [ ps.pillow ]);
+    in
+    runCommand "pr-shot-box" { meta.mainProgram = "pr-shot-box"; } ''
+      install -Dm755 ${./pr-shot-box/pr-shot-box} $out/bin/pr-shot-box
+      substituteInPlace $out/bin/pr-shot-box \
+        --replace-fail '#!/usr/bin/env -S python3 -I' '#!${python.interpreter} -I' \
+        --replace-fail '@magick@' '${imagemagick}/bin/magick'
+    '';
   mermaid = buildNpmPackage {
     pname = "qa-mermaid-check";
     version = "1.0.0";

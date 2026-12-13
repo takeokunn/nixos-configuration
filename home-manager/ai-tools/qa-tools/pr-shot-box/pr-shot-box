@@ -1,0 +1,102 @@
+#!/usr/bin/env -S python3 -I
+"""pr-shot-box: draw red frames around rectangles on a PNG screenshot and verify the result pixel by pixel.
+
+Each rectangle is the center line of a frame, given as x1,y1,x2,y2 in pixels. Exit status: 0 drawn and
+verified, 1 drawing or verification failed (no output file is left behind), 2 invalid input.
+"""
+import argparse
+import os
+import subprocess
+import sys
+
+from PIL import Image
+
+MAGICK = '@magick@'
+COLOR = '#FF0000'
+WIDTH = 6
+RED = (255, 0, 0, 255)
+
+
+def fail(status, message):
+    print(f'pr-shot-box: {message}', file=sys.stderr)
+    sys.exit(status)
+
+
+def parse_rect(text):
+    try:
+        x1, y1, x2, y2 = (int(v) for v in text.split(','))
+    except ValueError:
+        fail(2, f'rectangle must be x1,y1,x2,y2 in integer pixels: {text}')
+    if not (x1 < x2 and y1 < y2):
+        fail(2, f'rectangle must have x1 < x2 and y1 < y2: {text}')
+    return x1, y1, x2, y2
+
+
+def band(rect):
+    """Pixels a frame covers: the outline thickened by half the stroke width on both sides."""
+    x1, y1, x2, y2 = rect
+    half = WIDTH // 2
+    pixels = set()
+    for y in range(y1 - half, y2 + half + 1):
+        for x in range(x1 - half, x2 + half + 1):
+            inside = x1 + half < x < x2 - half and y1 + half < y < y2 - half
+            if not inside:
+                pixels.add((x, y))
+    return pixels
+
+
+def verify(source, drawn, rects):
+    if drawn.size != source.size:
+        return f'size changed from {source.size} to {drawn.size}'
+    expected = set().union(*(band(r) for r in rects))
+    width = source.size[0]
+    before, after = list(source.getdata()), list(drawn.getdata())
+    for i, (old, new) in enumerate(zip(before, after)):
+        if old != new and (i % width, i // width) not in expected:
+            return f'pixel {(i % width, i // width)} outside the frames changed from {old} to {new}'
+    for x, y in expected:
+        if after[y * width + x] != RED:
+            return f'frame pixel {(x, y)} is {after[y * width + x]}, not #FF0000'
+    return None
+
+
+def main():
+    parser = argparse.ArgumentParser(prog='pr-shot-box')
+    parser.add_argument('image')
+    parser.add_argument('--rect', action='append', required=True, metavar='x1,y1,x2,y2')
+    parser.add_argument('-o', '--output', required=True)
+    try:
+        args = parser.parse_args()
+    except SystemExit as e:
+        sys.exit(2 if e.code else 0)
+    rects = [parse_rect(r) for r in args.rect]
+    try:
+        source = Image.open(args.image)
+        if source.format != 'PNG':
+            fail(2, f'input is not a PNG: {args.image}')
+        source = source.convert('RGBA')
+    except (OSError, ValueError) as e:
+        fail(2, f'cannot read image: {e}')
+    half = WIDTH // 2
+    for x1, y1, x2, y2 in rects:
+        if x1 - half < 0 or y1 - half < 0 or x2 + half >= source.size[0] or y2 + half >= source.size[1]:
+            fail(2, f'frame {x1},{y1},{x2},{y2} leaves the {source.size[0]}x{source.size[1]} image')
+    command = [MAGICK, args.image, '-fill', 'none', '+antialias', '-stroke', COLOR, '-strokewidth', str(WIDTH)]
+    for x1, y1, x2, y2 in rects:
+        command += ['-draw', f'rectangle {x1},{y1} {x2},{y2}']
+    command.append(f'PNG32:{args.output}')
+    try:
+        result = subprocess.run(command, capture_output=True, text=True)
+        if result.returncode != 0:
+            fail(1, f'magick failed: {result.stderr.strip()}')
+        problem = verify(source, Image.open(args.output).convert('RGBA'), rects)
+    except OSError as e:
+        fail(1, f'drawing failed: {e}')
+    if problem:
+        os.unlink(args.output)
+        fail(1, f'verification failed: {problem}')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
