@@ -25,6 +25,9 @@ The CLI is `open-design`. A bare `od` is `/usr/bin/od`, the octal dump.
 - Do not call `list_plugins`: it returns several hundred plugins and exceeds the tool output limit. Search instead with
   `open-design plugin search <query> --json`, or filter `open-design plugin list --json` with jq or the `--task-kind`
   and `--tag` flags.
+- Do not call `list_skills` either: its result is about 200,000 characters and also exceeds the tool output limit. Read
+  one skill with the MCP resource `od://skills/<id>/SKILL.md`, or filter the saved result with jq when the harness
+  stored it in a file.
 - `start_run` spends the usage quota of the agent CLI it spawns, and a run takes minutes. Start one only when the user
   or the running command (such as /define for a visual design) asks for a design, and name the agent picked from
   `list_agents`.
