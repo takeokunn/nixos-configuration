@@ -1,0 +1,267 @@
+#!/usr/bin/env -S python3 -I
+"""prose-lint: pattern checks for agent-written prose, and a corpus mode that measures hit rates."""
+import argparse
+import collections
+import datetime
+import glob
+import json
+import os
+import re
+import sys
+
+USER_PREFERENCE = 'User preference'
+RULES = []
+
+
+def rule(name, lang, principle, cls, pattern, exempt=None):
+    RULES.append(dict(name=name, lang=lang, principle=principle, cls=cls,
+                      regex=re.compile(pattern), exempt=re.compile(exempt) if exempt else None))
+
+
+rule('em-dash', 'any', USER_PREFERENCE + ' (no em dash)', 'deny', '—')
+rule('arrow-chain', 'any', USER_PREFERENCE + ' (no arrow chains)', 'deny', r'→.*→.*→')
+rule('work-symbol', 'any', 'Curse of knowledge', 'warn', r'\b[A-Z]-\d{1,3}\b|\b[A-Z]\d{1,2}\b')
+rule('fullwidth-colon-end', 'any', USER_PREFERENCE + ' (no fullwidth colon at line end)', 'deny', '：\\s*$')
+rule('ja-deixis', 'ja', 'Curse of knowledge', 'warn', '先ほど|さきほど|上記の|前述の')
+rule('ja-intensifier', 'ja', 'Maxim of Quality', 'deny', '非常に')
+rule('ja-fukabori', 'ja', 'Use definite, specific, concrete language', 'deny', '深掘り')
+rule('ja-damatte', 'ja', 'Use definite, specific, concrete language', 'deny', '黙って')
+rule('ja-tsubusu', 'ja', 'Use definite, specific, concrete language', 'warn', '潰[すしさせれ]')
+rule('ja-kiku', 'ja', 'Use definite, specific, concrete language', 'warn',
+     '効(?:く|き(?!目)|い(?:て|た|ま)|か(?:な|ず)|け(?:ば|ない))')
+rule('ja-kowareru', 'ja', 'Use definite, specific, concrete language', 'warn', '壊れ(?:る|た|て|ない|ま)',
+     exempt='(?:ディスク|ハードウェア|端末|機械|部品|ガラス|窓|皿|コップ|扉|ドア|骨)[がは]?壊れ|物理的に壊れ|「[^」]*壊れ[^」]*」')
+rule('ja-matomeruto', 'ja', 'Maxim of Quantity', 'deny', 'まとめると')
+rule('ja-announce', 'ja', 'Maxim of Quantity', 'warn', 'について説明します|を説明します')
+rule('ja-hedge', 'ja', '公用文作成の考え方', 'warn', 'と言えるでしょう|ではないでしょうか')
+rule('ja-contrast', 'ja', '公用文作成の考え方', 'warn', 'ではなく、?.{1,40}(?:です|だ|である|ます)。')
+rule('en-intensifier', 'en', 'Maxim of Quality', 'deny', r'(?i:\b(?:robust|seamless(?:ly)?)\b)')
+rule('en-hedge-adverb', 'en', 'Maxim of Quality', 'warn', r'(?i:\b(?:significantly|essentially)\b)')
+rule('en-announce', 'en', 'Maxim of Quantity', 'warn',
+     r'(?i:\b(?:in summary|in this section|to summarize|great question)\b)')
+rule('en-contrast', 'en', 'Omit needless words', 'warn',
+     r"\bnot only\b.*\bbut also\b|\bit(?:'s| is) not just\b.*\bit(?:'s| is)\b")
+
+KANA = re.compile('[぀-ヿ]')
+INLINE_CODE = re.compile(r'(`+)(?!`)(.+?)(?<!`)\1(?!`)')
+FENCE = re.compile(r'^\s*(`{3,}|~{3,})')
+
+
+def is_ja(text, threshold=0.0):
+    kana = len(KANA.findall(text))
+    if threshold == 0.0:
+        return kana > 0
+    return kana >= threshold * len(re.sub(r'\s', '', text))
+
+
+def blank_inline_code(line):
+    return INLINE_CODE.sub(lambda m: ' ' * len(m.group(0)), line)
+
+
+def lint_text(text, rules=None, skip_code=True, skip_quote=True):
+    """Return (line number, rule) pairs, one per rule per line."""
+    rules = RULES if rules is None else rules
+    hits = []
+    fence = None
+    for number, raw in enumerate(text.split('\n'), 1):
+        line = raw.rstrip('\r')
+        m = FENCE.match(line)
+        if skip_code and fence:
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence):
+                fence = None
+            continue
+        if skip_code and m:
+            fence = m.group(1)
+            continue
+        if skip_quote and line.lstrip().startswith('>'):
+            continue
+        if skip_code:
+            line = blank_inline_code(line)
+        ja = is_ja(line)
+        for r in rules:
+            if r['lang'] == 'ja' and not ja or r['lang'] == 'en' and ja:
+                continue
+            for m in r['regex'].finditer(line):
+                if r['exempt'] and r['exempt'].search(line):
+                    break
+                hits.append((number, r))
+                break
+    return hits
+
+
+def read_input(path):
+    try:
+        data = sys.stdin.buffer.read() if path in (None, '-') else open(path, 'rb').read()
+        return data.decode('utf-8')
+    except (OSError, UnicodeDecodeError) as e:
+        print(f'prose-lint: cannot read input: {e}', file=sys.stderr)
+        sys.exit(2)
+
+
+def check_command(path):
+    hits = lint_text(read_input(path))
+    for number, r in hits:
+        print(f"{number}\t{r['name']}\t{r['cls']}\t{r['principle']}")
+    return 1 if hits else 0
+
+
+REWORK_WORDS = ['やり直', 'もう一度', 'そうじゃない', '違う', '直して', '間違', 'redo', 'try again', 'that is wrong',
+                "that's wrong", "that's not"]
+PASTE = re.compile(r'<pasted_content\b[^>]*>.*?</pasted_content[^>]*>', re.S)
+NOTICE = re.compile(r'<(?:system-reminder|task-notification|local-command-[a-z-]+|command-[a-z-]+)\b[^>]*>.*?</[^>]+>',
+                    re.S)
+
+
+def human_text(text):
+    return NOTICE.sub('', PASTE.sub('', text)).strip()
+
+
+def blocks_text(content):
+    if isinstance(content, str):
+        return [content]
+    return [b.get('text', '') for b in content if isinstance(b, dict) and b.get('type') in ('text', 'input_text', 'output_text')]
+
+
+def week_of(timestamp):
+    year, week, _ = datetime.datetime.fromisoformat(timestamp.replace('Z', '+00:00')).isocalendar()
+    return f'{year}-W{week:02d}'
+
+
+def in_window(timestamp, since, until):
+    day = timestamp[:10]
+    return (since is None or day >= since) and (until is None or day <= until)
+
+
+def claude_events(path):
+    sub = '/subagents/' in path
+    model = None
+    for line in open(path, encoding='utf-8', errors='replace'):
+        try:
+            d = json.loads(line)
+        except ValueError:
+            continue
+        ts = d.get('timestamp')
+        if not ts:
+            continue
+        agent = 'sub' if sub or d.get('isSidechain') else 'main'
+        kind = d.get('type')
+        if kind == 'system' and d.get('subtype') == 'compact_boundary':
+            yield dict(kind='compaction', ts=ts, agent=agent)
+        elif kind == 'assistant':
+            m = d.get('message', {})
+            model = m.get('model', model)
+            for b in m.get('content', []):
+                if b.get('type') == 'text':
+                    yield dict(kind='assistant', ts=ts, agent=agent, model=model, text=b.get('text', ''))
+                elif b.get('type') == 'tool_use' and b.get('name') == 'Skill':
+                    yield dict(kind='skill', ts=ts, agent=agent, name=b.get('input', {}).get('skill', ''))
+        elif kind == 'user' and d.get('origin', {}).get('kind', 'human') == 'human' and not d.get('isMeta'):
+            text = human_text('\n'.join(blocks_text(d.get('message', {}).get('content', ''))))
+            if text:
+                yield dict(kind='human', ts=ts, agent=agent, text=text)
+
+
+def codex_events(path):
+    agent = 'main'
+    model = None
+    for line in open(path, encoding='utf-8', errors='replace'):
+        try:
+            d = json.loads(line)
+        except ValueError:
+            continue
+        p = d.get('payload') or {}
+        ts = d.get('timestamp')
+        kind = d.get('type')
+        if kind == 'session_meta':
+            agent = 'sub' if p.get('parent_thread_id') else 'main'
+        elif kind == 'turn_context':
+            model = p.get('model', model)
+        elif not ts:
+            continue
+        elif kind == 'compacted':
+            yield dict(kind='compaction', ts=ts, agent=agent)
+        elif kind == 'response_item' and p.get('type') == 'message':
+            text = '\n'.join(blocks_text(p.get('content', [])))
+            if p.get('role') == 'assistant':
+                yield dict(kind='assistant', ts=ts, agent=agent, model=model, text=text)
+            elif p.get('role') == 'user':
+                text = human_text(text)
+                if text and not text.startswith(('#', '<')):
+                    yield dict(kind='human', ts=ts, agent=agent, text=text)
+
+
+def corpus_command(args):
+    words = REWORK_WORDS
+    if args.rework_words:
+        words = [w for w in open(args.rework_words, encoding='utf-8').read().splitlines() if w]
+    sources = []
+    for cli, directory, events in (('claude', args.claude_dir, claude_events), ('codex', args.codex_dir, codex_events)):
+        for path in sorted(glob.glob(os.path.join(directory, '**', '*.jsonl'), recursive=True)):
+            if args.since and datetime.date.fromtimestamp(os.path.getmtime(path)).isoformat() < args.since:
+                continue
+            sources.append((cli, path, events))
+    prose = collections.defaultdict(lambda: dict(chars=0, hits=0, rules=collections.Counter()))
+    prompts = collections.defaultdict(lambda: dict(prompts=0, rework=0))
+    skills = collections.Counter()
+    compactions = collections.Counter()
+    for cli, path, events in sources:
+        compacted = False
+        for e in events(path):
+            if not in_window(e['ts'], args.since, args.until):
+                continue
+            week = week_of(e['ts'])
+            if e['kind'] == 'compaction':
+                compacted = True
+                compactions[(week, cli, e['agent'])] += 1
+            elif e['kind'] == 'skill':
+                skills[(week, cli, e['agent'], e['name'])] += 1
+            elif e['kind'] == 'human':
+                row = prompts[(week, cli, e['agent'])]
+                row['prompts'] += 1
+                row['rework'] += any(w in e['text'] for w in words)
+            elif e['kind'] == 'assistant' and e['text']:
+                lang = 'ja' if is_ja(e['text'], 0.05) else 'en'
+                row = prose[(week, cli, e['agent'], lang, e['model'] or 'unknown', 'after' if compacted else 'before')]
+                row['chars'] += len(e['text'])
+                for _, r in lint_text(e['text']):
+                    row['hits'] += 1
+                    row['rules'][r['name']] += 1
+    out = dict(
+        prose=[dict(zip(('week', 'cli', 'agent', 'lang', 'model', 'compaction'), k), chars=v['chars'], hits=v['hits'],
+                    hits_per_1k=round(1000 * v['hits'] / v['chars'], 3) if v['chars'] else 0.0, rules=dict(v['rules']))
+               for k, v in sorted(prose.items())],
+        rework=[dict(zip(('week', 'cli', 'agent'), k), **v, rate=round(v['rework'] / v['prompts'], 3))
+                for k, v in sorted(prompts.items())],
+        skills=[dict(zip(('week', 'cli', 'agent', 'skill'), k), count=n) for k, n in sorted(skills.items())],
+        compactions=[dict(zip(('week', 'cli', 'agent'), k), count=n) for k, n in sorted(compactions.items())],
+    )
+    json.dump(out, sys.stdout, ensure_ascii=False, indent=1, sort_keys=True)
+    print()
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(prog='prose-lint', add_help=True)
+    parser.add_argument('file', nargs='?')
+    parser.add_argument('--list-rules', action='store_true')
+    parser.add_argument('--corpus', action='store_true')
+    parser.add_argument('--claude-dir', default=os.path.expanduser('~/.claude/projects'))
+    parser.add_argument('--codex-dir', default=os.path.join(os.environ.get('CODEX_HOME', os.path.expanduser('~/.codex')), 'sessions'))
+    parser.add_argument('--since')
+    parser.add_argument('--until')
+    parser.add_argument('--rework-words')
+    try:
+        args = parser.parse_args()
+    except SystemExit as e:
+        sys.exit(2 if e.code else 0)
+    if args.list_rules:
+        for r in RULES:
+            print(f"{r['name']}\t{r['lang']}\t{r['cls']}\t{r['principle']}")
+        return 0
+    if args.corpus:
+        return corpus_command(args)
+    return check_command(args.file)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

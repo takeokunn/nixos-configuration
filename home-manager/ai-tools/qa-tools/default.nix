@@ -6,5 +6,6 @@ in
   home.packages = [
     tools.findings
     tools.mermaid
+    tools.proseLint
   ];
 }

@@ -14,5 +14,8 @@ runCommand "qa-tools-tests"
     FINDINGS=${tools.findings}/bin/qa-findings \
       MERMAID=${tools.mermaid}/bin/qa-mermaid-check \
       python ${./test.py}
+    PROSE_LINT=${tools.proseLint}/bin/prose-lint \
+      PROSE_LINT_SRC=${../prose-lint/prose-lint} \
+      python ${./test_prose_lint.py}
     touch $out
   ''

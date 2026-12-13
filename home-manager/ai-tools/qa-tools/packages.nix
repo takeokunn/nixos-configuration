@@ -5,6 +5,8 @@
   buildNpmPackage,
   makeWrapper,
   nodejs,
+  runCommand,
+  python3,
 }:
 {
   findings = writeShellApplication {
@@ -15,6 +17,11 @@
     ];
     text = builtins.readFile ./qa-findings.sh;
   };
+  proseLint = runCommand "prose-lint" { meta.mainProgram = "prose-lint"; } ''
+    install -Dm755 ${./prose-lint/prose-lint} $out/bin/prose-lint
+    substituteInPlace $out/bin/prose-lint \
+      --replace-fail '#!/usr/bin/env -S python3 -I' '#!${python3.interpreter} -I'
+  '';
   mermaid = buildNpmPackage {
     pname = "qa-mermaid-check";
     version = "1.0.0";
