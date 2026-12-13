@@ -248,7 +248,8 @@ def main():
     parser = argparse.ArgumentParser(prog='prose-lint', add_help=True)
     parser.add_argument('file', nargs='?')
     parser.add_argument('--list-rules', action='store_true')
-    parser.add_argument('--corpus', action='store_true')
+    parser.add_argument('--corpus', action='store_true',
+                        help='print hit rates and rework rates from transcripts; a session is counted in the week of its first human prompt')
     parser.add_argument('--claude-dir', default=os.path.expanduser('~/.claude/projects'))
     parser.add_argument('--codex-dir', default=os.path.join(os.environ.get('CODEX_HOME', os.path.expanduser('~/.codex')), 'sessions'))
     parser.add_argument('--since')

@@ -179,6 +179,12 @@ with tempfile.TemporaryDirectory() as tmp:
     check(out['skills'] == [dict(week='2026-W49', cli='claude', agent='main', skill='review', count=2)], out['skills'])
     check(out['compactions'] == [dict(week='2026-W49', cli='claude', agent='main', count=1),
                                  dict(week='2026-W49', cli='codex', agent='sub', count=1)], out['compactions'])
+    # A session spanning two weeks is counted once, in the week of its first human prompt.
+    jsonl(claude / 's3.jsonl', [u('2026-12-06T10:00:00Z', 'start'), u('2026-12-08T10:00:00Z', 'もう一度')])
+    spanning = json.loads(run('--corpus', '--claude-dir', str(root / 'claude'), '--codex-dir', str(root / 'codex')).stdout)
+    check(spanning['rework'][0] == dict(week='2026-W49', cli='claude', agent='main', sessions=3, rework=2, rate=0.667)
+          and all(r['week'] != '2026-W50' for r in spanning['rework']), spanning['rework'])
+    (claude / 's3.jsonl').unlink()
     windowed = json.loads(run('--corpus', '--claude-dir', str(root / 'claude'), '--codex-dir', str(root / 'codex'),
                               '--since', '2026-12-09').stdout)
     check([r['week'] for r in windowed['prose']] == ['2026-W50'] and windowed['rework'] == [], windowed)
