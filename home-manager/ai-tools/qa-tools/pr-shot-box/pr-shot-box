@@ -6,6 +6,7 @@ verified, 1 drawing or verification failed (no output file is left behind), 2 in
 """
 import argparse
 import os
+import stat
 import subprocess
 import sys
 import tempfile
@@ -98,9 +99,13 @@ def main():
         problem = verify(source, Image.open(draft).convert('RGBA'), rects)
         if problem:
             fail(1, f'verification failed: {problem}')
-        umask = os.umask(0)
-        os.umask(umask)
-        os.chmod(draft, 0o666 & ~umask)
+        if os.path.exists(args.output):
+            mode = stat.S_IMODE(os.stat(args.output).st_mode)
+        else:
+            umask = os.umask(0)
+            os.umask(umask)
+            mode = 0o666 & ~umask
+        os.chmod(draft, mode)
         os.replace(draft, args.output)
     except OSError as e:
         fail(1, f'drawing failed: {e}')

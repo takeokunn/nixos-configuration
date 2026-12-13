@@ -117,7 +117,19 @@ with tempfile.TemporaryDirectory() as tmp:
     result = run(binary, str(src), '--rect', '10,10,100,100', '-o', str(out))
     check(result.returncode == 0 and os.listdir(root).count('out.png') == 1
           and not [f for f in os.listdir(root) if f.startswith('tmp')], 'success leaves only the output')
-    check(oct(out.stat().st_mode & 0o777) != '0o600', 'output keeps the temporary file mode')
+    # A new output follows the umask; an existing output keeps its mode.
+    def run_umask022(*args):
+        return subprocess.run([binary, *args], text=True, capture_output=True, preexec_fn=lambda: os.umask(0o022))
+
+    fresh = root / 'fresh.png'
+    check(run_umask022(str(src), '--rect', '10,10,100,100', '-o', str(fresh)).returncode == 0, 'fresh output')
+    check(fresh.stat().st_mode & 0o777 == 0o644, oct(fresh.stat().st_mode & 0o777))
+    private = root / 'private.png'
+    private.write_bytes(b'old')
+    private.chmod(0o600)
+    check(run_umask022(str(src), '--rect', '10,10,100,100', '-o', str(private)).returncode == 0, 'overwrite')
+    check(private.stat().st_mode & 0o777 == 0o600 and Image.open(private).size == (200, 120),
+          oct(private.stat().st_mode & 0o777))
 
     # Mutants: breaking the drawing must fail the good case.
     for old, new in [("COLOR = '#FF0000'", "COLOR = '#FE0000'"), ('WIDTH = 6', 'WIDTH = 0'), ('WIDTH = 6', 'WIDTH = 4'),
