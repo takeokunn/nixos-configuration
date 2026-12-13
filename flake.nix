@@ -216,6 +216,7 @@
           checks.ai-prompts = pkgs.callPackage ./home-manager/ai-tools/ai-prompts/tests {
             inherit (inputs) ai-prompts;
           };
+          checks.cpuslot = pkgs.callPackage ./home-manager/ai-tools/cpuslot/tests { };
           checks.qa-tools = pkgs.callPackage ./home-manager/ai-tools/qa-tools/tests { };
 
           treefmt.projectRootFile = "flake.nix";

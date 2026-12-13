@@ -12,6 +12,7 @@ in
   imports = [
     ./claude-code
     ./codex
+    ./cpuslot
     ./agent-skills
     ./dsh
     ./gbrain
