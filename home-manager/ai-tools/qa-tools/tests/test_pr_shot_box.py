@@ -1,4 +1,5 @@
 import os
+import re
 import stat
 import subprocess
 import tempfile
@@ -94,8 +95,31 @@ with tempfile.TemporaryDirectory() as tmp:
     check(run(binary, str(root / 'photo.jpg'), '--rect', '10,10,100,100', '-o', str(out)).returncode == 2, 'jpeg input')
     check(run(binary, str(src), '--rect', '10,10,100,100').returncode == 2, 'missing -o')
 
-    # Mutants: breaking the drawing must fail the good case.
+    # Every failure path leaves nothing in the output directory.
     text = Path(binary).read_text()
+    broken = {
+        'magick exits non-zero': re.sub(r"(?m)^MAGICK = .*$", "MAGICK = '/usr/bin/false'", text),
+        'magick is missing': re.sub(r"(?m)^MAGICK = .*$", "MAGICK = '/nonexistent/magick'", text),
+        'verification fails': text.replace("COLOR = '#FF0000'", "COLOR = '#FE0000'"),
+    }
+    for label, body in broken.items():
+        check(body != text, label)
+        exe = root / 'broken'
+        exe.write_text(body)
+        exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
+        target = root / 'empty'
+        target.mkdir()
+        result = run(str(exe), str(src), '--rect', '10,10,100,100', '-o', str(target / 'out.png'))
+        check(result.returncode == 1 and os.listdir(target) == [], (label, result, os.listdir(target)))
+        target.rmdir()
+    result = run(binary, str(src), '--rect', '10,10,100,100', '-o', str(root / 'no-dir' / 'out.png'))
+    check(result.returncode == 2, 'missing output directory')
+    result = run(binary, str(src), '--rect', '10,10,100,100', '-o', str(out))
+    check(result.returncode == 0 and os.listdir(root).count('out.png') == 1
+          and not [f for f in os.listdir(root) if f.startswith('tmp')], 'success leaves only the output')
+    check(oct(out.stat().st_mode & 0o777) != '0o600', 'output keeps the temporary file mode')
+
+    # Mutants: breaking the drawing must fail the good case.
     for old, new in [("COLOR = '#FF0000'", "COLOR = '#FE0000'"), ('WIDTH = 6', 'WIDTH = 0'), ('WIDTH = 6', 'WIDTH = 4'),
                      ('RED = (255, 0, 0, 255)', 'RED = (254, 0, 0, 255)'), ("'+antialias', ", '')]:
         check(old in text, f'mutation target missing: {old}')

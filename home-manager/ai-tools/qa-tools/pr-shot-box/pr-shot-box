@@ -8,6 +8,7 @@ import argparse
 import os
 import subprocess
 import sys
+import tempfile
 
 from PIL import Image
 
@@ -81,20 +82,31 @@ def main():
     for x1, y1, x2, y2 in rects:
         if x1 - half < 0 or y1 - half < 0 or x2 + half >= source.size[0] or y2 + half >= source.size[1]:
             fail(2, f'frame {x1},{y1},{x2},{y2} leaves the {source.size[0]}x{source.size[1]} image')
-    command = [MAGICK, args.image, '-fill', 'none', '+antialias', '-stroke', COLOR, '-strokewidth', str(WIDTH)]
-    for x1, y1, x2, y2 in rects:
-        command += ['-draw', f'rectangle {x1},{y1} {x2},{y2}']
-    command.append(f'PNG32:{args.output}')
+    out_dir = os.path.dirname(os.path.abspath(args.output))
+    if not os.path.isdir(out_dir):
+        fail(2, f'output directory does not exist: {out_dir}')
+    handle, draft = tempfile.mkstemp(suffix='.png', dir=out_dir)
+    os.close(handle)
     try:
+        command = [MAGICK, args.image, '-fill', 'none', '+antialias', '-stroke', COLOR, '-strokewidth', str(WIDTH)]
+        for x1, y1, x2, y2 in rects:
+            command += ['-draw', f'rectangle {x1},{y1} {x2},{y2}']
+        command.append(f'PNG32:{draft}')
         result = subprocess.run(command, capture_output=True, text=True)
         if result.returncode != 0:
             fail(1, f'magick failed: {result.stderr.strip()}')
-        problem = verify(source, Image.open(args.output).convert('RGBA'), rects)
+        problem = verify(source, Image.open(draft).convert('RGBA'), rects)
+        if problem:
+            fail(1, f'verification failed: {problem}')
+        umask = os.umask(0)
+        os.umask(umask)
+        os.chmod(draft, 0o666 & ~umask)
+        os.replace(draft, args.output)
     except OSError as e:
         fail(1, f'drawing failed: {e}')
-    if problem:
-        os.unlink(args.output)
-        fail(1, f'verification failed: {problem}')
+    finally:
+        if os.path.exists(draft):
+            os.unlink(draft)
     return 0
 
 
