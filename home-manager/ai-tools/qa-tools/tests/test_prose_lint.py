@@ -48,6 +48,7 @@ CASES = {
     'en-intensifier': (['A robust parser', 'Seamlessly integrated'], ['The parser is robustly tested by 3 cases']),
     'en-hedge-adverb': (['This significantly helps', 'It is essentially done'], ['The difference is statistically significant']),
     'en-announce': (['In summary, it works.', 'Great question.'], ['The summary section is below.']),
+    'emoji': (['完了しました 😊', 'Done ✅', 'Careful ⚠'], ['★ 判断メモ ─────', 'A → B', 'Use `😊` literally']),
     'en-contrast': (['It is not only fast but also small.'], ['It is fast and small.']),
 }
 names_in_source = {r['name'] for r in lint.RULES}
@@ -66,8 +67,14 @@ def run_cases(rules=None, **options):
 check(run_cases() == [], run_cases())
 
 # English rules stay off Japanese lines and Japanese rules stay off English lines.
-check('en-intensifier' not in names('robust な実装'), 'en rule on ja line')
-check('ja-intensifier' not in names('非常に is not matched here 非常に'.replace('非常に', 'very')), 'ja rule on en line')
+# Mixed lines: English rules hit English words and Japanese rules hit Japanese words on the same line.
+check(names('robust な実装') == {'en-intensifier'}, names('robust な実装'))
+check(names('robustな実装 を seamless に') == {'en-intensifier'}, 'English word next to Japanese text')
+check(names('非常に robust な実装') == {'ja-intensifier', 'en-intensifier'}, 'both languages on one line')
+check(names('T-11を直す') == {'work-symbol'}, 'work symbol next to Japanese text')
+check(names('robustness を測る') == set() and names('設計が robustly 動く') == set(), 'English word edges')
+check(names('実装 `robust` を確認') == set(), 'code span on a mixed line')
+check(names('結果：') == {'fullwidth-colon-end'}, 'kana-less Japanese line')
 
 # Mutants: dropping one rule must fail the cases, as must dropping each skip condition.
 for rule in lint.RULES:
@@ -121,6 +128,8 @@ with tempfile.TemporaryDirectory() as tmp:
     def u(ts, text, **extra):
         return dict(type='user', timestamp=ts, origin=dict(kind='human'), message=dict(role='user', content=text), **extra)
 
+    jsonl(claude / 's2.jsonl', [
+        u('2026-12-01T13:00:00Z', 'first'), u('2026-12-01T13:01:00Z', 'second'), u('2026-12-01T13:02:00Z', 'third')])
     jsonl(claude / 's1.jsonl', [
         u('2026-12-01T10:00:00Z', 'やってください'),
         a('2026-12-01T10:01:00Z', 'a — b — c'),
@@ -128,6 +137,7 @@ with tempfile.TemporaryDirectory() as tmp:
             dict(type='tool_use', name='Skill', input=dict(skill='review')),
             dict(type='tool_use', name='Skill', input=dict(skill='review')), dict(type='tool_use', name='Bash', input={})])),
         u('2026-12-01T10:02:00Z', 'もう一度やり直して'),
+        u('2026-12-01T10:02:20Z', 'もう一度お願いします'),
         u('2026-12-01T10:02:30Z', '<system-reminder>やり直し</system-reminder>'),
         u('2026-12-01T10:02:40Z', '<pasted_content id="x">やり直し もう一度</pasted_content>'),
         dict(type='user', timestamp='2026-12-01T10:02:50Z', origin=dict(kind='hook'), message=dict(content='もう一度')),
@@ -163,8 +173,8 @@ with tempfile.TemporaryDirectory() as tmp:
              chars=15, hits=0, hits_per_1k=0.0, rules={}),
     ], json.dumps(out['prose'], ensure_ascii=False, indent=1))
     check(out['rework'] == [
-        dict(week='2026-W49', cli='claude', agent='main', prompts=2, rework=1, rate=0.5),
-        dict(week='2026-W49', cli='codex', agent='sub', prompts=1, rework=1, rate=1.0),
+        dict(week='2026-W49', cli='claude', agent='main', sessions=2, rework=1, rate=0.5),
+        dict(week='2026-W49', cli='codex', agent='sub', sessions=1, rework=1, rate=1.0),
     ], out['rework'])
     check(out['skills'] == [dict(week='2026-W49', cli='claude', agent='main', skill='review', count=2)], out['skills'])
     check(out['compactions'] == [dict(week='2026-W49', cli='claude', agent='main', count=1),
