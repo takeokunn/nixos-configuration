@@ -35,15 +35,21 @@ The CLI is `open-design`. A bare `od` is `/usr/bin/od`, the octal dump.
 
 ## Designing for an existing product
 
-Decide the screen's places, entries, and data states, and which product identity it must follow, with the ui-design
-skill. A run without the product's sources in the project invents its own palette, components, and labels, so after
+Organize places around the reader's job, from its start to a stopping point. Walk the flow from the reader's motive
+through the entry and each step to completion, keeping context visible when moving between items. Where the motive is
+undecided, let the reader choose an object and then an action; within a decided flow, offer one entry and disclose steps
+as needed. For each loading, empty, error, permission, and populated state, specify what is visible, what can be operated,
+and the next step.
+
+A run without the product's sources in the project invents its own palette, components, and labels, so after
 `collect_brief` and before `start_run`:
 
 - Copy the product's real sources into the project with `write_file` under `reference/`: the stylesheet holding the
   tokens, the UI components the screen uses, the app shell and navigation (sidebar, route nesting), and the existing
   screen with the same role.
-- In the prompt, name those files as the source of truth and state the identity and domain values that the ui-design
-  skill's "Visual decisions" says to follow.
+- In the prompt, name those files as the source of truth. Follow the product's design tokens, palette, type, app shell,
+  navigation hierarchy, components, and mapping of roles to looks. Use real field labels, options, and names; spacing and
+  density may be adjusted.
 
 ## Bringing an artifact into a repository
 

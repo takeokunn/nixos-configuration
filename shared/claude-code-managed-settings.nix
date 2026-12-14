@@ -70,7 +70,7 @@ in
     pr = "";
   };
   # The built-in commit and PR instructions conflict with CLAUDE.md's hard_rules (they branch from the
-  # default branch unasked); the pull-request and jujutsu skills carry this workflow instead.
+  # default branch unasked); the pull-request and execution-workflow skills carry this workflow instead.
   includeGitInstructions = false;
   autoCompactEnabled = true;
   enableAllProjectMcpServers = false;
@@ -148,6 +148,19 @@ in
   # Hook lists merge across settings sources, so entries a tool installs into the user's own
   # settings.json still fire alongside these.
   hooks.PreToolUse = [
+    {
+      matcher = "Bash";
+      hooks =
+        map
+          (name: {
+            type = "command";
+            command = "${pkgs.bash}/bin/bash ${aiPromptsPath}/hooks/${name}";
+          })
+          [
+            "prose-gate.sh"
+            "require-pr-screenshot.sh"
+          ];
+    }
     # Only the empty matcher reaches Read, Write, and Edit; the Bash entry below cannot see them.
     {
       matcher = "";
@@ -234,7 +247,16 @@ in
   # compaction, SessionEnd hands the transcript to the serve for extraction. Commands and timeouts
   # follow `gbrain setup claude-code --capture` and gbrain bootstrap's PreCompact entry. gbrain
   # discards Stop-banked turns unless memory.auto_writeback is set (home-manager/ai-tools/gbrain).
-  hooks.Stop = gbrainCaptureHook "stop" 10;
+  hooks.Stop = gbrainCaptureHook "stop" 10 ++ [
+    {
+      hooks = [
+        {
+          type = "command";
+          command = "${pkgs.bash}/bin/bash ${aiPromptsPath}/hooks/prose-stop.sh";
+        }
+      ];
+    }
+  ];
   hooks.PreCompact = gbrainCaptureHook "compact" 5;
   hooks.SessionEnd = gbrainCaptureHook "session-end" 60;
 
