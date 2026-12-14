@@ -57,12 +57,12 @@ mutations.append(("override-position", replace_once(r"$command !~ /\AALLOW_EVALU
 verbs = "rm|tee|cp|mv|install|truncate|ln|chmod|unlink|rsync"
 for verb in ("rm", "tee", "cp", "mv", "install", "truncate"):
     mutations.append(("verb-" + verb, replace_once(verbs, "|".join(v for v in verbs.split("|") if v != verb)), "review-verb-" + verb))
-mutations.append(("perl-in-place", replace_once("(?:sed|perl)\\s+", "(?:sed)\\s+"), "review-perl-i"))
+mutations.append(("perl-in-place", replace_once("(?:sed|perl)(?=\\s)", "(?:sed)(?=\\s)"), "review-perl-i"))
 for tool in ("NotebookEdit", "MultiEdit"):
-    old = "elsif ($tool =~ /\\A(?:Edit|Write|MultiEdit|NotebookEdit)\\z/)"
+    old = "} elsif ($tool =~ /\\A(?:Edit|Write|MultiEdit|NotebookEdit)\\z/) {\n    my $path = $input->{file_path} // $input->{notebook_path};\n    if (normalize($path) =~ $evaluator)"
     new = old.replace("|" + tool, "")
     mutations.append(("tool-" + tool, replace_once(old, new), "review-tool-" + tool))
-edit_branch = "} elsif ($tool =~ /\\A(?:Edit|Write|MultiEdit|NotebookEdit)\\z/) {"
+edit_branch = "} elsif ($tool =~ /\\A(?:Edit|Write|MultiEdit|NotebookEdit)\\z/) {\n    my $path = $input->{file_path} // $input->{notebook_path};\n    if (normalize($path) =~ $evaluator)"
 read_branch = "} elsif ($tool eq 'Read') { if (normalize($input->{file_path}) =~ $evaluator) { print 'evaluator'; exit 0; }\n" + edit_branch
 mutations.append(("read-evaluator", replace_once(edit_branch, read_branch), "review-read-evaluator"))
 mutations.append(("concierge-records", replace_once("concierge-eval/(?!records/)", "concierge-eval/"), "review-concierge-records"))
@@ -71,13 +71,24 @@ mutations.append(("directory-end", replace_once("(?:/|$|[", "(?:/|["), "review-h
 evaluator_line = next(line for line in source.splitlines() if line.startswith("my $evaluator = "))
 mutations.append(("empty-evaluator", replace_once(evaluator_line, "my $evaluator = qr{};"), "eval-records"))
 mutations.append(("orchestration-records", replace_once("orchestration-eval/(?!records/)", "orchestration-eval/"), "eval-records"))
-needle = "for my $value (strings($input)) {"
+needle = "for my $value (@holdout_values) {"
 early = "if ($tool eq 'Bash' && $input->{command} =~ /\\AALLOW_EVALUATOR_EDIT=1\\s/) { print 'allow'; exit 0; }\n" + needle
 mutations.append(("holdout-override", replace_once(needle, early), "eval-holdout"))
 holdout_check = "if (normalize($value) =~ $holdout) { print 'holdout'; exit 0; }"
 mutations.append(("holdout-read", replace_once(holdout_check, "if ($tool ne 'Read' && $value !~ /^cat / && normalize($value) =~ $holdout) { print 'holdout'; exit 0; }"), "eval-holdout"))
 mutations.append(("holdout-first-line", replace_once("if (normalize($value) =~ $holdout)", "if (normalize((split /\\n/, $value)[0]) =~ $holdout)"), "review-multiline-holdout"))
 mutations.append(("evaluator-first-line", replace_once("my $normalized = normalize($command);", "my $normalized = normalize((split /\\n/, $command)[0]);"), "review-multiline-write"))
+
+mutations.append(("evaluator-suffix-boundary", replace_once(r"orchestration-eval\.mjs(?=$boundary)", r"orchestration-eval\.mjs"), "rereview-bak"))
+mutations.append(("evaluator-leading-boundary", replace_once(r"my $evaluator = qr{(?<![\w.\-])scripts/", r"my $evaluator = qr{scripts/"), "rereview-my-scripts"))
+mutations.append(("sed-option-boundary", replace_once(r"(?:^|\s)(?:--in-place\b|-[a-zA-Z]*i[a-zA-Z]*\b)", r"(?:--in-place\b|-[a-zA-Z]*i[a-zA-Z]*\b)"), "rereview-sed-n"))
+mutations.append(("sed-long-in-place", replace_once(r"--in-place\b|-[a-zA-Z]*i[a-zA-Z]*\b", r"-[a-zA-Z]*i[a-zA-Z]*\b"), "rereview-sed-long"))
+mutations.append(("redirect-clobber", replace_once(r">{1,2}[|&]?", r">{1,2}&?"), "rereview-clobber"))
+mutations.append(("redirect-amp", replace_once(r">{1,2}[|&]?", r">{1,2}[|]?"), "rereview-amp"))
+mutations.append(("redirect-readwrite", replace_once(r"(?:<>|>{1,2}[|&]?)", r"(?:>{1,2}[|&]?)"), "rereview-readwrite"))
+mutations.append(("edit-body-scope", replace_once("@holdout_values = map { strings($input->{$_}) } qw(file_path notebook_path);", "@holdout_values = strings($input);"), "rereview-body-Edit"))
+mutations.append(("agent-scope", replace_once("@holdout_values = ();", "@holdout_values = strings($input);"), "rereview-agent-prompt"))
+mutations.append(("mcp-body-scope", replace_once("@holdout_values = mcp_strings($input);", "@holdout_values = strings($input);"), "rereview-mcp-text"))
 
 with tempfile.TemporaryDirectory() as directory:
     script = Path(directory) / "mutant.sh"
