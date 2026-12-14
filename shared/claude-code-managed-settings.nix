@@ -50,6 +50,11 @@ let
     fi
   '';
 
+  evaluatorGuard = pkgs.writeShellScript "guard-evaluator" ''
+    export PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.jq pkgs.perl ]}:$PATH
+    exec ${pkgs.bash}/bin/bash ${aiPromptsPath}/hooks/guard-evaluator.sh
+  '';
+
   redactHook = pkgs.writeShellScript "redact-secrets" ''
     export PATH=${pkgs.jq}/bin:$PATH
     exec ${pkgs.bash}/bin/bash ${aiPromptsPath}/hooks/redact-secrets.sh claude
@@ -168,6 +173,11 @@ in
         {
           type = "command";
           command = "${guardAndGuideHook}";
+          onFailure = "block";
+        }
+        {
+          type = "command";
+          command = "${evaluatorGuard}";
           onFailure = "block";
         }
       ];

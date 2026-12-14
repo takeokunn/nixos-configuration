@@ -25,6 +25,7 @@ set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 hook=${HOOK_SCRIPT:-$here/../block-destructive-git.sh}
+evaluator_hook=${EVALUATOR_HOOK:-$here/../guard-evaluator.sh}
 rules=${RULES_FILE:-$here/../rules.toml}
 cases=${CASES_FILE:-$here/cases.jsonl}
 guard=${GUARD_BIN:-}
@@ -145,13 +146,15 @@ failed=0
 # run_one <hook> <mode> <cwd> <command> -> sets status, out, err
 run_one() {
         local kind=$1 mode=$2 dir=$3 command=$4 event
-        event=$(jq -nc --arg c "$command" --arg d "$dir" '{tool_name: "Bash", tool_input: {command: $c}, cwd: $d}')
+        event=$(jq -nc --arg c "$command" --arg d "$dir" --arg t "${event_tool:-Bash}" '{tool_name: $t, tool_input: (if $t == "Bash" then {command: $c} else {file_path: $c} end), cwd: $d}')
         status=0
         if [[ $kind == guard ]]; then
                 (cd "$dir" && printf '%s' "$event" | "$guard" --config "$rules") >"$tmp/out" 2>"$tmp/err" || status=$?
                 if [[ $status -eq 0 ]] && grep -q '"permissionDecision":"deny"' "$tmp/out"; then
                         status=2
                 fi
+        elif [[ $kind == evaluator ]]; then
+                (cd "$dir" && printf '%s' "$event" | bash "$evaluator_hook") >"$tmp/out" 2>"$tmp/err" || status=$?
         elif [[ $mode == claude ]]; then
                 (cd "$dir" && printf '%s' "$event" | bash "$hook" claude) >"$tmp/out" 2>"$tmp/err" || status=$?
         else
@@ -187,12 +190,12 @@ while IFS= read -r line; do
         fields=$(printf '%s' "$line" | jq -er '
                 if (.id | type) == "string" and (.cmd | type) == "string"
                         and (.expect | IN("allow", "block", "override"))
-                        and ((.hook // "git") | IN("git", "guard"))
+                        and ((.hook // "git") | IN("git", "guard", "evaluator"))
                         and ((.mode // "both") | IN("claude", "codex", "both"))
                         and ((.cwd // "plain") | IN("plain", "tmp", "repo", "ws", "wssub", "renamed"))
                         and (.why | type) == "string"
                 then [.id, (.hook // "git"), (.mode // "both"), (.cwd // "plain"), .expect, .cmd,
-                        (.override_cmd // ""), (.stderr // "")] | @json
+                        (.override_cmd // ""), (.stderr // ""), (.tool // "Bash")] | @json
                 else error("invalid case") end') || {
                 echo "run.sh: invalid case line: $line" >&2
                 exit 1
@@ -205,7 +208,10 @@ while IFS= read -r line; do
         cmd=$(expand "$(jq -r '.[5]' <<<"$fields")")
         override_cmd=$(expand "$(jq -r '.[6]' <<<"$fields")")
         want_err=$(jq -r '.[7]' <<<"$fields")
-        [[ -n $override_cmd ]] || override_cmd="ALLOW_DESTRUCTIVE_GIT=1 $cmd"
+        event_tool=$(jq -r '.[8]' <<<"$fields")
+        if [[ -z $override_cmd ]]; then
+                if [[ $kind == evaluator ]]; then override_cmd="ALLOW_EVALUATOR_EDIT=1 $cmd"; else override_cmd="ALLOW_DESTRUCTIVE_GIT=1 $cmd"; fi
+        fi
         case $where in
         plain) dir=$plain ;;
         tmp) dir=$tmp ;;
@@ -236,7 +242,7 @@ while IFS= read -r line; do
                         fail "$id" "$mode" "stderr lacks: $want_err" "$cmd"
                         continue
                 fi
-                [[ $expect == allow || $kind == guard ]] && continue
+                [[ $expect == allow || $kind == guard || $event_tool != Bash ]] && continue
                 run_one "$kind" "$mode" "$dir" "$override_cmd"
                 got=$(outcome "$status")
                 want=$([[ $expect == override ]] && echo allow || echo block)

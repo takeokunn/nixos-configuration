@@ -75,6 +75,10 @@ let
       exit 2
     fi
   '';
+  evaluatorGuard = pkgs.writeShellScript "guard-evaluator" ''
+    export PATH=${hookPath}:$PATH
+    exec ${pkgs.bash}/bin/bash ${aiPromptsPath}/hooks/guard-evaluator.sh
+  '';
   rewrite = pkgs.writeShellScript "aitools-rewrite-codex" ''
     export PATH=${hookPath}:$PATH
     exec ${pkgs.bash}/bin/bash ${aiPromptsPath}/hooks/aitools-rewrite.sh codex
@@ -106,6 +110,7 @@ let
     mkdir -p "$out"
     cp ${guard} "$out/guard-and-guide"
     cp ${destructiveGit} "$out/block-destructive-git"
+    cp ${evaluatorGuard} "$out/guard-evaluator"
     cp ${rewrite} "$out/aitools-rewrite-codex"
     cp ${redact} "$out/redact-secrets-codex"
     cp ${requirePrSkill} "$out/require-pr-skill"
@@ -132,6 +137,7 @@ in
             [
               "guard-and-guide"
               "block-destructive-git"
+              "guard-evaluator"
               "aitools-rewrite-codex"
               "require-pr-skill"
             ];

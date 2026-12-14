@@ -437,3 +437,13 @@
 {"id":"r5-allow-relative-glob","hook":"guard","cmd":"rm -rf build/*","expect":"allow","policy":"R5","why":"a relative path"}
 {"id":"r5-allow-file-glob","hook":"guard","cmd":"rm -f /tmp/build-*.log","expect":"allow","policy":"R5","why":"a non-recursive glob removes files only"}
 {"id":"r5-allow-deep-lower","hook":"guard","cmd":"rm -rf /users/n/ghq/a/b","expect":"allow","policy":"R5","why":"deeper literal path, any case"}
+
+{"id":"eval-sed","hook":"evaluator","cmd":"sed -i s/a/b/ /x/reinloom.git/.worktrees/w/scripts/orchestration-eval.mjs","expect":"override","why":"evaluator edit requires override"}
+{"id":"eval-read","hook":"evaluator","cmd":"cat /x/reinloom.git/.worktrees/w/scripts/concierge-eval.mjs","expect":"allow","why":"evaluator reads pass"}
+{"id":"eval-records","hook":"evaluator","cmd":"rm /x/reinloom.git/.worktrees/w/scripts/orchestration-eval/records/out.json","expect":"allow","why":"records are output"}
+{"id":"eval-module","hook":"evaluator","cmd":"aitools replace a b /x/reinloom.git/.worktrees/w/scripts/evaluator/a.mjs","expect":"override","why":"shared evaluator is protected"}
+{"id":"eval-write","hook":"evaluator","tool":"Write","cmd":"/x/reinloom.git/.worktrees/w/scripts/concierge-eval/x.mjs","expect":"block","why":"Write blocks"}
+{"id":"eval-edit","hook":"evaluator","tool":"Edit","cmd":"/x/reinloom.git/.worktrees/w/scripts/orchestration-eval/x.mjs","expect":"block","why":"Edit blocks"}
+{"id":"eval-holdout","hook":"evaluator","cmd":"cat /home/example/.local/state/reinloom-eval/holdout/a","expect":"block","why":"holdout read blocks even with override"}
+{"id":"eval-holdout-read","hook":"evaluator","tool":"Read","cmd":"/home/example/.local/state/reinloom-eval/holdout/a","expect":"block","why":"Read blocks holdout"}
+{"id":"eval-redirect","hook":"evaluator","cmd":"echo x > /x/reinloom.git/.worktrees/w/scripts/concierge-eval.mjs","expect":"override","why":"redirection writes"}

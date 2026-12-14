@@ -33,6 +33,7 @@ runCommand "ai-hooks-tests"
   }
   ''
     HOOK_SCRIPT=${hooks}/block-destructive-git.sh \
+      EVALUATOR_HOOK=${hooks}/guard-evaluator.sh \
       RULES_FILE=${hooks}/rules.toml \
       CASES_FILE=${hooks}/tests/cases.jsonl \
       GUARD_BIN=${lib.getExe' guardAndGuide "guard-and-guide"} \

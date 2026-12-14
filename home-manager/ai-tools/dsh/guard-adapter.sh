@@ -52,6 +52,11 @@ event=$(
 
 tool=$(jq -r '.tool_name' <<<"$event") || deny "dsh guard adapter: cannot read the translated event; the call is blocked."
 
+reason=$(bash "$DSH_EVALUATOR_GUARD" <<<"$event" 2>&1 >/dev/null) && rc=0 || rc=$?
+if [ "$rc" -ne 0 ]; then
+        deny "${reason:-guard-evaluator failed; the call is blocked.}"
+fi
+
 if [ "$tool" = Bash ]; then
         # stderr is captured as the reason; stdout is discarded because only the exit status and reason matter.
         reason=$(bash "$DSH_GIT_GUARD" claude <<<"$event" 2>&1 >/dev/null) && rc=0 || rc=$?

@@ -126,6 +126,7 @@ let
     export GITLEAKS_BIN=${pkgs.gitleaks}/bin/gitleaks
     export AGENT_TRUSTED_GITHUB_OWNERS=${lib.escapeShellArg (lib.concatStringsSep " " shared.trustedGithubOwners)}
     export DSH_GIT_GUARD=${aiPromptsPath}/hooks/block-destructive-git.sh
+    export DSH_EVALUATOR_GUARD=${aiPromptsPath}/hooks/guard-evaluator.sh
     ${lib.optionalString (guardAndGuide != null) ''
       export DSH_GUIDE_BIN=${guardAndGuide}/bin/guard-and-guide
       export DSH_GUIDE_RULES=${aiPromptsPath}/hooks/rules.toml
