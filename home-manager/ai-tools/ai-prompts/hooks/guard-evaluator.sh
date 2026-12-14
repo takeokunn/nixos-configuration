@@ -2,17 +2,80 @@
 set -euo pipefail
 
 input=$(cat)
-event=$(printf '%s' "$input" | jq -er -s 'if length == 1 and (.[0] | type) == "object" and (.[0].tool_name | type) == "string" and (.[0].tool_input | type) == "object" then .[0] else error("invalid event") end') || { echo 'Evaluator guard: invalid event; blocked.' >&2; exit 2; }
-tool=$(jq -r '.tool_name' <<<"$event")
-case $tool in
-        Bash) value=$(jq -er '.tool_input.command | select(type == "string")' <<<"$event") || { echo 'Evaluator guard: invalid command; blocked.' >&2; exit 2; } ;;
-        Read|Edit|Write|MultiEdit|NotebookEdit) value=$(jq -er '(.tool_input.file_path // .tool_input.notebook_path) | select(type == "string")' <<<"$event") || { echo 'Evaluator guard: invalid path; blocked.' >&2; exit 2; } ;;
-        *) exit 0 ;;
-esac
+if ! printf '%s' "$input" | jq -es '
+    length == 1 and (.[0] | type == "object" and (.tool_name | type == "string" and length > 0)
+        and (.tool_input | type == "object")
+        and (if .tool_name == "Bash" then (.tool_input.command | type == "string")
+             elif (.tool_name | IN("Read", "Edit", "Write", "MultiEdit", "NotebookEdit"))
+             then ((.tool_input.file_path // .tool_input.notebook_path) | type == "string")
+             else true end))
+' >/dev/null 2>&1; then
+        echo 'Evaluator guard: invalid event; blocked.' >&2
+        exit 2
+fi
+verdict=$(printf '%s' "$input" | perl -MJSON::PP -0777 -e "$(cat <<'PERL'
+use strict;
+use warnings;
 
-evaluator='/reinloom\.git/\.worktrees/[^/]+/scripts/(orchestration-eval\.mjs|concierge-eval\.mjs|orchestration-eval/(?!records/)|concierge-eval/(?!records/)|evaluator/)'
-if printf '%s' "$value" | perl -ne 'exit !m{/(?:\.local/state/reinloom-eval)(?:/|$)}'; then
-        cat >&2 <<'MSG'
+my $event = decode_json(do { local $/; <STDIN> });
+die "invalid event\n" unless ref($event) eq 'HASH' && defined($event->{tool_name})
+    && !ref($event->{tool_name}) && length($event->{tool_name}) && ref($event->{tool_input}) eq 'HASH';
+my $tool = $event->{tool_name};
+my $input = $event->{tool_input};
+if ($tool eq 'Bash') {
+    die "invalid command\n" unless defined($input->{command}) && !ref($input->{command});
+} elsif ($tool =~ /\A(?:Read|Edit|Write|MultiEdit|NotebookEdit)\z/) {
+    my $path = $input->{file_path} // $input->{notebook_path};
+    die "invalid path\n" unless defined($path) && !ref($path);
+}
+
+sub normalize {
+    my ($value) = @_;
+    $value =~ s{/+}{/}g;
+    $value =~ s{/(?:\./)+}{/}g;
+    while ($value =~ s{(^|/)[^/\s"'`;|&<>]+/\.\.(?=/|$)}{$1}g) {
+        $value =~ s{/+}{/}g;
+    }
+    return $value;
+}
+sub strings {
+    my ($v) = @_;
+    return () unless defined $v;
+    return map { strings($_) } values %$v if ref($v) eq 'HASH';
+    return map { strings($_) } @$v if ref($v) eq 'ARRAY';
+    return () if ref($v);
+    return ($v);
+}
+my $boundary = qr{(?:/|$|[\s"'`;|&<>\)\]])};
+my $holdout = qr{(?<![\w.\-])\.local/state/reinloom-eval(?=$boundary)};
+my $evaluator = qr{(?<![\w.\-])scripts/(?:orchestration-eval\.mjs(?=$boundary)|concierge-eval\.mjs(?=$boundary)|orchestration-eval/(?!records/)|concierge-eval/(?!records/)|evaluator(?=$boundary))};
+for my $value (strings($input)) {
+    if (normalize($value) =~ $holdout) { print 'holdout'; exit 0; }
+}
+if ($tool eq 'Bash') {
+    my $command = $input->{command};
+    my $normalized = normalize($command);
+    if ($normalized =~ $evaluator && $command !~ /\AALLOW_EVALUATOR_EDIT=1\s/) {
+        if ($command =~ /(?:^|[\s;&|])(?:rm|tee|cp|mv|install|truncate|ln|chmod|unlink|rsync)\b/m
+            || $command =~ /(?:^|[\s;&|])aitools\s+(?:write|edit|replace|copy|move|rm|insert|apply|transform|doc\s+set|md\s+replace|batch|tx\s+commit|link)\b/m
+            || $command =~ /(?:^|[\s;&|])(?:sed|perl)\s+[^\n;&|]*?(?:--in-place\b|-[a-zA-Z]*i[a-zA-Z]*\b)/m) {
+            print 'evaluator'; exit 0;
+        }
+        while ($normalized =~ /(?:\bof=|(?<![=<>])\d*>{1,2}(?![>&])\s*)["']?([^\s"'`;|&<>]+)/g) {
+            if ($1 =~ $evaluator) { print 'evaluator'; exit 0; }
+        }
+    }
+} elsif ($tool =~ /\A(?:Edit|Write|MultiEdit|NotebookEdit)\z/) {
+    my $path = $input->{file_path} // $input->{notebook_path};
+    if (normalize($path) =~ $evaluator) { print 'evaluator'; exit 0; }
+}
+print 'allow';
+PERL
+)") || { echo 'Evaluator guard: invalid input or parser failure; blocked.' >&2; exit 2; }
+case $verdict in
+        allow) exit 0 ;;
+        holdout)
+                cat >&2 <<'MSG'
 ❌ Holdout access blocked
 
 The reserved evaluation data cannot be read or changed from an agent tool.
@@ -22,15 +85,9 @@ Use instead:
 
 There is no override for this block.
 MSG
-        exit 2
-fi
-if ! printf '%s' "$value" | EVALUATOR_PATTERN="$evaluator" perl -ne 'exit !m{$ENV{EVALUATOR_PATTERN}}'; then exit 0; fi
-if [[ $tool == Read ]]; then exit 0; fi
-if [[ $tool == Bash ]]; then
-        [[ $value =~ ^ALLOW_EVALUATOR_EDIT=1[[:space:]] ]] && exit 0
-        if ! printf '%s' "$value" | perl -ne 'exit !/(?:^|[\s;&|])(?:sed|perl)\s+(?:[^\n]*?\s)?-i(?:\b|[[:punct:]])|(?:^|[\s;&|])(?:tee|cp|mv|rm|install|truncate)\b|(?:^|[\s;&|])aitools\s+(?:write|edit|replace|copy|move|rm)\b|(?:^|[^<])>{1,2}/'; then exit 0; fi
-fi
-cat >&2 <<'MSG'
+                ;;
+        evaluator)
+                cat >&2 <<'MSG'
 ❌ Evaluator write blocked
 
 The evaluator is protected from unintended changes.
@@ -41,4 +98,7 @@ Use instead:
 If the operator has authorized the update, use Bash with this prefix:
   ALLOW_EVALUATOR_EDIT=1 <your command>
 MSG
+                ;;
+        *) echo 'Evaluator guard: invalid parser result; blocked.' >&2 ;;
+esac
 exit 2

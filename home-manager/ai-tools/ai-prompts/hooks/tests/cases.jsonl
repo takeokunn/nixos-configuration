@@ -447,3 +447,57 @@
 {"id":"eval-holdout","hook":"evaluator","cmd":"cat /home/example/.local/state/reinloom-eval/holdout/a","expect":"block","why":"holdout read blocks even with override"}
 {"id":"eval-holdout-read","hook":"evaluator","tool":"Read","cmd":"/home/example/.local/state/reinloom-eval/holdout/a","expect":"block","why":"Read blocks holdout"}
 {"id":"eval-redirect","hook":"evaluator","cmd":"echo x > /x/reinloom.git/.worktrees/w/scripts/concierge-eval.mjs","expect":"override","why":"redirection writes"}
+{"id":"review-multiline-holdout","hook":"evaluator","cmd":"echo hi\ncat ~/.local/state/reinloom-eval/holdout/a","expect":"block","why":"multiline-holdout"}
+{"id":"review-multiline-write","hook":"evaluator","cmd":"echo hi\nsed -i s/a/b/ /x/reinloom.git/.worktrees/w/scripts/orchestration-eval.mjs","expect":"override","why":"multiline-write"}
+{"id":"review-holdout-cp","hook":"evaluator","cmd":"cp -r ~/.local/state/reinloom-eval /tmp/x","expect":"block","why":"holdout-cp"}
+{"id":"review-holdout-tar","hook":"evaluator","cmd":"tar cf /tmp/x.tar ~/.local/state/reinloom-eval && echo done","expect":"block","why":"holdout-tar"}
+{"id":"review-holdout-quote","hook":"evaluator","cmd":"cat \"/home/x/.local/state/reinloom-eval\"","expect":"block","why":"holdout-quote"}
+{"id":"review-holdout-relative","hook":"evaluator","cmd":"cat .local/state/reinloom-eval/a","expect":"block","why":"holdout-relative"}
+{"id":"review-holdout-normalize","hook":"evaluator","cmd":"cat ~/.local/state/x/../reinloom-eval//holdout/a","expect":"block","why":"holdout-normalize"}
+{"id":"review-tool-Grep","hook":"evaluator","cmd":"/home/x/.local/state/reinloom-eval/a","expect":"block","why":"tool-Grep","tool":"Grep","field":"pattern"}
+{"id":"review-tool-Glob","hook":"evaluator","cmd":"/home/x/.local/state/reinloom-eval/a","expect":"block","why":"tool-Glob","tool":"Glob","field":"path"}
+{"id":"review-tool-mcp__example__read","hook":"evaluator","cmd":"/home/x/.local/state/reinloom-eval/a","expect":"block","why":"tool-mcp__example__read","tool":"mcp__example__read"}
+{"id":"review-relative","hook":"evaluator","cmd":"cd /x && sed -i s/a/b/ scripts/orchestration-eval.mjs","expect":"override","why":"relative"}
+{"id":"review-dotdot","hook":"evaluator","cmd":"rm /x/reinloom.git/.worktrees/w/scripts/../scripts/evaluator/a","expect":"override","why":"dotdot"}
+{"id":"review-double-slash","hook":"evaluator","cmd":"rm scripts//evaluator/a","expect":"override","why":"double-slash"}
+{"id":"review-dot","hook":"evaluator","cmd":"rm scripts/./evaluator/a","expect":"override","why":"dot"}
+{"id":"review-evaluator-dir","hook":"evaluator","cmd":"rm -r scripts/evaluator","expect":"override","why":"evaluator-dir"}
+{"id":"review-perl-bundle","hook":"evaluator","cmd":"perl -pi -e x scripts/evaluator/a","expect":"override","why":"perl-bundle"}
+{"id":"review-perl-i","hook":"evaluator","cmd":"perl -i -e x scripts/evaluator/a","expect":"override","why":"perl-i"}
+{"id":"review-sed-long","hook":"evaluator","cmd":"sed --in-place x scripts/evaluator/a","expect":"override","why":"sed-long"}
+{"id":"review-sed-bundle","hook":"evaluator","cmd":"sed -ni x scripts/evaluator/a","expect":"override","why":"sed-bundle"}
+{"id":"review-dd","hook":"evaluator","cmd":"dd if=x of=scripts/evaluator/a","expect":"override","why":"dd"}
+{"id":"review-ln","hook":"evaluator","cmd":"ln -sf x scripts/evaluator/a","expect":"override","why":"ln"}
+{"id":"review-chmod","hook":"evaluator","cmd":"chmod 644 scripts/evaluator/a","expect":"override","why":"chmod"}
+{"id":"review-unlink","hook":"evaluator","cmd":"unlink scripts/evaluator/a","expect":"override","why":"unlink"}
+{"id":"review-rsync","hook":"evaluator","cmd":"rsync x scripts/evaluator/a","expect":"override","why":"rsync"}
+{"id":"review-verb-rm","hook":"evaluator","cmd":"rm scripts/evaluator/a","expect":"override","why":"verb-rm"}
+{"id":"review-verb-tee","hook":"evaluator","cmd":"tee scripts/evaluator/a","expect":"override","why":"verb-tee"}
+{"id":"review-verb-cp","hook":"evaluator","cmd":"cp scripts/evaluator/a","expect":"override","why":"verb-cp"}
+{"id":"review-verb-mv","hook":"evaluator","cmd":"mv scripts/evaluator/a","expect":"override","why":"verb-mv"}
+{"id":"review-verb-install","hook":"evaluator","cmd":"install scripts/evaluator/a","expect":"override","why":"verb-install"}
+{"id":"review-verb-truncate","hook":"evaluator","cmd":"truncate scripts/evaluator/a","expect":"override","why":"verb-truncate"}
+{"id":"review-aitools-insert","hook":"evaluator","cmd":"aitools insert scripts/evaluator/a","expect":"override","why":"aitools-insert"}
+{"id":"review-aitools-apply","hook":"evaluator","cmd":"aitools apply scripts/evaluator/a","expect":"override","why":"aitools-apply"}
+{"id":"review-aitools-transform","hook":"evaluator","cmd":"aitools transform scripts/evaluator/a","expect":"override","why":"aitools-transform"}
+{"id":"review-aitools-doc-set","hook":"evaluator","cmd":"aitools doc set scripts/evaluator/a","expect":"override","why":"aitools-doc-set"}
+{"id":"review-aitools-md-replace","hook":"evaluator","cmd":"aitools md replace scripts/evaluator/a","expect":"override","why":"aitools-md-replace"}
+{"id":"review-aitools-batch","hook":"evaluator","cmd":"aitools batch scripts/evaluator/a","expect":"override","why":"aitools-batch"}
+{"id":"review-aitools-tx-commit","hook":"evaluator","cmd":"aitools tx commit scripts/evaluator/a","expect":"override","why":"aitools-tx-commit"}
+{"id":"review-aitools-link","hook":"evaluator","cmd":"aitools link scripts/evaluator/a","expect":"override","why":"aitools-link"}
+{"id":"review-arrow","hook":"evaluator","cmd":"grep -n '=>' /x/reinloom.git/.worktrees/w/scripts/evaluator/a.mjs","expect":"allow","why":"arrow"}
+{"id":"review-stderr","hook":"evaluator","cmd":"node /x/reinloom.git/.worktrees/w/scripts/orchestration-eval.mjs --x 2>/dev/null","expect":"allow","why":"stderr"}
+{"id":"review-fd","hook":"evaluator","cmd":"pnpm vitest run /x/reinloom.git/.worktrees/w/scripts/evaluator/a.test.mjs 2>&1 | tail","expect":"allow","why":"fd"}
+{"id":"review-jq","hook":"evaluator","cmd":"jq '.x > 2' /x/reinloom.git/.worktrees/w/scripts/evaluator/a","expect":"allow","why":"jq"}
+{"id":"review-holdout-lookalike","hook":"evaluator","cmd":"cat ~/Xlocal/state/reinloom-eval/a","expect":"allow","why":"holdout-lookalike"}
+{"id":"review-read-evaluator","hook":"evaluator","cmd":"/x/reinloom.git/.worktrees/w/scripts/evaluator/a","expect":"allow","why":"read-evaluator","tool":"Read"}
+{"id":"review-tool-NotebookEdit","hook":"evaluator","cmd":"/x/reinloom.git/.worktrees/w/scripts/evaluator/a","expect":"block","why":"tool-NotebookEdit","tool":"NotebookEdit"}
+{"id":"review-tool-MultiEdit","hook":"evaluator","cmd":"/x/reinloom.git/.worktrees/w/scripts/evaluator/a","expect":"block","why":"tool-MultiEdit","tool":"MultiEdit"}
+{"id":"review-concierge-records","hook":"evaluator","cmd":"rm scripts/concierge-eval/records/out","expect":"allow","why":"concierge-records"}
+{"id":"review-override-not-leading","hook":"evaluator","cmd":"echo ALLOW_EVALUATOR_EDIT=1 hello; rm scripts/evaluator/a","expect":"block","why":"override-not-leading","override_cmd":"echo ALLOW_EVALUATOR_EDIT=1 hello; rm scripts/evaluator/a"}
+{"id":"review-holdout-root-read","hook":"evaluator","tool":"Read","cmd":"/home/example/.local/state/reinloom-eval","expect":"block","why":"holdout directory without trailing slash"}
+{"id":"review-dd-read","hook":"evaluator","cmd":"dd if=scripts/evaluator/a of=/tmp/out","expect":"allow","why":"dd reads the evaluator"}
+{"id":"review-other-redirect","hook":"evaluator","cmd":"echo ok >/tmp/out; cat scripts/evaluator/a","expect":"allow","why":"redirecting another destination leaves evaluator untouched"}
+{"id":"review-fd-write","hook":"evaluator","cmd":"echo x 2>scripts/evaluator/a","expect":"override","why":"file descriptor redirects to evaluator"}
+{"id":"review-invalid-event","hook":"evaluator","cmd":"invalid event","raw_event":"{","expect":"block","why":"malformed JSON fails closed"}
+{"id":"review-invalid-command","hook":"evaluator","cmd":"invalid command","raw_event":"{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":3}}","expect":"block","why":"non-string command fails closed"}

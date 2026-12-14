@@ -39,6 +39,9 @@ runCommand "ai-hooks-tests"
       GUARD_BIN=${lib.getExe' guardAndGuide "guard-and-guide"} \
       GITLEAKS_BIN=${lib.getExe gitleaks} \
       bash ${hooks}/tests/run.sh
+    EVALUATOR_HOOK=${hooks}/guard-evaluator.sh bash ${hooks}/tests/run-evaluator-boundary.sh
+    EVALUATOR_HOOK=${hooks}/guard-evaluator.sh CASES_FILE=${hooks}/tests/cases.jsonl \
+      python3 ${hooks}/tests/evaluator-mutations.py
     for hook in gate stop shot; do
       PROSE_LINT_BIN=${lib.getExe proseLint} bash ${hooks}/tests/run-prose-hooks.sh $hook
     done

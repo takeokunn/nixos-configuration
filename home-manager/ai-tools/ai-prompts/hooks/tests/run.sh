@@ -146,7 +146,11 @@ failed=0
 # run_one <hook> <mode> <cwd> <command> -> sets status, out, err
 run_one() {
         local kind=$1 mode=$2 dir=$3 command=$4 event
-        event=$(jq -nc --arg c "$command" --arg d "$dir" --arg t "${event_tool:-Bash}" '{tool_name: $t, tool_input: (if $t == "Bash" then {command: $c} else {file_path: $c} end), cwd: $d}')
+        if [[ -n ${event_raw:-} ]]; then
+                event=$event_raw
+        else
+                event=$(jq -nc --arg c "$command" --arg d "$dir" --arg t "${event_tool:-Bash}" --arg f "${event_field:-file_path}" '{tool_name: $t, tool_input: (if $t == "Bash" then {command: $c} else {($f): $c} end), cwd: $d}')
+        fi
         status=0
         if [[ $kind == guard ]]; then
                 (cd "$dir" && printf '%s' "$event" | "$guard" --config "$rules") >"$tmp/out" 2>"$tmp/err" || status=$?
@@ -195,7 +199,8 @@ while IFS= read -r line; do
                         and ((.cwd // "plain") | IN("plain", "tmp", "repo", "ws", "wssub", "renamed"))
                         and (.why | type) == "string"
                 then [.id, (.hook // "git"), (.mode // "both"), (.cwd // "plain"), .expect, .cmd,
-                        (.override_cmd // ""), (.stderr // ""), (.tool // "Bash")] | @json
+                        (.override_cmd // ""), (.stderr // ""), (.tool // "Bash"), (.field // "file_path"),
+                        (.raw_event // "")] | @json
                 else error("invalid case") end') || {
                 echo "run.sh: invalid case line: $line" >&2
                 exit 1
@@ -209,6 +214,8 @@ while IFS= read -r line; do
         override_cmd=$(expand "$(jq -r '.[6]' <<<"$fields")")
         want_err=$(jq -r '.[7]' <<<"$fields")
         event_tool=$(jq -r '.[8]' <<<"$fields")
+        event_field=$(jq -r '.[9]' <<<"$fields")
+        event_raw=$(jq -r '.[10]' <<<"$fields")
         if [[ -z $override_cmd ]]; then
                 if [[ $kind == evaluator ]]; then override_cmd="ALLOW_EVALUATOR_EDIT=1 $cmd"; else override_cmd="ALLOW_DESTRUCTIVE_GIT=1 $cmd"; fi
         fi
