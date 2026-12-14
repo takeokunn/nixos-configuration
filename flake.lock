@@ -60,6 +60,7 @@
         "cl-process-kit": "cl-process-kit",
         "cl-regex-kit": "cl-regex-kit",
         "cl-resilience-kit": "cl-resilience-kit",
+        "cl-text-similarity-kit": "cl-text-similarity-kit",
         "cl-tls-kit": "cl-tls-kit",
         "cl-toml-kit": "cl-toml-kit",
         "cl-weave": "cl-weave",
@@ -69,11 +70,11 @@
         "treefmt-nix": "treefmt-nix_5"
       },
       "locked": {
-        "lastModified": 1797067910,
-        "narHash": "sha256-/e2h6DZz6ct5YH58okZ0xG8L2XT867Ubb3EZAcqDpPg=",
+        "lastModified": 1797165228,
+        "narHash": "sha256-DPEVv9YVSpKe0HzFXWAbDAzGyPlzG4K9ctX9RJB+4GA=",
         "owner": "nerima-lisp",
         "repo": "aitools",
-        "rev": "f8ce07aa5bc833e4f784f4d64efb29bb6454f79b",
+        "rev": "d07ba195c476253a0a74a4b46a33101587d0530e",
         "type": "github"
       },
       "original": {
@@ -599,6 +600,23 @@
         "owner": "nerima-lisp",
         "ref": "v1.0.0",
         "repo": "cl-resilience-kit",
+        "type": "github"
+      }
+    },
+    "cl-text-similarity-kit": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797110981,
+        "narHash": "sha256-+UXMTx5RjVqyyqyFGz/vXgpEIZCOvoPM0eCqJ34eUyg=",
+        "owner": "nerima-lisp",
+        "repo": "cl-text-similarity-kit",
+        "rev": "11b9d10da2d40280d993e4b4b37211898b9718ed",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nerima-lisp",
+        "ref": "v0.1.0",
+        "repo": "cl-text-similarity-kit",
         "type": "github"
       }
     },
@@ -1652,11 +1670,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797135314,
-        "narHash": "sha256-hYl+XWkp0wKxkeQ+DEQqkgSFYJ1Wk6yaGFRNLGGMI1U=",
+        "lastModified": 1797220921,
+        "narHash": "sha256-bNtD2C6s7xezdaOFzCVx50SlRUvKF+4AbcepmoII61w=",
         "owner": "takeokunn",
         "repo": "nur-packages",
-        "rev": "8fca6f8a6339f6abe047b4b71262a39117b37612",
+        "rev": "ffbeb18876854898789ecc47e994998b0933773b",
         "type": "github"
       },
       "original": {
