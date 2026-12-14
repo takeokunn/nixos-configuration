@@ -224,6 +224,33 @@ def jobs_get_default_max_while_status_runs():
     check(set(ks) == {str(POOL // 2)}, 'every job gets the default max while --status runs: %r' % ks)
 
 
+def registration_survives_a_sweep_before_the_lock():
+    from importlib.machinery import SourceFileLoader
+    d = fresh_dir()
+    saved = dict(os.environ)
+    os.environ.update(env(d))
+    try:
+        mod = SourceFileLoader('cpuslot_under_test', CPUSLOT).load_module()
+        os.makedirs(os.path.join(d, 'jobs'))
+        real_open_lock, swept = mod.open_lock, []
+
+        def open_lock_then_sweep(path):
+            fd = real_open_lock(path)
+            if os.path.basename(os.path.dirname(path)) == 'jobs' and not swept:
+                swept.append(mod.live_jobs())
+            return fd
+
+        mod.open_lock = open_lock_then_sweep
+        held = mod.acquire(1, 1)
+        check(swept == [0], 'a sweep between creating the job file and locking it ran and saw no live job')
+        check(mod.live_jobs() == 1, 'the job is still counted after a sweep removed its file before the lock')
+        for fd in held:
+            os.close(fd)
+    finally:
+        os.environ.clear()
+        os.environ.update(saved)
+
+
 def pipe_and_exit_codes():
     d = fresh_dir()
     result = run(['--', 'bash', '-c', 'yes | head -n1 >/dev/null; echo ${PIPESTATUS[*]}'], env(d))
@@ -279,7 +306,8 @@ def child_environment():
 
 for test in [two_jobs_share_the_pool, full_pool_makes_a_job_wait, orphan_keeps_slots_after_kill, share_counts_running_jobs,
              memory_limits_slots, waiting_jobs_go_in_arrival_order, many_mixed_jobs,
-             nested_calls_do_not_block, jobs_get_default_max_while_status_runs, pipe_and_exit_codes,
+             nested_calls_do_not_block, jobs_get_default_max_while_status_runs, registration_survives_a_sweep_before_the_lock,
+             pipe_and_exit_codes,
              invalid_input_fails_without_running, child_environment]:
     before = checks
     test()

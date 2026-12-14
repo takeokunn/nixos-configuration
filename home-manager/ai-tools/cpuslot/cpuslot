@@ -121,16 +121,33 @@ def live_jobs():
         except FileNotFoundError:
             continue
         try:
-            if locked_by_someone(fd):
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
                 count += 1
-            else:
-                try:
-                    os.unlink(path)
-                except FileNotFoundError:
-                    pass
+                continue
+            # Unlink while holding the lock: acquire() re-checks the path after
+            # locking, so it never keeps a lock on a file removed here.
+            try:
+                os.unlink(path)
+            except FileNotFoundError:
+                pass
         finally:
             os.close(fd)
     return count
+
+
+def register_job():
+    path = os.path.join(DIR, "jobs", str(os.getpid()))
+    while True:
+        fd = open_lock(path)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        try:
+            if os.stat(path).st_ino == os.fstat(fd).st_ino:
+                return fd
+        except FileNotFoundError:
+            pass
+        os.close(fd)
 
 
 def try_slots(limit):
@@ -183,8 +200,7 @@ def acquire(lo, hi):
         by_memory = int(available_memory_gb() // MEM_PER_SLOT_GB)
         held = try_slots(max(lo, min(hi, share, by_memory)))
         if len(held) >= lo:
-            job = open_lock(os.path.join(DIR, "jobs", str(os.getpid())))
-            fcntl.flock(job, fcntl.LOCK_EX)
+            job = register_job()
             os.close(gate)
             return held + [job]
         for fd in held:
