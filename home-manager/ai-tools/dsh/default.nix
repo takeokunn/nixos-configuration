@@ -91,10 +91,10 @@ let
           url = "https://registry.npmjs.org/@deepseek-ai/${name}/-/${name}-${version}.tgz";
           inherit hash;
         };
-      bridge = fetchBridge "dsh-hooks-claude-code" "sha512-wOf2YofIRW11xMgCY4lJWxwzU3IdfxE8osd5Y9dm5bbs1Sf7BIokkRTU1ETu9IYQyaVFAG7d480mpvmquBvj3w==";
-      protocol = fetchBridge "dsh-hook-protocol" "sha512-vURwglyuI2Bs3s0oIyKC4UUqW8fQirjUsbqRIAc6eBU0+1UMKcgW/IQa+dP1jebJDRdurkJG7JjmhMDEtdxEaQ==";
+      bridge = fetchBridge "dsh-hooks-claude-code" "sha512-WhaYpOsK8KwHF9PfjGwvIsPJpXbD4zMjqgqL6Flaal2KDIZ4kH73PfDl68W2bgeF4fBvuFntkIYt5YF5F1inKQ==";
+      protocol = fetchBridge "dsh-hook-protocol" "sha512-xFsvEAstVNrNPCO9KOQfN42RvR69FW2KRNm1Nu31FjkSdfGLm0WNi/gSHr2UMZiESC+zJ/YQ4XIqGQRGwFDyWw==";
     in
-    assert version == "0.2.2-rc.5";
+    assert version == "0.3.0-rc.1";
     pkgs.runCommand "dsh-hooks-claude-code-${version}" { } ''
       scope=$out/node_modules/@deepseek-ai
       mkdir -p $scope
