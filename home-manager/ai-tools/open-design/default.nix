@@ -35,10 +35,22 @@ let
     };
   };
   appConfigJson = pkgs.writeText "open-design-app-config.json" (builtins.toJSON appConfig);
+  axe = pkgs.fetchurl {
+    url = "https://unpkg.com/axe-core@4.14.1/axe.min.js";
+    hash = "sha256-KTSJmUUM3yhJqOcLeRL8LahahJ2jnA0NU5T1HUqe2Vw=";
+  };
+  measurementPython = pkgs.python3.withPackages (p: [ p.playwright ]);
+  openDesignMeasure = pkgs.writeShellScriptBin "open-design-measure" ''
+    export OPEN_DESIGN_AXE=${axe}
+    exec ${measurementPython}/bin/python ${./measure.py} "$@"
+  '';
 in
 # Open Design is wanted on M4-Max only, the one Darwin host.
 lib.mkIf isDarwin {
-  home.packages = [ openDesignCli ];
+  home.packages = [
+    openDesignCli
+    openDesignMeasure
+  ];
 
   programs.agent-skills.sources.open-design.path = ./skills;
   programs.agent-skills.sources.open-design.filter.maxDepth = 1;

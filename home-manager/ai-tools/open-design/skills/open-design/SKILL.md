@@ -33,6 +33,14 @@ The CLI is `open-design`. A bare `od` is `/usr/bin/od`, the octal dump.
   `list_agents`.
 - `delete_project` and `delete_file` are denied. Ask the user to delete from the web UI instead.
 
+## Generating and refining a screen
+
+For a new screen, pass `designSystem: "default"` to `create_project`. For a screen in an existing product, omit `designSystem` and supply the product references below. Pass `skill: "frontend-design"` to `start_run` for both generation and revisions.
+
+After each successful run, save the artifact and its referenced files in a separate directory before another run overwrites them. With Google Chrome installed, run `open-design-measure <path-to-index.html> <path-to-screen.png>` and `open-design lint <path-to-index.html> --json`. The measurement writes a screenshot and prints JSON with overlaps, clipped text, horizontal overflow, console errors, and axe violations. Inspect the screenshot against the brief and, for an existing product, its reference screens. Consider hierarchy, grouping, the next action, clipping, and visual consistency.
+
+If there are no issues to fix, no overlaps or horizontal overflow, and no serious or critical axe violations, stop. Otherwise ask `start_run` to fix the visual issues and measurement findings in the same project. Repeat the measurement and review after each revision, with at most two revision runs. Report remaining issues after the final measurement.
+
 ## Designing for an existing product
 
 Organize places around the reader's job, from its start to a stopping point. Walk the flow from the reader's motive
