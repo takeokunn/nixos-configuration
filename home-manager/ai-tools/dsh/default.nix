@@ -77,24 +77,26 @@ let
   ];
 
   # PreToolUse guards. dsh has no hooks of its own; the experimental bridge package runs Claude Code
-  # command hooks on its interception seams. Both tarballs are pinned to the installed dsh version, and
-  # their peers are linked to the copies inside the dsh package so the bridge shares the running
+  # command hooks on its interception seams. Both tarballs are pinned to the installed dsh version in
+  # hook-bridge.json, which update-hook-bridge.sh rewrites after a lockfile update, and their peers are linked to the copies inside the dsh package so the bridge shares the running
   # services. Node resolves symlinks to real paths, so a peer import lands on the dsh module instance.
   # The profile loader resolves a row's `name` from the profile directory, which a Nix path cannot
   # supply, so the row names the bridge entry file by absolute path instead.
   hookBridge =
     let
       version = llmAgentsPkgs.dsh.version;
+      pin = lib.importJSON ./hook-bridge.json;
       fetchBridge =
-        name: hash:
+        name:
         pkgs.fetchurl {
           url = "https://registry.npmjs.org/@deepseek-ai/${name}/-/${name}-${version}.tgz";
-          inherit hash;
+          hash = pin.hashes.${name};
         };
-      bridge = fetchBridge "dsh-hooks-claude-code" "sha512-WhaYpOsK8KwHF9PfjGwvIsPJpXbD4zMjqgqL6Flaal2KDIZ4kH73PfDl68W2bgeF4fBvuFntkIYt5YF5F1inKQ==";
-      protocol = fetchBridge "dsh-hook-protocol" "sha512-xFsvEAstVNrNPCO9KOQfN42RvR69FW2KRNm1Nu31FjkSdfGLm0WNi/gSHr2UMZiESC+zJ/YQ4XIqGQRGwFDyWw==";
+      bridge = fetchBridge "dsh-hooks-claude-code";
+      protocol = fetchBridge "dsh-hook-protocol";
     in
-    assert version == "0.3.0-rc.1";
+    assert lib.assertMsg (version == pin.version)
+      "hook-bridge.json pins dsh ${pin.version} but llm-agents ships ${version}; run home-manager/ai-tools/dsh/update-hook-bridge.sh";
     pkgs.runCommand "dsh-hooks-claude-code-${version}" { } ''
       scope=$out/node_modules/@deepseek-ai
       mkdir -p $scope

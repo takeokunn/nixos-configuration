@@ -29,6 +29,8 @@ jobs:
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
       - name: Run flake update
         run: nix flake update
+      - name: Pin dsh hook bridge
+        run: home-manager/ai-tools/dsh/update-hook-bridge.sh
       - name: Run deploy flake update
         run: cd deploy && nix flake update
       - name: Run fmt

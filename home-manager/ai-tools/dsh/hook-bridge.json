@@ -1,0 +1,7 @@
+{
+  "version": "0.3.0-rc.1",
+  "hashes": {
+    "dsh-hooks-claude-code": "sha512-WhaYpOsK8KwHF9PfjGwvIsPJpXbD4zMjqgqL6Flaal2KDIZ4kH73PfDl68W2bgeF4fBvuFntkIYt5YF5F1inKQ==",
+    "dsh-hook-protocol": "sha512-xFsvEAstVNrNPCO9KOQfN42RvR69FW2KRNm1Nu31FjkSdfGLm0WNi/gSHr2UMZiESC+zJ/YQ4XIqGQRGwFDyWw=="
+  }
+}

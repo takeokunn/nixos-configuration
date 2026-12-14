@@ -218,6 +218,11 @@
           };
           checks.cpuslot = pkgs.callPackage ./home-manager/ai-tools/cpuslot/tests { };
           checks.qa-tools = pkgs.callPackage ./home-manager/ai-tools/qa-tools/tests { };
+          # nix flake check does not evaluate darwinConfigurations, so an evaluation error in M4-Max
+          # passed the gate. Discarding the context keeps the check from building the system.
+          checks.M4-Max-eval = pkgs.writeText "M4-Max-eval" (
+            builtins.unsafeDiscardStringContext inputs.self.darwinConfigurations.M4-Max.system.drvPath
+          );
 
           treefmt.projectRootFile = "flake.nix";
           # sops writes these files in its own layout on every edit; yamlfmt would rewrite them back.
