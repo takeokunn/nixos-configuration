@@ -29,6 +29,14 @@ let
     agentId = "claude";
     agentModels.claude.model = "opus";
     designSystemId = "default";
+    # Injected into every run's system prompt. The daemon applies designSystemId only to runs with no
+    # project, so this is the app-wide rule that a project's design system or reference/ files are binding.
+    customInstructions = lib.concatStringsSep " " [
+      "When the project has a design system, or files under reference/, they are the product's existing design system."
+      "Use only their colors, fonts, type scale, and component classes."
+      "Do not introduce a palette, typeface, gradient, or component style that they do not define."
+      "If a needed value is missing, say so in the final message instead of inventing one."
+    ];
     telemetry = {
       metrics = false;
       content = false;
@@ -44,12 +52,16 @@ let
     export OPEN_DESIGN_AXE=${axe}
     exec ${measurementPython}/bin/python ${./measure.py} "$@"
   '';
+  openDesignRegister = pkgs.writeShellScriptBin "open-design-register" ''
+    exec ${pkgs.python3}/bin/python -I ${./design_system.py} "$@"
+  '';
 in
 # Open Design is wanted on M4-Max only, the one Darwin host.
 lib.mkIf isDarwin {
   home.packages = [
     openDesignCli
     openDesignMeasure
+    openDesignRegister
   ];
 
   programs.agent-skills.sources.open-design.path = ./skills;
