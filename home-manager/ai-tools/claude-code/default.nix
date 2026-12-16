@@ -117,11 +117,10 @@ in
   '';
 
   programs.claude-code.mcpServers =
-    (mcp-servers-nix.lib.evalModule pkgs {
-      imports = [ (shared.browserMcpModule { inherit (config.home) homeDirectory; }) ];
-      programs.context7.enable = true;
-      programs.slite.enable = true;
-    }).config.settings.servers
+    shared.nixMcpServers {
+      inherit mcp-servers-nix pkgs;
+      inherit (config.home) homeDirectory;
+    }
     // shared.mcpServers {
       inherit nurPkgs;
       isDarwin = pkgs.stdenv.hostPlatform.isDarwin;

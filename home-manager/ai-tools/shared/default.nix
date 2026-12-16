@@ -36,6 +36,34 @@ rec {
     ];
   };
 
+  slite = {
+    destructiveMcpTools = [
+      "archive-note"
+      "remove-blocks"
+    ];
+  };
+
+  clickup = {
+    destructiveMcpTools = [
+      "clickup_delete_task"
+      "clickup_delete_comment"
+      "clickup_delete_chat_message"
+      "clickup_merge_tasks"
+    ];
+  };
+
+  nixMcpServers =
+    {
+      mcp-servers-nix,
+      pkgs,
+      homeDirectory,
+    }:
+    (mcp-servers-nix.lib.evalModule pkgs {
+      imports = [ (browserMcpModule { inherit homeDirectory; }) ];
+      programs.context7.enable = true;
+      programs.slite.enable = true;
+    }).config.settings.servers;
+
   mcpServers =
     { nurPkgs, isDarwin }:
     {
