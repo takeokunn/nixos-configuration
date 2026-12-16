@@ -1,12 +1,63 @@
 {
   runCommand,
+  pkgs,
   python3,
+  jq,
+  coreutils,
+  makeWrapper,
   lib,
   ai-prompts,
+  mcpSpecJson,
 }:
 let
   prompts = ../.;
   shared = import ../../shared { inherit lib; };
+  mcpSpecFile = pkgs.writeText "ai-mcp-spec.json" mcpSpecJson;
+
+  gbrainHelperStub = pkgs.writeShellScript "gbrain-headers-stub" ''
+    if [ "''${STUB_HELPER_EXIT:-0}" -ne 0 ]; then
+      exit "$STUB_HELPER_EXIT"
+    fi
+    cat "$STUB_HELPER_FILE"
+  '';
+
+  mcpRemoteStub = pkgs.writeShellScript "mcp-remote-stub" ''
+    exec ${python3}/bin/python3 -c 'import json, os, stat, sys; d = os.environ.get("MCP_REMOTE_CONFIG_DIR", ""); m = stat.S_IMODE(os.stat(d).st_mode) if d and os.path.exists(d) else None; open(os.environ["STUB_RECORD_FILE"], "w").write(json.dumps({"argv": sys.argv[1:], "auth_header": os.environ.get("AUTH_HEADER"), "config_dir": d, "config_dir_mode": m}))' "$@"
+  '';
+
+  codexBinStub = pkgs.writeShellScript "codex-bin-stub" ''
+    exec ${python3}/bin/python3 -c 'import json, os, sys; open(os.environ["STUB_RECORD_FILE"], "w").write(json.dumps({"argv": sys.argv[1:], "codex_home": os.environ.get("CODEX_HOME"), "env_keys": sorted(os.environ.keys()), "keep_var": os.environ.get("KEEP_VAR")}))' "$@"
+  '';
+
+  codexTrustPassthrough = pkgs.writeShellScript "codex-trust-stub" ''
+    exe="$1"
+    shift
+    exec "$exe" "$@"
+  '';
+
+  gbrainBridge = shared.mkGbrainMcpStdio {
+    inherit pkgs jq coreutils;
+    headersHelper = gbrainHelperStub;
+    mcpRemoteBin = "${mcpRemoteStub}";
+    url = "http://127.0.0.1:3131/mcp";
+    defaultStateHome = "fallback-state";
+  };
+
+  codexWrapper = "${
+    shared.mkCodexWrapper {
+      inherit pkgs makeWrapper;
+      version = "0.0.0-test";
+      codexPkg =
+        pkgs.runCommand "codex-pkg-stub" { }
+          "mkdir -p $out/bin && ln -s ${codexBinStub} $out/bin/codex";
+      codexGhqTrust = codexTrustPassthrough;
+      codexForcedFlags = [
+        "-c"
+        ''approval_policy="never"''
+      ];
+      codexHome = "/expected/default/codex-home";
+    }
+  }/bin/codex";
 in
 runCommand "ai-prompts-invariants" { nativeBuildInputs = [ python3 ]; } ''
   expect() {
@@ -47,5 +98,10 @@ runCommand "ai-prompts-invariants" { nativeBuildInputs = [ python3 ]; } ''
   for name in ${lib.escapeShellArgs (shared.commandNames ai-prompts)}; do
     cmp ${ai-prompts}/codex/skills/"$name"/SKILL.md ${ai-prompts}/antigravity/skills/"$name"/SKILL.md
   done
+  MCP_SPEC_FILE=${mcpSpecFile} \
+  GBRAIN_BRIDGE=${lib.escapeShellArg (toString gbrainBridge)} \
+  CODEX_WRAPPER=${lib.escapeShellArg codexWrapper} \
+  SCRUBBED_ENV_JSON='${builtins.toJSON shared.agentScrubbedEnvNames}' \
+    python3 -I ${./check.py} --mcp
   touch "$out"
 ''

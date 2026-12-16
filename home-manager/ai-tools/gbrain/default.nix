@@ -3,10 +3,12 @@
   lib,
   pkgs,
   nurPkgs,
+  llmAgentsPkgs,
   ollama-bge-m3,
   ...
 }:
 let
+  shared = import ../shared { inherit lib; };
   gbrain = nurPkgs.gbrain;
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
 
@@ -362,5 +364,14 @@ in
   programs.codex.settings.mcp_servers.gbrain = {
     inherit url;
     http_headers_helper = "${headersHelper}";
+  };
+
+  programs.antigravity-cli.mcpServers.gbrain = {
+    command = "${shared.mkGbrainMcpStdio {
+      inherit pkgs headersHelper url;
+      inherit (pkgs) jq coreutils;
+      mcpRemoteBin = "${llmAgentsPkgs.mcp-remote}/bin/mcp-remote";
+      defaultStateHome = config.xdg.stateHome;
+    }}";
   };
 }

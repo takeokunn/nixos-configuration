@@ -213,9 +213,56 @@
           checks.ai-hooks = pkgs.callPackage ./home-manager/ai-tools/ai-prompts/hooks/tests {
             guardAndGuide = inputs'.guard-and-guide.packages.default;
           };
-          checks.ai-prompts = pkgs.callPackage ./home-manager/ai-tools/ai-prompts/tests {
-            inherit (inputs) ai-prompts;
-          };
+          checks.ai-prompts =
+            let
+              extractHostMcp =
+                hostCfg:
+                let
+                  inherit (hostCfg.pkgs.stdenv.hostPlatform) isDarwin system;
+                  hm = hostCfg.config.home-manager.users.take;
+                  claudeManaged = import ./shared/claude-code-managed-settings.nix {
+                    inherit (hostCfg.pkgs) lib;
+                    inherit (hostCfg) pkgs;
+                    guardAndGuide = inputs.guard-and-guide.packages.${system}.default;
+                    inherit (hm.home) homeDirectory;
+                  };
+                in
+                {
+                  inherit isDarwin;
+                  preferXdg = hm.home.preferXdgDirectories;
+                  codexHome = "${hm.xdg.configHome}/codex";
+                  activationNames = builtins.map (name: builtins.seq hm.home.activation.${name}.data name) (
+                    builtins.attrNames hm.home.activation
+                  );
+                  claude = {
+                    mcpServers = hm.programs.claude-code.mcpServers;
+                    permissions = claudeManaged.permissions;
+                  };
+                  codex = {
+                    mcpServers = hm.programs.codex.settings.mcp_servers or { };
+                    launchdProgramArgs =
+                      if isDarwin then
+                        (hm.launchd.agents.codex-home-env or { }).config.ProgramArguments or null
+                      else
+                        null;
+                  };
+                  antigravity = {
+                    enable = hm.programs.antigravity-cli.enable;
+                    mutableSettings = hm.programs.antigravity-cli.mutableSettings;
+                    mcpServers = hm.programs.antigravity-cli.mcpServers;
+                    permissions = hm.programs.antigravity-cli.permissions;
+                  };
+                };
+            in
+            pkgs.callPackage ./home-manager/ai-tools/ai-prompts/tests {
+              inherit (inputs) ai-prompts;
+              mcpSpecJson = builtins.unsafeDiscardStringContext (
+                builtins.toJSON {
+                  darwin = extractHostMcp inputs.self.darwinConfigurations.M4-Max;
+                  linux = extractHostMcp inputs.self.nixosConfigurations.X13Gen2;
+                }
+              );
+            };
           checks.cpuslot = pkgs.callPackage ./home-manager/ai-tools/cpuslot/tests { };
           checks.qa-tools = pkgs.callPackage ./home-manager/ai-tools/qa-tools/tests { };
           # nix flake check does not evaluate darwinConfigurations, so an evaluation error in M4-Max

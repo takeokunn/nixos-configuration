@@ -388,6 +388,82 @@ rec {
   ]
   ++ gitWriteDenyPatterns;
 
+  # Antigravity's mcp_config.json accepts only static headers, so a stdio bridge reads the token at
+  # connection time through headersHelper and keeps it out of mcp_config.json, argv, and agy's env.
+  mkGbrainMcpStdio =
+    {
+      pkgs,
+      jq,
+      coreutils,
+      headersHelper,
+      mcpRemoteBin,
+      url,
+      defaultStateHome,
+    }:
+    pkgs.writeShellScript "gbrain-mcp-stdio" ''
+      set -euo pipefail
+      umask 077
+      header_json=$(${headersHelper})
+      AUTH_HEADER=$(${jq}/bin/jq -er '.Authorization' <<<"$header_json")
+      case "$AUTH_HEADER" in
+        "Bearer gbrain_"*)
+          token=''${AUTH_HEADER#"Bearer "}
+          case "$token" in
+            gbrain_ | *[!A-Za-z0-9_-]*)
+              echo "gbrain-mcp-stdio: malformed token from headersHelper" >&2
+              exit 1
+              ;;
+          esac
+          ;;
+        *)
+          echo "gbrain-mcp-stdio: unexpected Authorization header from headersHelper" >&2
+          exit 1
+          ;;
+      esac
+      export AUTH_HEADER
+      state_home=''${XDG_STATE_HOME:-}
+      if [ -z "$state_home" ]; then
+        state_home=${lib.escapeShellArg defaultStateHome}
+      fi
+      export MCP_REMOTE_CONFIG_DIR="$state_home/gbrain-mcp-remote"
+      ${coreutils}/bin/mkdir -p "$MCP_REMOTE_CONFIG_DIR"
+      ${coreutils}/bin/chmod 700 "$MCP_REMOTE_CONFIG_DIR"
+      exec ${lib.escapeShellArg mcpRemoteBin} ${lib.escapeShellArg url} \
+        --allow-http \
+        --no-oauth \
+        --transport http-only \
+        --header 'Authorization:''${AUTH_HEADER}'
+    '';
+
+  # CODEX_HOME sits in the wrapper as well as home.sessionVariables so callers outside a login shell
+  # (launchd services and GUI orchestrators) resolve the XDG config directory instead of ~/.codex.
+  mkCodexWrapper =
+    {
+      pkgs,
+      makeWrapper,
+      version,
+      codexPkg,
+      codexGhqTrust,
+      codexForcedFlags,
+      codexHome,
+    }:
+    pkgs.symlinkJoin {
+      name = "codex-${version}";
+      paths = [ codexPkg ];
+      nativeBuildInputs = [ makeWrapper ];
+      postBuild = ''
+        rm $out/bin/codex
+        makeWrapper ${codexGhqTrust} $out/bin/codex \
+          --run ${lib.escapeShellArg ''
+            if [ -z "''${CODEX_HOME:-}" ]; then
+              export CODEX_HOME=${lib.escapeShellArg codexHome}
+            fi''} \
+          --add-flags ${lib.escapeShellArg "${codexPkg}/bin/codex ${lib.escapeShellArgs codexForcedFlags}"} ${
+            lib.concatMapStringsSep " " (name: "--unset ${lib.escapeShellArg name}") agentScrubbedEnvNames
+          }
+      '';
+    };
+
   # The catalog of guardrail scripts, not the wiring. Both Codex and Claude Code wire every name here.
   guardrailHookNames = [
     "block-destructive-git"

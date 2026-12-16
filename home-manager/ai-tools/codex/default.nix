@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   nurPkgs,
   llmAgentsPkgs,
@@ -8,7 +9,6 @@
   ...
 }:
 let
-  inherit (pkgs) lib;
 
   shared = import ../shared { inherit lib; };
 
@@ -28,16 +28,14 @@ let
         )
       );
 
-  nixMcpServers =
-    (mcp-servers-nix.lib.evalModule pkgs {
-      imports = [ (shared.browserMcpModule { inherit (config.home) homeDirectory; }) ];
-      programs.context7.enable = true;
-    }).config.settings.servers;
+  nixMcpServers = shared.nixMcpServers {
+    inherit mcp-servers-nix pkgs;
+    inherit (config.home) homeDirectory;
+  };
 
   pickMcpServer =
     server:
     builtins.intersectAttrs {
-      type = null;
       command = null;
       args = null;
       env = null;
@@ -55,6 +53,9 @@ let
     context7 = pickMcpServer nixMcpServers.context7;
     playwright = pickMcpServer nixMcpServers.playwright;
     chrome-devtools = pickMcpServer nixMcpServers.chrome-devtools;
+    slite = pickMcpServer nixMcpServers.slite // {
+      disabled_tools = shared.slite.destructiveMcpTools;
+    };
   }
   // sharedMcpServers
   // lib.optionalAttrs (sharedMcpServers ? open-design) {
@@ -119,20 +120,26 @@ let
     ''sandbox_mode="danger-full-access"''
   ];
 
+  codexHome =
+    if config.home.preferXdgDirectories then
+      "${config.xdg.configHome}/codex"
+    else
+      "${config.home.homeDirectory}/.codex";
+
   # The version in the name lets programs.codex choose the TOML layout from lib.getVersion.
-  codexWrapped = pkgs.symlinkJoin {
-    name = "codex-${llmAgentsPkgs.codex.version}";
-    paths = [ llmAgentsPkgs.codex ];
-    nativeBuildInputs = [ pkgs.makeWrapper ];
-    postBuild = ''
-      rm $out/bin/codex
-      makeWrapper ${codexGhqTrust} $out/bin/codex --add-flags ${lib.escapeShellArg "${llmAgentsPkgs.codex}/bin/codex ${lib.escapeShellArgs codexForcedFlags}"} ${
-        lib.concatMapStringsSep " " (
-          name: "--unset ${lib.escapeShellArg name}"
-        ) shared.agentScrubbedEnvNames
-      }
-    '';
+  codexWrapped = shared.mkCodexWrapper {
+    inherit
+      pkgs
+      codexGhqTrust
+      codexForcedFlags
+      codexHome
+      ;
+    inherit (pkgs) makeWrapper;
+    inherit (llmAgentsPkgs.codex) version;
+    codexPkg = llmAgentsPkgs.codex;
   };
+
+  useDarwinLaunchdEnv = pkgs.stdenv.hostPlatform.isDarwin && config.home.preferXdgDirectories;
 in
 {
   programs.codex = {
@@ -147,4 +154,27 @@ in
   };
 
   xdg.configFile = agentFileAttrs;
+
+  # macOS GUI apps inherit launchd's environment rather than hm-session-vars.sh, so they would
+  # otherwise inspect ~/.codex instead of ~/.config/codex.
+  launchd.agents.codex-home-env = lib.mkIf useDarwinLaunchdEnv {
+    enable = true;
+    config = {
+      ProgramArguments = [
+        "/bin/launchctl"
+        "setenv"
+        "CODEX_HOME"
+        codexHome
+      ];
+      RunAtLoad = true;
+    };
+  };
+
+  home.activation.codexLaunchdEnv = lib.mkIf useDarwinLaunchdEnv (
+    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      if [ -z "''${DRY_RUN:-}" ]; then
+        /bin/launchctl setenv CODEX_HOME ${lib.escapeShellArg codexHome} || true
+      fi
+    ''
+  );
 }
