@@ -73,7 +73,10 @@ in
     in
     lib.genAttrs names (_: {
       from = "codex-commands";
-      agents = [ "codex" ];
+      agents = [
+        "codex"
+        "antigravity"
+      ];
     })
     // lib.optionalAttrs isDarwin (
       lib.listToAttrs (
@@ -88,6 +91,10 @@ in
       )
     );
 
+  programs.agent-skills.targets.antigravity = {
+    enable = true;
+    structure = "copy-tree";
+  };
   programs.agent-skills.targets.claude.enable = true;
   programs.agent-skills.targets.codex = {
     enable = true;
