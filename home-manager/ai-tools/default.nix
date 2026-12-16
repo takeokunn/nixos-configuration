@@ -10,6 +10,7 @@ let
 in
 {
   imports = [
+    ./antigravity
     ./claude-code
     ./codex
     ./cpuslot

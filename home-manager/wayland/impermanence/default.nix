@@ -82,6 +82,10 @@
       ".claude"
       ".config/codex"
       {
+        directory = ".gemini";
+        mode = "0700";
+      }
+      {
         directory = ".gbrain";
         mode = "0700";
       }
