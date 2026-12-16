@@ -24,5 +24,6 @@ let
 in
 {
   home.packages = [ antigravityWrapped ];
-  home.file.".gemini/config/AGENTS.md".source = "${ai-prompts}/antigravity/AGENTS.md";
+  home.file.".gemini/config/AGENTS.md".source =
+    builtins.seq (builtins.readFile "${ai-prompts}/antigravity/AGENTS.md") "${ai-prompts}/antigravity/AGENTS.md";
 }
