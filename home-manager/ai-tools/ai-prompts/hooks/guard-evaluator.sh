@@ -96,11 +96,13 @@ if ($tool eq 'Bash') {
 }
 print 'allow';
 PERL
-)") || { echo 'Evaluator guard: invalid input or parser failure; blocked.' >&2; exit 2; }
+)") || {
+        echo 'Evaluator guard: invalid input or parser failure; blocked.' >&2; exit 2
+}
 case $verdict in
-        allow) exit 0 ;;
-        holdout)
-                cat >&2 <<'MSG'
+allow) exit 0 ;;
+holdout)
+        cat >&2 <<'MSG'
 ❌ Holdout access blocked
 
 The reserved evaluation data cannot be read or changed from an agent tool.
@@ -110,9 +112,9 @@ Use instead:
 
 There is no override for this block.
 MSG
-                ;;
-        evaluator)
-                cat >&2 <<'MSG'
+        ;;
+evaluator)
+        cat >&2 <<'MSG'
 ❌ Evaluator write blocked
 
 The evaluator is protected from unintended changes.
@@ -123,7 +125,7 @@ Use instead:
 If the operator has authorized the update, use Bash with this prefix:
   ALLOW_EVALUATOR_EDIT=1 <your command>
 MSG
-                ;;
-        *) echo 'Evaluator guard: invalid parser result; blocked.' >&2 ;;
+        ;;
+*) echo 'Evaluator guard: invalid parser result; blocked.' >&2 ;;
 esac
 exit 2

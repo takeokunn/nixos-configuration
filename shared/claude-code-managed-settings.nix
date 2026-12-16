@@ -51,7 +51,13 @@ let
   '';
 
   evaluatorGuard = pkgs.writeShellScript "guard-evaluator" ''
-    export PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.jq pkgs.perl ]}:$PATH
+    export PATH=${
+      lib.makeBinPath [
+        pkgs.coreutils
+        pkgs.jq
+        pkgs.perl
+      ]
+    }:$PATH
     exec ${pkgs.bash}/bin/bash ${aiPromptsPath}/hooks/guard-evaluator.sh
   '';
 

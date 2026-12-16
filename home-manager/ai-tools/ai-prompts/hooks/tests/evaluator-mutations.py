@@ -108,7 +108,7 @@ with tempfile.TemporaryDirectory() as directory:
         if check_case(hook, case) or not check_case(script, case):
             raise SystemExit(f"mutation {name}: fixture did not detect it")
         print(f"mutation {name}: detected by {case}", flush=True)
-    parser = replace_once("echo 'Evaluator guard: invalid input or parser failure; blocked.' >&2; exit 2;", "echo 'parser failed' >&2; exit 0;")
+    parser = replace_once("echo 'Evaluator guard: invalid input or parser failure; blocked.' >&2; exit 2", "echo 'parser failed' >&2; exit 0")
     script.write_text(parser)
     fake_perl = Path(directory) / "perl"
     fake_perl.write_text("#!/bin/sh\nexit 127\n")
