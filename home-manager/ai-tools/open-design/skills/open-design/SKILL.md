@@ -2,7 +2,7 @@
 name: open-design
 description: Use when working with the local Open Design daemon through the open-design MCP tools or the `open-design` CLI - reading a design project, commissioning a generation run, or bringing a design artifact into a repository.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 The open-design MCP server's own instructions cover the read tools and the brief/run flow. This skill adds what holds
@@ -39,64 +39,57 @@ project, and the daemon applies the app-wide default only to a run with no proje
 `designSystem` runs without one. Follow these steps in order. A "product with its own stylesheets" is a repository
 that defines its design tokens as CSS custom properties; steps marked "own stylesheets" apply only to it.
 
-1. Own stylesheets: find the file that defines the tokens and the file that defines the component classes. If either
-   does not exist, stop and ask the user. Choose `<id>` as the repository name in lowercase letters, digits, and hyphens,
-   and `<product>` as its display name, and keep `<product>` for step 6. Run `open-design-register <id> --name <product>
-   --tokens <tokens.css> --components <components.css>`. The command writes `~/.od/design-systems/<id>/`: the tokens
-   copied verbatim, and a `DESIGN.md` listing every token and component class, marked published. The daemon rereads
-   that directory on each request, so no restart is needed. Do not use `open-design design-systems import-local`
-   instead: it replaces token names it does not recognize with defaults, so the product's colors and fonts are lost,
-   and it leaves the system as a draft, which the daemon silently ignores.
-2. Call `create_project` with `skill: "frontend-design"` and `designSystem: "user:<id>"` when you registered
-   stylesheets in step 1, otherwise `designSystem: "default"` (the built-in default design system).
-3. Call `collect_brief`, wait for the user to complete it, then call `confirm_brief` and keep the returned brief for
-   step 5.
-4. Own stylesheets: copy the product's real sources into the project with `write_file` under `reference/`: the
-   stylesheets, the UI components the screen will need, the app shell and navigation (sidebar, route nesting), and the
-   existing screen of the same kind (list, detail, form, dashboard). If none exists, copy the closest one and say so in
-   the prompt.
-5. Call `start_run` with `skill: "frontend-design"` and `agent` set to the agent the user named; if none, ask which
-   agent from `list_agents`. The prompt contains:
-   - the confirmed brief;
-   - the user's task from start to finish: if the user has not decided what to do, the screen lets them choose an item
-     and then an action; if the flow is decided, it shows one entry and reveals later steps as the user reaches them;
-   - for each loading, empty, error, permission, and populated state: what the user sees, what they can operate, and
-     where they go next;
-   - own stylesheets: each `reference/` file named as the source of truth, with the requirement to use the product's
-     tokens, palette, type scale, app shell, navigation hierarchy, and component classes, and its real field labels,
-     options, and names. Spacing and density stay within the token scale.
-6. Own stylesheets: confirm that the design system reached the run. `get_run` reports `designSystemId: null` even
-   when it did, so take one token name from the registered `tokens.css` (for example `--color-accent`) and run
-   `sqlite3 -readonly ~/.od/app.sqlite "select instr(prompt_bundle_text, '<token name>') from strategy_task_executions
-   where project_id = '<project id>'"`. The result must be above 0 once the run has started. If it is 0, check steps 1
-   and 2 and start a new run instead of refining this one.
+1. Own stylesheets: find the token and component stylesheets (stopping to ask if either is missing), choose `<id>` in
+   `[a-z0-9-]+` and display name `<product>`, and run
+   `open-design-register <id> --name <product> --tokens <tokens.css> --components <components.css>` to publish
+   `~/.od/design-systems/<id>/` (`open-design design-systems import-local` clobbers unrecognized tokens and leaves a
+   draft the daemon ignores). Verify light/dark token contrast with `open-design-formal contrast <tokens.css>` (`z3`,
+   WCAG 2.2 SC 1.4.3 / 1.4.11) and any breakpoint specification with `open-design-formal layout <spec.json>`
+   (Satisfiability modulo theories).
+2. Load the `ui-design` skill to settle the one-sentence purpose (Von Restorff effect), memory-free screen split
+   (Recognition rather than recall, List-detail layout), disjoint sum-type states (Make illegal states
+   unrepresentable), and candidate count (two or three structurally distinct candidates on new or undecided layouts; one
+   on localized edits; Method of difference).
+3. Call `create_project` with `skill: "frontend-design"` and `designSystem: "user:<id>"` when step 1 ran, else
+   `"default"`.
+4. Call `collect_brief`, wait for completion, and call `confirm_brief`.
+5. Own stylesheets: copy stylesheets, needed components, app shell/navigation, and the closest existing screen into
+   `reference/` via `write_file` (Conceptual integrity).
+6. Call `start_run` (`skill: "frontend-design"`, user-named `agent` or ask from `list_agents`). On new or undecided
+   layouts, run two or three structurally distinct candidates (separate projects or side chats via
+   `open-design chat new --project <id> --json`), measure each per "Refining a screen" step 2, and record rejected
+   candidates with reasons before refining. Pass the confirmed brief, one-sentence focal point, `ui-design` display and
+   mutation states (Nielsen's response-time limits, Help users recognize, diagnose, and recover from errors, User
+   control and freedom), spacing-based grouping (tighter internal spacing than external spacing; Law of proximity),
+   `390×844` reflow (WCAG 2.2 SC 1.4.10), `24×24` CSS pixel targets (Fitts's law, WCAG 2.2 SC 2.5.8), non-color state
+   and AA contrast (WCAG 2.2 SC 1.4.1 / 1.4.3 / 1.4.11), and any `reference/` files as binding tokens and copy.
+7. Own stylesheets: `get_run` reports `designSystemId: null` even when applied; verify delivery with
+   `sqlite3 -readonly ~/.od/app.sqlite "select instr(prompt_bundle_text, '<token name>') from strategy_task_executions where project_id = '<project id>'"` (`> 0` once started, else recheck steps 1 and 3 and restart).
 
 ## Refining a screen
 
-The user's request for the design also covers up to two revision runs. After each successful run, with `<work>` a
-scratch directory outside the repository:
+Up to two revision runs are covered on the chosen candidate (`<work>` outside the repository, `<entry>` usually
+`index.html`):
 
-1. Pull the bundle with `get_artifact` and write it to `<work>/run-<n>/`; the next run overwrites the project's files.
-   `<entry>` below is the bundle's entry file, usually `index.html`.
-2. Run `open-design lint <work>/run-<n>/<entry> --json`. With Google Chrome installed, also run
-   `open-design-measure <work>/run-<n>/<entry> <work>/run-<n>/screen.png`; without Chrome, skip it and say so in the
-   report. The measurement prints JSON with overlaps, clipped text, horizontal overflow, console errors, and axe
-   violations. Own stylesheets: add `--tokens <tokens.css> --tokens <components.css>`, the files registered in step 1,
-   and the JSON gains `conformance`: `offPalette` and `offFonts` list the colors and first font families of the
-   rendered page that the stylesheets do not define, and `conformant` is `true` only when both are empty. The check
-   allows the colors of one theme at a time, so a page that mixes two themes is reported. It checks the colors of text, backgrounds, borders, outlines, shadows, gradients, SVG fills, strokes and gradient stops, and filters, and the first font family of text; it does not check `border-image`, images, `::selection`, or `::marker`, and a page whose tokens name no font is not font-checked; if `offPalette` holds only
-   the other theme's colors, ask the user before revising.
-3. Inspect the screenshot against the brief and, for own stylesheets, its reference screens: hierarchy, grouping, the
-   next action, clipping, and visual consistency.
-4. Stop when the measurement shows no overlaps, no clipped text, no horizontal overflow, no console errors, and no
-   serious or critical axe violations, and the screenshot needs no change. For own stylesheets, also require
-   `conformance.conformant` to be `true`. Otherwise call `start_run` in the same project: quote the JSON findings
-   verbatim, describe each visual finding in one sentence, and name the `reference/` files again; then repeat from refinement step
-   1. After the second revision, measure once more and report what remains. If a run fails, report it and do not retry
-   without asking the user.
+1. Pull the bundle with `get_artifact` to `<work>/run-<n>/` before the next run overwrites project files.
+2. Run `open-design lint <work>/run-<n>/<entry> --fail-on p1 --json > <work>/run-<n>/lint.json`. With Google Chrome
+   installed, run
+   `open-design-measure <work>/run-<n>/<entry> <work>/run-<n>/screen.png --narrow-screenshot <work>/run-<n>/screen-narrow.png --dark-screenshot <work>/run-<n>/screen-dark.png > <work>/run-<n>/measure.json`
+   (adding `--tokens <tokens.css> --tokens <components.css>` for own stylesheets; skip and report if Chrome is absent).
+   It audits `1440×900` light, `390×844` light, and detected dark themes (`1440×900` dark) for overlaps, clipping,
+   horizontal overflow, console errors, `<24×24` target-size violations, axe WCAG 2.2 AA violations, single-theme token
+   `conformance` (excluding `border-image`, images, `::selection`, `::marker`, and fontless token sheets; ask before
+   revising if `offPalette` holds only the opposite theme's colors), and overall `clean`.
+3. Inspect `screen.png`, `screen-narrow.png`, and `screen-dark.png` (when `darkDetected` is `true`) against the brief,
+   `ui-design`, and any `reference/` screens.
+4. Stop when `open-design lint --fail-on p1` exited 0, `measure.json` has `"clean": true`, and captures need no change.
+   Otherwise call `start_run` in the same project: quote both the `p0` and `p1` findings from `lint.json` and the
+   failing viewport entries from `measure.json` verbatim, state each visual finding in one sentence, re-cite
+   `reference/`, and repeat from step 1 (measuring once more after a second revision; do not retry failed runs unasked).
 
 ## Bringing an artifact into a repository
 
-Pull the bundle once with `get_artifact` (or reuse the one from refinement step 1) and write the files to the path the user names, or ask. For a file format the daemon
-renders rather than stores, export it: `open-design export <file> --project <id> --format <html|pdf|image|pptx> --out
-<path>`. Check HTML with `open-design lint <file> --fail-on p1`, which exits 1 on findings at or above that priority.
+Write `get_artifact` (or accepted `<work>/run-<n>/`, including `screen.png`, `screen-narrow.png`, `screen-dark.png`,
+`measure.json`, and `lint.json` for a plan folder's `design/` contract; Design by Contract) to the target path. Export
+daemon-rendered formats via `open-design export <file> --project <id> --format <html|pdf|image|pptx> --out <path>` and
+gate HTML with `open-design lint <file> --fail-on p1`.

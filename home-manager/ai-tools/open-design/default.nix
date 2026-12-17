@@ -48,9 +48,14 @@ let
     hash = "sha256-KTSJmUUM3yhJqOcLeRL8LahahJ2jnA0NU5T1HUqe2Vw=";
   };
   measurementPython = pkgs.python3.withPackages (p: [ p.playwright ]);
+  formalPython = pkgs.python3.withPackages (p: [ p.z3-solver ]);
   openDesignMeasure = pkgs.writeShellScriptBin "open-design-measure" ''
     export OPEN_DESIGN_AXE=${axe}
     exec ${measurementPython}/bin/python ${./measure.py} "$@"
+  '';
+  openDesignFormal = pkgs.writeShellScriptBin "open-design-formal" ''
+    export OPEN_DESIGN_REQUIRE_Z3=1
+    exec ${formalPython}/bin/python -I ${./formal_ui.py} "$@"
   '';
   openDesignRegister = pkgs.writeShellScriptBin "open-design-register" ''
     exec ${pkgs.python3}/bin/python -I ${./design_system.py} "$@"
@@ -61,6 +66,7 @@ lib.mkIf isDarwin {
   home.packages = [
     openDesignCli
     openDesignMeasure
+    openDesignFormal
     openDesignRegister
   ];
 
