@@ -88,9 +88,14 @@ def register(args):
     print(dest)
 
 
-parser = argparse.ArgumentParser(description="Register a product's own stylesheet as an Open Design design system.")
-parser.add_argument("id")
-parser.add_argument("--tokens", type=Path, required=True, help="stylesheet holding the custom properties")
-parser.add_argument("--components", type=Path, help="stylesheet holding the component classes")
-parser.add_argument("--name")
-register(parser.parse_args())
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Register a product's own stylesheet as an Open Design design system.")
+    parser.add_argument("id")
+    parser.add_argument("--tokens", type=Path, required=True, help="stylesheet holding the custom properties")
+    parser.add_argument("--components", type=Path, help="stylesheet holding the component classes")
+    parser.add_argument("--name")
+    register(parser.parse_args(argv))
+
+
+if __name__ == "__main__":
+    main()
