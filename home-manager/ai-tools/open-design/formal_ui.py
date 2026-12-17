@@ -3,6 +3,7 @@ and Z3 / exact-rational constraint verification for continuous responsive widths
 spacing, WCAG 2.2 SC 2.5.8 target spacing, and light/dark token contrast matrices.
 """
 import argparse
+import colorsys
 from dataclasses import dataclass
 from fractions import Fraction
 import json
@@ -22,7 +23,7 @@ COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)
 MEDIA_DARK_RE = re.compile(r"@media[^{]*\(\s*prefers-color-scheme\s*:\s*dark\s*\)\s*\{", re.I)
 BLOCK_RE = re.compile(r"([^{};]+)\{([^{}]*)\}")
 PROP_RE = re.compile(r"(--[\w-]+)\s*:\s*([^;}]+)")
-VAR_REF_RE = re.compile(r"^var\(\s*(--[\w-]+)\s*\)$")
+VAR_REF_RE = re.compile(r"^var\(\s*(--[\w-]+)(?:\s*,\s*(.+))?\s*\)$")
 HEX_COLOR_RE = re.compile(r"^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 RGB_COMMA_RE = re.compile(
     r"^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*([+-]?(?:\d+\.?\d*|\.\d+)%?))?\s*\)$",
@@ -32,6 +33,19 @@ RGB_SPACE_RE = re.compile(
     r"^rgba?\(\s*(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})(?:\s*/\s*([+-]?(?:\d+\.?\d*|\.\d+)%?))?\s*\)$",
     re.I,
 )
+HSL_COMMA_RE = re.compile(
+    r"^hsla?\(\s*([+-]?(?:\d+\.?\d*|\.\d+))(?:deg)?\s*,\s*([+-]?(?:\d+\.?\d*|\.\d+))%\s*,\s*([+-]?(?:\d+\.?\d*|\.\d+))%(?:\s*,\s*([+-]?(?:\d+\.?\d*|\.\d+)%?))?\s*\)$",
+    re.I,
+)
+HSL_SPACE_RE = re.compile(
+    r"^hsla?\(\s*([+-]?(?:\d+\.?\d*|\.\d+))(?:deg)?\s+([+-]?(?:\d+\.?\d*|\.\d+))%\s+([+-]?(?:\d+\.?\d*|\.\d+))%(?:\s*/\s*([+-]?(?:\d+\.?\d*|\.\d+)%?))?\s*\)$",
+    re.I,
+)
+NAMED_COLORS: dict[str, tuple[int, int, int, float]] = {
+    "white": (255, 255, 255, 1.0),
+    "black": (0, 0, 0, 1.0),
+    "transparent": (0, 0, 0, 0.0),
+}
 
 
 def has_z3() -> bool:
@@ -90,13 +104,19 @@ class Failed:
 
 
 @dataclass(frozen=True)
+class PartialFailure:
+    draft: int
+    committed: int
+
+
+@dataclass(frozen=True)
 class Conflict:
     draft: int
     committed: int
     remote_value: int
 
 
-UIMutationState = Union[Idle, Pending, Succeeded, Failed, Conflict]
+UIMutationState = Union[Idle, Pending, Succeeded, Failed, PartialFailure, Conflict]
 
 
 @dataclass(frozen=True)
@@ -136,6 +156,11 @@ class ServerErr:
 
 
 @dataclass(frozen=True)
+class ServerPartialErr:
+    req_id: int
+
+
+@dataclass(frozen=True)
 class ServerConflict:
     req_id: int
     remote_value: int
@@ -167,6 +192,7 @@ UIEvent = Union[
     CancelPending,
     ServerOk,
     ServerErr,
+    ServerPartialErr,
     ServerConflict,
     Undo,
     DismissSuccess,
@@ -204,7 +230,7 @@ def step_ui_interaction(state: UIInteractionState, event: UIEvent) -> UIInteract
         )
 
     if isinstance(event, EditDraft):
-        if isinstance(m, (Idle, Failed, Conflict, Succeeded)):
+        if isinstance(m, (Idle, Failed, PartialFailure, Conflict, Succeeded)):
             return UIInteractionState(
                 Idle(draft=event.value, committed=m.committed),
                 state.next_req_id,
@@ -218,7 +244,7 @@ def step_ui_interaction(state: UIInteractionState, event: UIEvent) -> UIInteract
     if isinstance(event, Submit):
         if isinstance(m, Pending):
             return state
-        if isinstance(m, (Idle, Failed, Conflict)):
+        if isinstance(m, (Idle, Failed, PartialFailure, Conflict)):
             req_id = state.next_req_id
             return UIInteractionState(
                 mutation=Pending(req_id=req_id, submitted_draft=m.draft, committed=m.committed),
@@ -259,6 +285,18 @@ def step_ui_interaction(state: UIInteractionState, event: UIEvent) -> UIInteract
             return state
         return UIInteractionState(
             mutation=Failed(draft=m.submitted_draft, committed=m.committed),
+            next_req_id=state.next_req_id,
+            last_submitted=state.last_submitted,
+            modal_open=state.modal_open,
+            focus_target=state.focus_target,
+            saved_focus=state.saved_focus,
+        )
+
+    if isinstance(event, ServerPartialErr):
+        if not isinstance(m, Pending) or event.req_id != m.req_id:
+            return state
+        return UIInteractionState(
+            mutation=PartialFailure(draft=m.submitted_draft, committed=m.committed),
             next_req_id=state.next_req_id,
             last_submitted=state.last_submitted,
             modal_open=state.modal_open,
@@ -352,6 +390,17 @@ def refinement_mapping(state: UIInteractionState) -> dict:
         return {
             **base,
             "tag": "Failed",
+            "inFlight": 0,
+            "activeReqId": 0,
+            "draft": m.draft,
+            "submittedDraft": m.draft,
+            "committed": m.committed,
+            "prevCommitted": m.committed,
+        }
+    if isinstance(m, PartialFailure):
+        return {
+            **base,
+            "tag": "PartialFailure",
             "inFlight": 0,
             "activeReqId": 0,
             "draft": m.draft,
@@ -659,6 +708,9 @@ def _parse_alpha(raw: str | None) -> float | None:
 
 def parse_css_rgba(raw: str) -> tuple[int, int, int, float] | None:
     s = raw.strip()
+    named = NAMED_COLORS.get(s.lower())
+    if named is not None:
+        return named
     m_hex = HEX_COLOR_RE.match(s)
     if m_hex:
         h = m_hex.group(1)
@@ -675,6 +727,15 @@ def parse_css_rgba(raw: str) -> tuple[int, int, int, float] | None:
         alpha = _parse_alpha(m_rgb.group(4))
         if all(0 <= v <= 255 for v in vals) and alpha is not None:
             return (vals[0], vals[1], vals[2], alpha)
+    m_hsl = HSL_COMMA_RE.match(s) or HSL_SPACE_RE.match(s)
+    if m_hsl:
+        hue = (float(m_hsl.group(1)) % 360.0) / 360.0
+        sat = float(m_hsl.group(2)) / 100.0
+        lig = float(m_hsl.group(3)) / 100.0
+        alpha = _parse_alpha(m_hsl.group(4))
+        if 0.0 <= sat <= 1.0 and 0.0 <= lig <= 1.0 and alpha is not None:
+            rf, gf, bf = colorsys.hls_to_rgb(hue, lig, sat)
+            return (int(round(rf * 255)), int(round(gf * 255)), int(round(bf * 255)), alpha)
     return None
 
 
@@ -751,13 +812,15 @@ def extract_theme_token_maps(css: str) -> dict[str, dict[str, str]]:
 
 def _resolve_token_rgba(theme_map: dict[str, str], token: str) -> tuple[int, int, int, float] | None:
     cur = token
+    fallback: str | None = None
     for _ in range(16):
         val = theme_map.get(cur)
         if val is None:
-            return None
+            return parse_css_rgba(fallback) if fallback is not None else None
         m_var = VAR_REF_RE.match(val)
         if m_var:
             cur = m_var.group(1)
+            fallback = m_var.group(2)
             continue
         return parse_css_rgba(val)
     return None

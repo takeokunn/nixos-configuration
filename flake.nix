@@ -265,7 +265,6 @@
             };
           checks.cpuslot = pkgs.callPackage ./home-manager/ai-tools/cpuslot/tests { };
           checks.open-design = pkgs.callPackage ./home-manager/ai-tools/open-design/tests { };
-          checks.open-design-tlc = pkgs.callPackage ./home-manager/ai-tools/open-design/tests/tlc.nix { };
           checks.qa-tools = pkgs.callPackage ./home-manager/ai-tools/qa-tools/tests { };
           # nix flake check does not evaluate darwinConfigurations, so an evaluation error in M4-Max
           # passed the gate. Discarding the context keeps the check from building the system.

@@ -21,7 +21,7 @@ VARIABLES
 vars == <<tag, inFlight, activeReqId, nextReqId, draft, submittedDraft, lastSubmitted,
           committed, prevCommitted, networkReqs, modalOpen, focusTarget, savedFocus>>
 
-Tags == {"Idle", "Pending", "Succeeded", "Failed", "Conflict"}
+Tags == {"Idle", "Pending", "Succeeded", "Failed", "PartialFailure", "Conflict"}
 Triggers == {"trigger", "row"}
 FocusTargets == Triggers \cup {"modal"}
 
@@ -41,7 +41,7 @@ Init ==
   /\ savedFocus = "trigger"
 
 EditDraft(v) ==
-  /\ tag \in {"Idle", "Failed", "Conflict", "Succeeded"}
+  /\ tag \in {"Idle", "Failed", "PartialFailure", "Conflict", "Succeeded"}
   /\ tag' = "Idle"
   /\ draft' = v
   /\ submittedDraft' = v
@@ -49,7 +49,7 @@ EditDraft(v) ==
   /\ UNCHANGED <<inFlight, activeReqId, nextReqId, lastSubmitted, committed, networkReqs, modalOpen, focusTarget, savedFocus>>
 
 Submit ==
-  /\ tag \in {"Idle", "Failed", "Conflict"}
+  /\ tag \in {"Idle", "Failed", "PartialFailure", "Conflict"}
   /\ nextReqId <= MaxReqId
   /\ tag' = "Pending"
   /\ inFlight' = 1
@@ -101,6 +101,18 @@ ServerFail(req) ==
   /\ networkReqs' = networkReqs \ {req}
   /\ UNCHANGED <<nextReqId, lastSubmitted, modalOpen, focusTarget, savedFocus>>
 
+ServerPartialFail(req) ==
+  /\ req \in networkReqs
+  /\ IF tag = "Pending" /\ req.id = activeReqId
+     THEN /\ tag' = "PartialFailure"
+          /\ inFlight' = 0
+          /\ activeReqId' = 0
+          /\ draft' = submittedDraft
+          /\ UNCHANGED <<submittedDraft, committed, prevCommitted>>
+     ELSE UNCHANGED <<tag, inFlight, activeReqId, draft, submittedDraft, committed, prevCommitted>>
+  /\ networkReqs' = networkReqs \ {req}
+  /\ UNCHANGED <<nextReqId, lastSubmitted, modalOpen, focusTarget, savedFocus>>
+
 ServerConflict(req) ==
   /\ req \in networkReqs
   /\ IF tag = "Pending" /\ req.id = activeReqId
@@ -128,7 +140,7 @@ DismissSucceeded ==
   /\ UNCHANGED <<inFlight, activeReqId, nextReqId, draft, submittedDraft, lastSubmitted, committed, networkReqs, modalOpen, focusTarget, savedFocus>>
 
 ResetFailedToIdle ==
-  /\ tag \in {"Failed", "Conflict"}
+  /\ tag \in {"Failed", "PartialFailure", "Conflict"}
   /\ tag' = "Idle"
   /\ UNCHANGED <<inFlight, activeReqId, nextReqId, draft, submittedDraft, lastSubmitted, committed, prevCommitted, networkReqs, modalOpen, focusTarget, savedFocus>>
 
@@ -150,7 +162,7 @@ Next ==
   \/ Submit
   \/ CancelPending
   \/ DuplicateSubmitBlocked
-  \/ \E r \in networkReqs : ServerOk(r) \/ ServerFail(r) \/ ServerConflict(r)
+  \/ \E r \in networkReqs : ServerOk(r) \/ ServerFail(r) \/ ServerPartialFail(r) \/ ServerConflict(r)
   \/ UndoCommit
   \/ DismissSucceeded
   \/ ResetFailedToIdle
@@ -158,7 +170,7 @@ Next ==
   \/ EscapeModal
 
 Fairness ==
-  /\ WF_vars(\E r \in networkReqs : ServerOk(r) \/ ServerFail(r) \/ ServerConflict(r))
+  /\ WF_vars(\E r \in networkReqs : ServerOk(r) \/ ServerFail(r) \/ ServerPartialFail(r) \/ ServerConflict(r))
   /\ WF_vars(DismissSucceeded)
   /\ WF_vars(ResetFailedToIdle)
   /\ WF_vars(EscapeModal)
@@ -182,7 +194,7 @@ NoDuplicateInFlight ==
   inFlight <= 1
 
 PreserveInputOnFailure ==
-  (tag \in {"Failed", "Conflict"}) => (draft = submittedDraft)
+  (tag \in {"Failed", "PartialFailure", "Conflict"}) => (draft = submittedDraft)
 
 StaleResponseNeverMutatesActive ==
   /\ (tag = "Pending" => \E r \in networkReqs : r.id = activeReqId /\ r.val = submittedDraft)
@@ -192,7 +204,7 @@ FocusRestoredWhenClosed ==
   (~modalOpen => focusTarget = savedFocus) /\ (modalOpen => focusTarget = "modal")
 
 EventuallyRecoversToIdle ==
-  [](tag \in {"Pending", "Failed", "Conflict", "Succeeded"} => <>(tag = "Idle"))
+  [](tag \in {"Pending", "Failed", "PartialFailure", "Conflict", "Succeeded"} => <>(tag = "Idle"))
 
 NoModalFocusTrap ==
   [](modalOpen => <> (~modalOpen /\ focusTarget = savedFocus))

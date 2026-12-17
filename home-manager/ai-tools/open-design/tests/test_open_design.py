@@ -502,9 +502,9 @@ def is_valid_tla_step(a: dict, b: dict) -> bool:
     if not modal_unchanged:
         return False
 
-    # EditDraft(v): permitted ONLY in Idle, Failed, Conflict, Succeeded (NEVER Pending!)
+    # EditDraft(v): permitted ONLY in Idle, Failed, PartialFailure, Conflict, Succeeded (NEVER Pending!)
     if (
-        a["tag"] in {"Idle", "Failed", "Conflict", "Succeeded"}
+        a["tag"] in {"Idle", "Failed", "PartialFailure", "Conflict", "Succeeded"}
         and b["tag"] == "Idle"
         and b["inFlight"] == 0
         and b["activeReqId"] == 0
@@ -516,9 +516,9 @@ def is_valid_tla_step(a: dict, b: dict) -> bool:
     ):
         return True
 
-    # Submit: permitted ONLY in Idle, Failed, Conflict
+    # Submit: permitted ONLY in Idle, Failed, PartialFailure, Conflict
     if (
-        a["tag"] in {"Idle", "Failed", "Conflict"}
+        a["tag"] in {"Idle", "Failed", "PartialFailure", "Conflict"}
         and b["tag"] == "Pending"
         and b["inFlight"] == 1
         and b["activeReqId"] == a["nextReqId"]
@@ -559,10 +559,10 @@ def is_valid_tla_step(a: dict, b: dict) -> bool:
     ):
         return True
 
-    # ServerFail or ServerConflict on activeReqId: Pending -> Failed | Conflict keeping submittedDraft
+    # ServerFail, ServerPartialFail, or ServerConflict on activeReqId: Pending -> Failed | PartialFailure | Conflict keeping submittedDraft
     if (
         a["tag"] == "Pending"
-        and b["tag"] in {"Failed", "Conflict"}
+        and b["tag"] in {"Failed", "PartialFailure", "Conflict"}
         and b["inFlight"] == 0
         and b["activeReqId"] == 0
         and b["nextReqId"] == a["nextReqId"]
@@ -608,6 +608,7 @@ def check_ui_mutation_refinement_property(step_fn) -> dict[str, int]:
         "cancel_then_stale_ignored": 0,
         "edit_during_pending_blocked": 0,
         "failed_preserves_input": 0,
+        "partial_failure_preserves_input": 0,
         "conflict_preserves_input": 0,
         "undo_restores_previous": 0,
         "modal_focus_restored": 0,
@@ -658,6 +659,7 @@ def check_ui_mutation_refinement_property(step_fn) -> dict[str, int]:
                     [
                         formal_ui.ServerOk(req_id=m.req_id, reversible=True),
                         formal_ui.ServerErr(req_id=m.req_id),
+                        formal_ui.ServerPartialErr(req_id=m.req_id),
                         formal_ui.ServerConflict(req_id=m.req_id, remote_value=9),
                     ]
                 )
@@ -676,13 +678,13 @@ def check_ui_mutation_refinement_property(step_fn) -> dict[str, int]:
             raise AssertionError(f"illegal TLA+ transition on {ev}: {abs_prev} -> {abs_now}")
 
         # 2. State invariants
-        if abs_now["tag"] not in {"Idle", "Pending", "Succeeded", "Failed", "Conflict"}:
+        if abs_now["tag"] not in {"Idle", "Pending", "Succeeded", "Failed", "PartialFailure", "Conflict"}:
             raise AssertionError(f"TypeOK tag violated: {abs_now}")
         if (abs_now["tag"] == "Pending") != (abs_now["inFlight"] == 1 and abs_now["activeReqId"] > 0):
             raise AssertionError(f"TypeOK Pending/inFlight violated: {abs_now}")
         if abs_now["inFlight"] > 1:
             raise AssertionError(f"NoDuplicateInFlight violated: {abs_now}")
-        if abs_now["tag"] in {"Failed", "Conflict"} and abs_now["draft"] != abs_prev["submittedDraft"]:
+        if abs_now["tag"] in {"Failed", "PartialFailure", "Conflict"} and abs_now["draft"] != abs_prev["submittedDraft"]:
             raise AssertionError(f"PreserveInputOnFailure violated: {abs_prev} -> {abs_now}")
         if abs_now["tag"] == "Succeeded" and abs_now["committed"] != abs_now["lastSubmitted"]:
             raise AssertionError(f"StaleResponseNeverMutatesActive violated: {abs_now}")
@@ -701,7 +703,7 @@ def check_ui_mutation_refinement_property(step_fn) -> dict[str, int]:
             reach["edit_during_pending_blocked"] += 1
         if (
             isinstance(prev.mutation, formal_ui.Pending)
-            and isinstance(ev, (formal_ui.ServerOk, formal_ui.ServerErr, formal_ui.ServerConflict))
+            and isinstance(ev, (formal_ui.ServerOk, formal_ui.ServerErr, formal_ui.ServerPartialErr, formal_ui.ServerConflict))
             and ev.req_id != prev.mutation.req_id
         ):
             if state != prev:
@@ -709,6 +711,8 @@ def check_ui_mutation_refinement_property(step_fn) -> dict[str, int]:
             reach["cancel_then_stale_ignored"] += 1
         if isinstance(prev.mutation, formal_ui.Pending) and isinstance(ev, formal_ui.ServerErr) and ev.req_id == prev.mutation.req_id:
             reach["failed_preserves_input"] += 1
+        if isinstance(prev.mutation, formal_ui.Pending) and isinstance(ev, formal_ui.ServerPartialErr) and ev.req_id == prev.mutation.req_id:
+            reach["partial_failure_preserves_input"] += 1
         if isinstance(prev.mutation, formal_ui.Pending) and isinstance(ev, formal_ui.ServerConflict) and ev.req_id == prev.mutation.req_id:
             reach["conflict_preserves_input"] += 1
         if isinstance(prev.mutation, formal_ui.Succeeded) and prev.mutation.reversible and isinstance(ev, formal_ui.Undo):
@@ -962,6 +966,12 @@ class OpenDesignPropertiesTest(unittest.TestCase):
         self.assertIsInstance(mixed_verdict, formal_ui.ContrastVerified, f"mixed token sheet failed: {mixed_verdict}")
         broken_dark_override = mixed_shadcn_sheet.replace("--foreground: #f8fafc;", "--foreground: var(--missing-token);")
         self.assertIsInstance(formal_ui.verify_token_contrast_css(broken_dark_override), formal_ui.ContrastCounterexample)
+
+        hsl_fallback_sheet = """
+        :root { --bg: hsl(0, 0%, 100%); --fg: var(--custom-ink, hsl(222, 47%, 11%)); }
+        [data-theme="dark"] { --bg: hsl(222 47% 11%); --fg: hsla(210, 40%, 98%, 0.95); }
+        """
+        self.assertIsInstance(formal_ui.verify_token_contrast_css(hsl_fallback_sheet), formal_ui.ContrastVerified)
 
         def bv_skip_dark_token_contrast(css: str):
             light_only = css.split("@media", 1)[0].split('[data-theme="dark"]', 1)[0].split(".dark", 1)[0]
