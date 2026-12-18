@@ -2012,11 +2012,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797522168,
-        "narHash": "sha256-DS67b3IUeDbGEmlP7lESpHeYTBA7il1GXlXS087TonA=",
+        "lastModified": 1797608356,
+        "narHash": "sha256-R63KTb3bghmw2wzb7fOx5wif/phXS1qaQIG85ronoSc=",
         "owner": "nix-community",
         "repo": "emacs-overlay",
-        "rev": "687cb7fb16eca01deb07d2d5b77eb7c8dc7f7102",
+        "rev": "74bef1cbe562e03b31c344c0853af37079309c86",
         "type": "github"
       },
       "original": {
@@ -2313,11 +2313,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797494376,
-        "narHash": "sha256-9kvU/pltTNdNYwxFHzBo8eTdgXe9DHNOrC53Du0eyGQ=",
+        "lastModified": 1797582665,
+        "narHash": "sha256-v98PEb2M0uUA18WO+x8H0lDB19Ok/6cwaKKyvdsAj5E=",
         "owner": "kawarimidoll",
         "repo": "guard-and-guide",
-        "rev": "4820310860a9ff6bae38ffaf12b72db788dac9ff",
+        "rev": "4b3290ba6723372ceeb56daba576657b50010511",
         "type": "github"
       },
       "original": {
@@ -2401,11 +2401,11 @@
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1797499250,
-        "narHash": "sha256-Ok2HCXOsiHl3UUceh8AZQFVYEk6N9x+XtvEjAAg00S4=",
+        "lastModified": 1797597011,
+        "narHash": "sha256-4sg7DfKQmSZuhx3QFCCiKb2En+0GtFQ7ZxTDH7EtRN8=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "9a7d0a883d1da85d420eb58839fba7b857b213c7",
+        "rev": "42cab1c1feb37d6cb2d29e65a0d8fc0138753202",
         "type": "github"
       },
       "original": {
@@ -2446,11 +2446,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797509826,
-        "narHash": "sha256-Vz/wrjgbHQ0dSlqQFskfOnEV8NFQRIqYfczVIKUQEb8=",
+        "lastModified": 1797596787,
+        "narHash": "sha256-2yOeIp9ufMn318QgDknTQdAtS7doqdm8gMKU8M5Iqf8=",
         "owner": "natsukium",
         "repo": "mcp-servers-nix",
-        "rev": "ec0229875c8a5f664172a0e9227fea6192f20c75",
+        "rev": "9056865391f1635d198570a9d781a1ae0303fa42",
         "type": "github"
       },
       "original": {
@@ -2967,11 +2967,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797480117,
-        "narHash": "sha256-lauKomJqs/45WePoZhUFElnBoirugNm1PDMMEORbjFg=",
+        "lastModified": 1797566537,
+        "narHash": "sha256-+9lO1d64YhZBGSyHAU/Hj+gWbygmALB0By0OHX6G/Lc=",
         "owner": "takeokunn",
         "repo": "nur-packages",
-        "rev": "658821f604ab2a81586ca7eef29a9f6e1f3a4450",
+        "rev": "6325caa051ad500d2778c79d928112985349dd34",
         "type": "github"
       },
       "original": {
