@@ -6,7 +6,7 @@
 #
 #   $DSH_HOME/AGENTS.md          user-global instructions, dsh's counterpart of Claude Code's context
 #   $DSH_HOME/cordis.patch.yml   home-level patch layer, applied over every profile's own layer
-#   $DSH_HOME/skills             the skill tree Claude Code loads
+#   $DSH_HOME/skills             the dsh skill tree
 #
 # The patch also mounts the Claude Code hook bridge from the Nix store, so the guards need no
 # `dsh plugin` install. See guardHooks below.
@@ -280,5 +280,5 @@ in
 
   home.file.".dsh/AGENTS.md".source = "${ai-prompts}/dsh/AGENTS.md";
   home.file.".dsh/cordis.patch.yml".source = patchFile;
-  home.file.".dsh/skills".source = config.programs.agent-skills.targetBundlePaths.claude;
+  home.file.".dsh/skills".recursive = lib.mkForce false;
 }

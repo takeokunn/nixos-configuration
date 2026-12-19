@@ -96,7 +96,16 @@ runCommand "ai-prompts-invariants" { nativeBuildInputs = [ python3 ]; } ''
     done
   done
   for name in ${lib.escapeShellArgs (shared.commandNames ai-prompts)}; do
-    cmp ${ai-prompts}/codex/skills/"$name"/SKILL.md ${ai-prompts}/antigravity/skills/"$name"/SKILL.md
+    cmp ${ai-prompts}/pi/skills/"$name"/SKILL.md ${ai-prompts}/dsh/skills/"$name"/SKILL.md
+    cmp ${ai-prompts}/pi/skills/"$name"/SKILL.md ${ai-prompts}/antigravity/skills/"$name"/SKILL.md
+    if grep -qx 'disable-model-invocation: true' ${ai-prompts}/claude-code/commands/"$name".md; then
+      grep -qx 'disable-model-invocation: true' ${ai-prompts}/pi/skills/"$name"/SKILL.md
+      test -f ${ai-prompts}/codex/skills/"$name"/agents/openai.yaml
+      grep -qx '  allow_implicit_invocation: false' ${ai-prompts}/codex/skills/"$name"/agents/openai.yaml
+    else
+      if grep -qx 'disable-model-invocation: true' ${ai-prompts}/pi/skills/"$name"/SKILL.md; then exit 1; fi
+      test ! -e ${ai-prompts}/codex/skills/"$name"/agents/openai.yaml
+    fi
   done
   MCP_SPEC_FILE=${mcpSpecFile} \
   GBRAIN_BRIDGE=${lib.escapeShellArg (toString gbrainBridge)} \

@@ -34,8 +34,8 @@ in
   # bundle excludes the root's tests/, articles/ and evals/.
   programs.agent-skills.sources."yomiyasu".path = yomiyasu-skill;
   programs.agent-skills.sources."yomiyasu".subdir = "skills";
-  # Claude Code serves the commands as slash commands; Codex and pi reach them as skills, written
-  # per target (Codex's carry agents/openai.yaml, pi's carry disable-model-invocation). These sources
+  # Claude Code serves the commands as slash commands; the other agents use skills. Codex's carry
+  # agents/openai.yaml, while pi, dsh and Antigravity use disable-model-invocation. These sources
   # are directories of the input, not generated ones: agent-skills reads a source's directory during
   # evaluation, so a generated source is import-from-derivation, which fails when the machine cannot
   # build for the host being evaluated (a Mac evaluating the Linux host X13Gen2).
@@ -65,30 +65,29 @@ in
     "yomiyasu"
   ];
 
-  # Both variants of a command share its name, and a skill id must be unique across targets, so pi's
-  # are installed under pi/, which pi searches recursively.
+  # Codex searches nested skills; the other agents receive the shared flat command entries.
   programs.agent-skills.skills.explicit =
     let
       names = shared.commandNames ai-prompts;
     in
-    lib.genAttrs names (_: {
-      from = "codex-commands";
+    lib.genAttrs names (name: {
+      from = "pi-commands";
+      path = name;
       agents = [
-        "codex"
+        "pi"
         "antigravity"
+        "dsh"
       ];
     })
-    // lib.optionalAttrs isDarwin (
-      lib.listToAttrs (
-        map (name: {
-          name = "pi/${name}";
-          value = {
-            from = "pi-commands";
-            path = name;
-            agents = [ "pi" ];
-          };
-        }) names
-      )
+    // lib.listToAttrs (
+      map (name: {
+        name = "codex/${name}";
+        value = {
+          from = "codex-commands";
+          path = name;
+          agents = [ "codex" ];
+        };
+      }) names
     );
 
   programs.agent-skills.targets.antigravity = {
@@ -99,6 +98,11 @@ in
   programs.agent-skills.targets.codex = {
     enable = true;
     dest = codexSkillsDest;
+  };
+  programs.agent-skills.targets.dsh = {
+    enable = true;
+    structure = "link";
+    dest = ".dsh/skills";
   };
   # pi is installed only on darwin (home-manager/ai-tools/pi).
   programs.agent-skills.targets.pi.enable = isDarwin;
