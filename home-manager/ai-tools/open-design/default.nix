@@ -30,9 +30,9 @@ let
     agentModels.claude.model = "opus";
     designSystemId = "default";
     # Injected into every run's system prompt. The daemon applies designSystemId only to runs with no
-    # project, so this is the app-wide rule that a project's design system or reference/ files are binding.
+    # project, so this is the app-wide rule that a project's design system or imported repository is binding.
     customInstructions = lib.concatStringsSep " " [
-      "When the project has a design system, or files under reference/, they are the product's existing design system."
+      "Treat the project's design system and the existing tokens, components, and screens in an imported repository as the product's existing design system."
       "Use only their colors, fonts, type scale, and component classes."
       "Do not introduce a palette, typeface, gradient, or component style that they do not define."
       "If a needed value is missing, say so in the final message instead of inventing one."
