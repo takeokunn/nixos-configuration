@@ -1,0 +1,25 @@
+(defcmd kill_process (&rest args)
+  (| (^ps -ef) (^grep $args))
+  (| (^ps -ef) (^grep $args) (^awk "{print $2}") (^xargs kill -9 > "/dev/null" 2>&1)))
+
+(defcmd myip ()
+  (let ((address (concatenate 'string (capture (^curl -s "https://checkip.amazonaws.com")) "/32")))
+    (| (echo ,address) (^pbcopy))
+    (echo ,address)))
+
+(defcmd pass (&rest args)
+  (unless (^gpg-connect-agent "scd serialno" /bye > "/dev/null" 2>&1)
+    (^gpgconf --kill scdaemon > "/dev/null" 2>&1))
+  (^pass $args))
+
+(defcmd calculate_oidc_thumbprint (host)
+  (let ((jwks (capture
+                (| (^curl -s ,(format nil "https://~a/.well-known/openid-configuration" host))
+                   (^jq -r ".jwks_uri | split(\"/\")[2]")))))
+    (| (echo)
+       (^openssl s_client -servername ,jwks -showcerts -connect ,(format nil "~a:443" jwks) 2> "/dev/null")
+       (^sed -n -e "/BEGIN/h" -e "/BEGIN/,/END/H" -e "$x" -e "$p")
+       (^tail -n +2)
+       (^openssl x509 -fingerprint -noout)
+       (^sed -e "s/.*=//" -e "s/://g")
+       (^tr "ABCDEF" "abcdef"))))
