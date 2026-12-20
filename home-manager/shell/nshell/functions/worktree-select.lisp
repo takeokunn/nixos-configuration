@@ -8,9 +8,10 @@
 
 (defun ghq-workspace-list (repo)
   (if (probe-file (concatenate 'string repo "/.jj"))
-      (ghq-command-output
-        (list "jj" "-R" repo "--ignore-working-copy" "workspace" "list" "-T"
-              "if(name != \"default\", root ++ \"\\n\")"))
+      (or (ghq-optional-output
+            (list "jj" "-R" repo "--ignore-working-copy" "workspace" "list" "-T"
+                  "if(name != \"default\", root ++ \"\\n\")"))
+          "")
       ""))
 
 (defun ghq-switch-target ()

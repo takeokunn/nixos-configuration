@@ -1,14 +1,15 @@
 (defun ghq-merged-parents-p (repo base parents)
   (if (null parents)
       t
-      (and (zerop (length (ghq-command-output
-                            (list "jj" "-R" repo "--ignore-working-copy" "log" "--no-graph"
-                                  "-r" (format nil "~a ~~ ::~a" (first parents) base) "-T" "commit_id"))))
-           (ghq-merged-parents-p repo base (rest parents)))))
+      (let ((outside (ghq-optional-output
+                       (list "jj" "-R" repo "--ignore-working-copy" "log" "--no-graph"
+                             "-r" (format nil "~a ~~ ::~a" (first parents) base) "-T" "commit_id"))))
+        (and outside (zerop (length outside))
+             (ghq-merged-parents-p repo base (rest parents))))))
 
 (defun ghq-clean-signal (repo base path now)
   (when (uiop:file-exists-p (concatenate 'string path "/.jj/repo"))
-    (let* ((fields (ghq-command-output
+    (let* ((fields (ghq-optional-output
                      (list "jj" "-R" path "log" "--no-graph" "-r" "@" "-T"
                            "if(empty, parents.map(|c| c.commit_id()).join(\" \")) ++ \"\\t\" ++ committer.timestamp().format(\"%s\")")))
            (tab (position #\Tab fields))

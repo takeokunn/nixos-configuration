@@ -80,6 +80,23 @@ FZF_DEFAULT_OPTS='--filter=merged' nshell --command \
         '(progn (source $TEST_DEFINITIONS) (cd $TEST_WORKSPACE) (worktree_clean))'
 test -d "$workspace"
 test ! -e "$second"
+stale="$(nshell --command '(progn (source $TEST_DEFINITIONS) (__fzf_ghq_new_worktree $TEST_REPO "main@origin"))')"
+survivor="$(nshell --command '(progn (source $TEST_DEFINITIONS) (__fzf_ghq_new_worktree $TEST_REPO "main@origin"))')"
+printf 'stale\n' >"$stale/stale-change"
+jj -R "$stale" log --no-graph -r @ -T commit_id >/dev/null
+stale_name="$(basename "$stale")"
+jj -R "$workspace" --ignore-working-copy abandon "$stale_name@"
+if jj -R "$stale" log --no-graph -r @ -T commit_id >/dev/null 2>"$TMPDIR/stale-stderr"; then
+        printf 'expected a stale workspace\n' >&2
+        exit 1
+fi
+grep -F 'The working copy is stale' "$TMPDIR/stale-stderr"
+FZF_DEFAULT_OPTS='--filter=merged' nshell --command \
+        '(progn (source $TEST_DEFINITIONS) (cd $TEST_WORKSPACE) (worktree_clean))' 2>"$TMPDIR/clean-stderr"
+grep -F 'worktree_clean: removed 1, skipped 0' "$TMPDIR/clean-stderr"
+test -d "$workspace"
+test -d "$stale"
+test ! -e "$survivor"
 unnamed="$(nshell --command '(progn (source $TEST_DEFINITIONS) (cd $TEST_WORKSPACE) (worktree_new) (pwd))')"
 test -d "$unnamed"
 TEST_REMOVE="$unnamed" nshell --command \
@@ -98,20 +115,68 @@ nshell --command '(progn (source $TEST_DEFINITIONS) (__fzf_ghq_jj_refresh $TEST_
 updated="$(jj -R "$repo" --ignore-working-copy log --no-graph -r main@origin -T commit_id)"
 test "$first" != "$updated"
 
+mkdir -p "$TMPDIR/jj-stub"
+export REAL_JJ="$(command -v jj)"
+export JJ_STUB_LOG="$TMPDIR/jj-stub.log"
+cat >"$TMPDIR/jj-stub/jj" <<'EOF'
+#!/bin/sh
+case "${TEST_FAIL_MODE-}:$*" in
+  workspace-list:*' workspace list -T '*)
+    echo workspace-list-failed >>"$JJ_STUB_LOG"
+    exit 1 ;;
+  remote-list:*' git remote list')
+    echo remote-list-failed >>"$JJ_STUB_LOG"
+    exit 1 ;;
+  remote-list:*' git import')
+    echo import-ran >>"$JJ_STUB_LOG" ;;
+  merged:*' ~ ::'*' -T commit_id')
+    echo merged-query-failed >>"$JJ_STUB_LOG"
+    exit 1 ;;
+esac
+exec "$REAL_JJ" "$@"
+EOF
+chmod +x "$TMPDIR/jj-stub/jj"
+TEST_FAIL_MODE=workspace-list PATH="$TMPDIR/jj-stub:$PATH" nshell --command \
+        '(progn (source $TEST_DEFINITIONS) (if (string= (ghq-workspace-list $TEST_REPO) "") (true) (false)))'
+grep -Fx workspace-list-failed "$JJ_STUB_LOG"
+TEST_FAIL_MODE=remote-list PATH="$TMPDIR/jj-stub:$PATH" nshell --command \
+        '(progn (source $TEST_DEFINITIONS) (ghq-refresh-store $TEST_REPO))'
+grep -Fx remote-list-failed "$JJ_STUB_LOG"
+grep -Fx import-ran "$JJ_STUB_LOG"
+TEST_FAIL_MODE=merged PATH="$TMPDIR/jj-stub:$PATH" nshell --command \
+        '(progn (source $TEST_DEFINITIONS) (if (ghq-merged-parents-p $TEST_REPO "main@origin" (list "main@origin")) (false) (true)))'
+grep -Fx merged-query-failed "$JJ_STUB_LOG"
+
 printf 'dirty\n' >"$workspace/uncommitted"
 if nshell --command '(progn (source $TEST_DEFINITIONS) (__fzf_ghq_remove_jj_workspace $TEST_WORKSPACE))'; then
         exit 1
 fi
 test -f "$workspace/uncommitted"
-if nshell --command '(progn (source $TEST_DEFINITIONS) (cd $TEST_WORKSPACE) (worktree_rm))'; then
+if nshell --command '(progn (source $TEST_DEFINITIONS) (cd $TEST_WORKSPACE) (worktree_rm))' \
+        >"$TMPDIR/rm-dirty-stdout" 2>"$TMPDIR/rm-dirty-stderr"; then
         exit 1
 fi
-nshell --command '(progn (source $TEST_DEFINITIONS) (cd $TEST_WORKSPACE) (worktree_rm --force))'
+grep -F 'worktree_rm:' "$TMPDIR/rm-dirty-stderr"
+test ! -s "$TMPDIR/rm-dirty-stdout"
+nshell --command '(progn (source $TEST_DEFINITIONS) (cd $TEST_WORKSPACE) (worktree_rm --force))' \
+        >"$TMPDIR/rm-success-stdout" 2>"$TMPDIR/rm-success-stderr"
+grep -F 'worktree_rm: removed jj workspace' "$TMPDIR/rm-success-stderr"
+test ! -s "$TMPDIR/rm-success-stdout"
 test ! -e "$workspace"
 
 if nshell --command '(progn (source $TEST_DEFINITIONS) (__fzf_ghq_new_worktree $TEST_REPO "all()"))'; then
         exit 1
 fi
+orphan="$(nshell --command '(progn (source $TEST_DEFINITIONS) (__fzf_ghq_new_worktree $TEST_REPO "main@origin"))')"
+export TEST_ORPHAN="$orphan"
+jj -R "$repo" workspace forget default
+if nshell --command '(progn (source $TEST_DEFINITIONS) (cd $TEST_ORPHAN) (worktree_rm))' \
+        >"$TMPDIR/rm-stdout" 2>"$TMPDIR/rm-stderr"; then
+        exit 1
+fi
+grep -F 'worktree_rm: cannot find the default workspace' "$TMPDIR/rm-stderr"
+test ! -s "$TMPDIR/rm-stdout"
+test -f "$orphan/.jj/repo"
 
 cat >"$TMPDIR/bin/curl" <<'EOF'
 #!/bin/sh

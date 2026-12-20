@@ -14,13 +14,22 @@
     (if problem (progn (echo ,problem) (false)) (true))))
 
 (defcmd worktree_rm (&rest args)
-  (let ((root (capture (^jj workspace root)))
-        (repo (capture (^jj workspace root --name default))))
-    (if (__fzf_ghq_jj_workspace_p ,root)
-        (if (__fzf_ghq_remove_jj_workspace
-              ,root ,(if (or (member "-f" args :test #'string=)
-                             (member "--force" args :test #'string=))
-                         "force" ""))
-            (cd ,repo)
-            (false))
-        (progn (echo "worktree_rm: not inside a jj workspace") (false)))))
+  (let ((root (or (ghq-optional-output (list "jj" "workspace" "root")) "")))
+    (if (and (plusp (length root)) (__fzf_ghq_jj_workspace_p ,root))
+        (let ((repo (or (ghq-optional-output (list "jj" "workspace" "root" "--name" "default")) "")))
+          (if (zerop (length repo))
+              (progn
+                (format *error-output* "worktree_rm: cannot find the default workspace~%")
+                (false))
+              (let ((problem (handler-case
+                                 (ghq-remove-workspace root
+                                                       (if (or (member "-f" args :test #'string=)
+                                                               (member "--force" args :test #'string=))
+                                                           "force" ""))
+                               (error (condition) (princ-to-string condition)))))
+                (if problem
+                    (progn (format *error-output* "worktree_rm: ~a~%" problem) (false))
+                    (progn
+                      (format *error-output* "worktree_rm: removed jj workspace ~a~%" root)
+                      (cd ,repo))))))
+        (progn (format *error-output* "worktree_rm: not inside a jj workspace~%") (false)))))

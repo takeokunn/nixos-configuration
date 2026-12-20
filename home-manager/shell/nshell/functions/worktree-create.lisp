@@ -2,6 +2,12 @@
   (string-trim '(#\Newline #\Return)
                (uiop:run-program arguments :output :string :error-output :interactive)))
 
+(defun ghq-optional-output (arguments)
+  (handler-case
+      (string-trim '(#\Newline #\Return)
+                   (uiop:run-program arguments :output :string :error-output nil))
+    (error () nil)))
+
 (defun ghq-origin-p (lines)
   (and lines (or (uiop:string-prefix-p "origin " (first lines))
                  (ghq-origin-p (rest lines)))))
@@ -15,8 +21,7 @@
 (defun ghq-refresh-store (repo)
   (when (ghq-origin-p
           (uiop:split-string
-            (uiop:run-program (list "jj" "-R" repo "--ignore-working-copy" "git" "remote" "list")
-                              :output :string :error-output :interactive)
+            (or (ghq-optional-output (list "jj" "-R" repo "--ignore-working-copy" "git" "remote" "list")) "")
             :separator '(#\Newline)))
     (ghq-fetch-origin repo))
   (ghq-command-output (list "jj" "-R" repo "git" "import")))
