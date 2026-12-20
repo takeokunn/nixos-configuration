@@ -67,6 +67,7 @@
     nur-packages.inputs.nixpkgs.follows = "nixpkgs";
     git-bulk-clean.url = "github:takeokunn/git-bulk-clean/v0.6.1";
     git-bulk-clean.inputs.nixpkgs.follows = "nixpkgs";
+    nshell.url = "github:nerima-lisp/nshell/v0.9.1";
   };
 
   outputs =
@@ -83,7 +84,24 @@
         "x86_64-linux"
       ];
 
-      imports = [ treefmt-nix.flakeModule ];
+      imports = [
+        treefmt-nix.flakeModule
+        {
+          perSystem =
+            {
+              lib,
+              system,
+              pkgs,
+              inputs',
+              ...
+            }:
+            lib.mkIf (system != "aarch64-linux") {
+              checks.ghq-jj = pkgs.callPackage ./home-manager/shell/nshell/tests {
+                nshell = inputs'.nshell.packages.default;
+              };
+            };
+        }
+      ];
 
       flake.darwinConfigurations.M4-Max = import ./hosts/M4-Max { inherit inputs; };
       flake.nixosConfigurations.X13Gen2 = import ./hosts/X13Gen2 { inherit inputs; };
@@ -134,6 +152,7 @@
           inherit nur ai-tools;
 
           fish = ./home-manager/shell/fish; # needs nur
+          nshell = ./home-manager/shell/nshell;
           tmux = ./home-manager/shell/tmux; # needs nur
           bat = ./home-manager/shell/bat; # needs nur
           bottom = ./home-manager/shell/bottom;
