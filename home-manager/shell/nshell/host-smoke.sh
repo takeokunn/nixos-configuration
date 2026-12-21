@@ -126,9 +126,10 @@ tmux -L "$socket" send-keys -t interactive C-l
 wait_until_absent interactive HISTORY_MARKER
 tmux -L "$socket" send-keys -t interactive C-r
 tmux -L "$socket" send-keys -t interactive -l 'HISTORY_'
+wait_for interactive '履歴: HISTORY_'
 wait_for interactive 'HISTORY_%s'
 tmux -L "$socket" send-keys -t interactive Escape
-tmux -L "$socket" send-keys -t interactive C-c
+wait_until_absent interactive '履歴:'
 
 send_line interactive 'sleep 30'
 sleep 1
