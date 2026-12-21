@@ -24,6 +24,17 @@ in
     }
     (lib.optionalAttrs (options.programs ? nshell) {
       programs.nshell.enable = lib.mkIf supported true;
+      programs.nshell.package = lib.mkIf supported (
+        pkgs.buildEnv {
+          name = "nshell-profile";
+          paths = [ options.programs.nshell.package.default ];
+          pathsToLink = [
+            "/bin"
+            "/share/man"
+          ];
+          passthru.shellPath = "/bin/nshell";
+        }
+      );
     })
     (lib.mkIf supported {
       xdg.configFile."nshell/conf.d/".source = ./functions;
@@ -40,21 +51,22 @@ in
           ];
           text = ''
             export NSHELL_SMOKE_HISTORY_CHECK=${./check-import.py}
-          '' + builtins.readFile ./host-smoke.sh;
+            export NSHELL_SMOKE_EMACS_CHECK=${./emacs-smoke.el}
+          ''
+          + builtins.readFile ./host-smoke.sh;
         })
       ];
-      xdg.configFile."nshell/conf.d/gh-environment.lisp" = lib.mkIf (config.programs.gh.enable && host != null) {
-        text = ''
-          (multiple-value-bind (token stderr status)
-              (uiop:run-program '("gh" "auth" "token") :output :string :error-output :string :ignore-error-status t)
-            (declare (ignore stderr))
-            (when (zerop status)
-              (sb-posix:setenv "NIX_CONFIG"
-                               (concatenate 'string "access-tokens = ${lib.removePrefix "https://" host}="
-                                            (string-trim '(#\Newline #\Return) token))
-                               1)))
-        '';
-      };
+      xdg.configFile."nshell/conf.d/gh-environment.lisp" =
+        lib.mkIf (config.programs.gh.enable && host != null)
+          {
+            text = ''
+              (export ,(concatenate 'string "NIX_CONFIG=access-tokens = ${lib.removePrefix "https://" host}="
+                                    (string-trim '(#\Newline #\Return)
+                                                 (uiop:run-program '("gh" "auth" "token")
+                                                                   :output :string :error-output nil
+                                                                   :ignore-error-status t))))
+            '';
+          };
     })
   ];
 }
