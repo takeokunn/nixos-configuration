@@ -1,9 +1,13 @@
 (defun ghq-pick (input arguments)
-  (let ((selected (string-trim '(#\Newline #\Return)
-                               (uiop:run-program (cons "fzf" arguments)
-                                                 :input (make-string-input-stream input)
-                                                 :output :string :error-output :interactive
-                                                 :ignore-error-status t))))
+  (let ((selected
+          (string-trim '(#\Newline #\Return)
+                       (uiop:run-program
+                         (append (list "sh" "-c"
+                                       "input=$1; shift; printf '%s' \"$input\" | SHELL=$(command -v sh) fzf \"$@\""
+                                       "nshell-fzf" input)
+                                 arguments)
+                         :input :interactive :output :string :error-output :interactive
+                         :ignore-error-status t))))
     (unless (zerop (length selected)) selected)))
 
 (defun ghq-workspace-list (repo)
