@@ -11,13 +11,16 @@ in
     gid = 20;
     home = "/Users/${username}";
     shell = loginShell;
+    ignoreShellProgramCheck = true;
   };
-  programs.fish.enable = true;
   environment.shells = [
     nshellShell
     fishShell
   ];
-  environment.systemPackages = [ nshellShell ];
+  environment.systemPackages = [
+    nshellShell
+    fishShell
+  ];
 
   # kern.maxfiles/kern.maxfilesperproc are independent of launchd's own default
   # process rlimit (256 soft), so raising only the sysctl ceiling does nothing
