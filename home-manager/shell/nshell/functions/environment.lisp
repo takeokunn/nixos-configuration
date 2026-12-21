@@ -20,7 +20,13 @@
                           (string-trim '(#\Newline #\Return) socket)))))
 
 (abbr -a cat bat)
-(abbr -a ll "eza -la")
+(progn
+  (abbr -a eza "eza --git")
+  (abbr -a ls "eza --git")
+  (abbr -a ll "eza -la --git")
+  (abbr -a la "eza -a --git")
+  (abbr -a lt "eza --tree --git")
+  (abbr -a lla "eza -la --git"))
 (abbr -a cdd "cd ~/Desktop")
 (abbr -a make "make -j8")
 (abbr -a magit "emacsclient -nw --alternate-editor='' -e '(magit-status)'")

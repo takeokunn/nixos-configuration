@@ -14,7 +14,7 @@ scratch=$(mktemp -d)
 scratch=$(cd "$scratch" && pwd -P)
 socket="nshell-smoke-$$"
 trap 'tmux -L "$socket" kill-server 2>/dev/null || true; rm -rf "$scratch"' EXIT
-mkdir -p "$scratch/data"
+mkdir -p "$scratch/data" "$scratch/login-home"
 
 wait_for() {
         local pane=$1 expected=$2
@@ -49,7 +49,7 @@ send_line() {
 
 shell_path=$(command -v nshell)
 tmux -L "$socket" -f /dev/null new-session -d -x 240 -y 50 -s login \
-        env -i "HOME=$HOME" "USER=$USER" "$(command -v bash)" -c \
+        env -i "HOME=$scratch/login-home" "USER=$USER" "$(command -v bash)" -c \
         "exec -a -nshell \"\$1\"" login "$shell_path"
 send_line login 'command -v nix; command -v git; command -v jj; printf "LOGIN_%s\n" "COMPLETE"'
 wait_for login LOGIN_COMPLETE
@@ -154,6 +154,14 @@ sleep 1
 tmux -L "$socket" send-keys -t interactive C-c
 send_line interactive 'printf "FG_%s\n" "DONE"'
 wait_for interactive FG_DONE
+tmux -L "$socket" send-keys -t interactive C-l
+wait_until_absent interactive Stopped
+send_line interactive 'jobs; printf "AFTER_%s\n" "FG"'
+wait_for interactive AFTER_FG
+if tmux -L "$socket" capture-pane -p -t interactive | grep -i -q stopped; then
+        printf 'nshell-host-smoke: job remained stopped after fg\n' >&2
+        exit 1
+fi
 
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}' |
         nshell --mcp | jq -e 'select(.id == 1 and .result.protocolVersion != null)' >/dev/null
