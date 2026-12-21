@@ -153,9 +153,15 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocol
 if command -v claude >/dev/null; then
         nix_path=$(nshell -lc 'command -v nix')
         gh_path=$(nshell -lc 'command -v gh')
-        claude_result=$(timeout 180 nshell --command '(^claude -p --allowedTools Bash --output-format json "Use Bash to run command -v nix and command -v gh. Return both paths.")')
-        printf '%s\n' "$claude_result" | jq -e --arg nix "$nix_path" --arg gh "$gh_path" \
-                '.result | type == "string" and contains($nix) and contains($gh)' >/dev/null
+        if claude_result=$(timeout 180 nshell --command '(^claude -p --allowedTools Bash --output-format json "Use Bash to run command -v nix and command -v gh. Return both paths.")'); then
+                printf '%s\n' "$claude_result" | jq -e --arg nix "$nix_path" --arg gh "$gh_path" \
+                        '.result | type == "string" and contains($nix) and contains($gh)' >/dev/null
+        elif printf '%s\n' "$claude_result" | jq -e '.api_error == "no_credential"' >/dev/null 2>&1; then
+                printf 'nshell-host-smoke: Claude Code is not logged in; skipped\n' >&2
+        else
+                printf 'nshell-host-smoke: Claude Code failed\n' >&2
+                exit 1
+        fi
 else
         printf 'nshell-host-smoke: Claude Code is unavailable; skipped\n' >&2
 fi
