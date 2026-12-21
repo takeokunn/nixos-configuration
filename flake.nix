@@ -152,7 +152,12 @@
           inherit nur ai-tools;
 
           fish = ./home-manager/shell/fish; # needs nur
-          nshell = ./home-manager/shell/nshell;
+          nshell = {
+            imports = [
+              inputs.nshell.homeManagerModules.default
+              ./home-manager/shell/nshell
+            ];
+          };
           tmux = ./home-manager/shell/tmux; # needs nur
           bat = ./home-manager/shell/bat; # needs nur
           bottom = ./home-manager/shell/bottom;
@@ -192,6 +197,7 @@
           shell = {
             imports = [
               nur
+              inputs.nshell.homeManagerModules.default
               ./home-manager/shell/basic.nix
               ./home-manager/shell/advanced.nix
             ];
