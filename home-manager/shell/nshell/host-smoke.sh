@@ -63,7 +63,15 @@ tmux -L "$socket" new-session -d -x 240 -y 50 -s interactive \
         env -u NO_COLOR "XDG_DATA_HOME=$scratch/data" TERM=xterm-256color COLORTERM=truecolor "$shell_path"
 send_line interactive 'printf "PROMPT_%s\n" "READY"'
 wait_for interactive PROMPT_READY
-if ! tmux -L "$socket" capture-pane -e -p -t interactive | grep -Fq $'\033[38;2;189;147;249m'; then
+color_detected=false
+for ((attempt = 0; attempt < 100; attempt++)); do
+        if tmux -L "$socket" capture-pane -e -p -t interactive | grep -Fq $'\033[38;2;189;147;249m'; then
+                color_detected=true
+                break
+        fi
+        sleep 0.1
+done
+if ! "$color_detected"; then
         printf 'nshell-host-smoke: dracula prompt color not detected\n' >&2
         exit 1
 fi
