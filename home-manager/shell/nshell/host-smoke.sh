@@ -135,7 +135,11 @@ sleep 1
 tmux -L "$socket" send-keys -t interactive C-z
 send_line interactive 'jobs; printf "JOBS_%s\n" "DONE"'
 wait_for interactive JOBS_DONE
-tmux -L "$socket" capture-pane -p -t interactive | grep -i -q stopped
+if ! tmux -L "$socket" capture-pane -p -t interactive | grep -i -q stopped; then
+        tmux -L "$socket" capture-pane -p -t interactive >&2
+        printf 'nshell-host-smoke: stopped job not detected\n' >&2
+        exit 1
+fi
 send_line interactive fg
 sleep 1
 tmux -L "$socket" send-keys -t interactive C-c
