@@ -146,29 +146,29 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocol
         nshell --mcp | jq -e 'select(.id == 1 and .result.protocolVersion != null)' >/dev/null
 
 if command -v claude >/dev/null; then
-	nix_path=$(nshell -lc 'command -v nix')
-	gh_path=$(nshell -lc 'command -v gh')
-	claude_result=$(timeout 180 nshell --command '(^claude -p --allowedTools Bash --output-format json "Use Bash to run command -v nix and command -v gh. Return both paths.")')
-	printf '%s\n' "$claude_result" | jq -e --arg nix "$nix_path" --arg gh "$gh_path" \
-		'.result | type == "string" and contains($nix) and contains($gh)' >/dev/null
+        nix_path=$(nshell -lc 'command -v nix')
+        gh_path=$(nshell -lc 'command -v gh')
+        claude_result=$(timeout 180 nshell --command '(^claude -p --allowedTools Bash --output-format json "Use Bash to run command -v nix and command -v gh. Return both paths.")')
+        printf '%s\n' "$claude_result" | jq -e --arg nix "$nix_path" --arg gh "$gh_path" \
+                '.result | type == "string" and contains($nix) and contains($gh)' >/dev/null
 else
-	printf 'nshell-host-smoke: Claude Code is unavailable; skipped\n' >&2
+        printf 'nshell-host-smoke: Claude Code is unavailable; skipped\n' >&2
 fi
 
 if command -v codex >/dev/null; then
-	codex_events=$(
-		cd "$scratch/ghq/a/b/repo" || exit 1
-		timeout 180 nshell --command '(^codex exec --json "Run echo ok in the shell.")'
-	)
-	printf '%s\n' "$codex_events" | jq -se \
-		'any(.[]; .type == "item.completed" and .item.type == "command_execution" and .item.exit_code == 0 and (.item.aggregated_output | contains("ok")))' >/dev/null
+        codex_events=$(
+                cd "$scratch/ghq/a/b/repo" || exit 1
+                timeout 180 nshell --command '(^codex exec --json "Run echo ok in the shell.")'
+        )
+        printf '%s\n' "$codex_events" | jq -se \
+                'any(.[]; .type == "item.completed" and .item.type == "command_execution" and .item.exit_code == 0 and (.item.aggregated_output | contains("ok")))' >/dev/null
 else
-	printf 'nshell-host-smoke: Codex is unavailable; skipped\n' >&2
+        printf 'nshell-host-smoke: Codex is unavailable; skipped\n' >&2
 fi
 
 if [[ "$(uname -s)" == Darwin ]] && command -v emacs >/dev/null; then
-	NSHELL_SMOKE_SHELL="$shell_path" NSHELL_SMOKE_DATA="$scratch/data" \
-		timeout 30 emacs --batch --load "$NSHELL_SMOKE_EMACS_CHECK"
+        NSHELL_SMOKE_SHELL="$shell_path" NSHELL_SMOKE_DATA="$scratch/data" \
+                timeout 30 emacs --batch --load "$NSHELL_SMOKE_EMACS_CHECK"
 fi
 
 if "$check_login_shell"; then
