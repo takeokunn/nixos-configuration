@@ -67,7 +67,7 @@
     nur-packages.inputs.nixpkgs.follows = "nixpkgs";
     git-bulk-clean.url = "github:takeokunn/git-bulk-clean/v0.6.1";
     git-bulk-clean.inputs.nixpkgs.follows = "nixpkgs";
-    nshell.url = "github:nerima-lisp/nshell/v0.9.2";
+    nshell.url = "github:nerima-lisp/nshell/v0.9.3";
   };
 
   outputs =
