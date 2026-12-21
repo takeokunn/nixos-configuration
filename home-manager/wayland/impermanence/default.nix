@@ -16,6 +16,7 @@
 
       # Shell & terminal
       ".local/share/fish"
+      ".local/share/nshell"
       ".local/share/direnv"
       ".local/share/zoxide"
 

@@ -11,6 +11,7 @@
     inputs.nixvim.homeModules.nixvim
     inputs.agent-skills.homeManagerModules.default
     inputs.git-bulk-clean.homeManagerModules.default
+    inputs.nshell.homeManagerModules.default
   ];
   home-manager.extraSpecialArgs = {
     inherit system;
