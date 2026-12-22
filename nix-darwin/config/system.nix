@@ -1,6 +1,6 @@
 { config, username, ... }:
 let
-  loginShell = nshellShell;
+  loginShell = fishShell;
   nshellShell = config.home-manager.users.${username}.programs.nshell.package;
   fishShell = config.programs.fish.package;
 in
