@@ -129,6 +129,7 @@ rec {
     "takeokunn"
     "nerima-lisp"
     "nerima-games"
+    "neriba-works"
     "miseura"
     "takeokunn-private"
   ];
