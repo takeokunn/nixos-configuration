@@ -4,7 +4,23 @@
   programs.gitHooks.enable = true;
 
   programs.gitleaks.enable = true;
-  programs.gitleaks.settings.extend.useDefault = true;
+  programs.gitleaks.settings = {
+    extend.useDefault = true;
+    allowlists = [
+      {
+        description = "aitools redaction tests: PEM fixture whose body is a ~A format directive";
+        targetRules = [ "private-key" ];
+        regexTarget = "match";
+        regexes = [ "^-----BEGIN PRIVATE KEY-----~A-----END PRIVATE KEY-----" ];
+      }
+      {
+        description = "aitools redaction tests: truncated RSA PEM fixture";
+        targetRules = [ "private-key" ];
+        regexTarget = "match";
+        regexes = [ "^-----BEGIN RSA PRIVATE KEY----- MIIEow -----END RSA PRIVATE KEY----- after\"" ];
+      }
+    ];
+  };
 
   programs.git.enable = true;
   programs.git.lfs.enable = true;
