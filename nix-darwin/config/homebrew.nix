@@ -12,7 +12,6 @@
     "aquaskk"
     "arto-app/tap/arto"
     "claude"
-    "cleanshot"
     "clickup"
     "docker-desktop"
     "font-sketchybar-app-font"
