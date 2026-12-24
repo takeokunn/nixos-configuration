@@ -34,11 +34,10 @@ let
   nixMcpServers =
     (mcp-servers-nix.lib.evalModule pkgs {
       imports = [ (shared.browserMcpModule { inherit (config.home) homeDirectory; }) ];
-      programs.context7.enable = true;
     }).config.settings.servers;
 
   mcpServers = {
-    inherit (nixMcpServers) context7 playwright chrome-devtools;
+    inherit (nixMcpServers) playwright chrome-devtools;
   }
   // shared.mcpServers {
     inherit nurPkgs;

@@ -60,7 +60,6 @@ rec {
     }:
     (mcp-servers-nix.lib.evalModule pkgs {
       imports = [ (browserMcpModule { inherit homeDirectory; }) ];
-      programs.context7.enable = true;
       programs.slite.enable = true;
     }).config.settings.servers;
 

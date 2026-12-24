@@ -45,7 +45,6 @@ let
   };
 
   antigravityMcpServers = {
-    context7 = pickStdioServer nixMcpServers.context7;
     playwright = pickStdioServer nixMcpServers.playwright;
     chrome-devtools = pickStdioServer nixMcpServers.chrome-devtools;
     slite = {

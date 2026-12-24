@@ -50,7 +50,6 @@ let
   # disabled_tools is Codex-only, so it is added here rather than in shared.mcpServers, which Claude
   # Code also reads.
   codexMcpServers = {
-    context7 = pickMcpServer nixMcpServers.context7;
     playwright = pickMcpServer nixMcpServers.playwright;
     chrome-devtools = pickMcpServer nixMcpServers.chrome-devtools;
     slite = pickMcpServer nixMcpServers.slite // {

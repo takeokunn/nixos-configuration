@@ -9,7 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-BASE_STDIO_SERVERS = ("ast-grep", "chrome-devtools", "context7", "playwright")
+BASE_STDIO_SERVERS = ("ast-grep", "chrome-devtools", "playwright")
 SLITE_URL = "https://api.slite.com/mcp"
 GBRAIN_URL = "http://127.0.0.1:3131/mcp"
 AUTH_SCHEME = "Bearer"
@@ -218,7 +218,6 @@ def synthetic_valid_spec() -> dict:
         stdio = {
             "ast-grep": {"command": "/nix/store/x/bin/ast-grep-server"},
             "chrome-devtools": {"command": "/nix/store/x/bin/chrome-devtools-mcp", "args": ["--autoConnect"]},
-            "context7": {"command": "/nix/store/x/bin/context7-mcp"},
             "playwright": {"command": "/nix/store/x/bin/playwright-mcp", "args": ["--isolated"]},
         }
         if is_darwin:
@@ -308,7 +307,7 @@ def verify_p1_broken_variants(base_spec: dict) -> int:
     variants.append(("p1_mutating_server_in_allow", m))
 
     m = copy.deepcopy(base_spec)
-    m["darwin"]["claude"]["permissions"]["allow"].append("mcp__plugin_hm_context7")
+    m["darwin"]["claude"]["permissions"]["allow"].append("mcp__plugin_hm_playwright")
     variants.append(("p1_claude_agy_allow_drift", m))
 
     m = copy.deepcopy(base_spec)
