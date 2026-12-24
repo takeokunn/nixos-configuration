@@ -1,7 +1,7 @@
 {
-  "version": "0.3.0-rc.4",
+  "version": "0.3.0-rc.5",
   "hashes": {
-    "dsh-hooks-claude-code": "sha512-QEkNoksvK3/JpjJtsput8Mp2E6PshO+AQHqfSl0mfdtW33pKOAZh1Qe7c7iA7cFcvq6+Q+2rh8dZUbzFrKK2hQ==",
-    "dsh-hook-protocol": "sha512-BYLqvD5FtdpXJbfV5Kj2HLQ+eVCGdKks5KCeAlPP82+W1kz1IIiF9BQr+SeOiAYNoB5NAV3+8U+5M1BZSLhnNw=="
+    "dsh-hooks-claude-code": "sha512-907mRkzQK4cOMGGkJi5yaH1+UCVenkq98nCJwYa1wwbCM1cIJbF6TxwC1l3w6HokrkVYZivfEL1+0idsrkhcBQ==",
+    "dsh-hook-protocol": "sha512-jTHCxffonCxtNnyi/86atY/bOQ/KUj9eMSjSaDb48/DrYD3FCcNzn+czB99f82enzs2DKWGbIfAdH6fXOO875g=="
   }
 }
