@@ -1,6 +1,6 @@
 (export "NSHELL_GREETING=")
 (export "NSHELL_STATUS_LINE=off")
-(export "NSHELL_PROMPT={path} {status}")
+(export "NSHELL_PROMPT={vi-mode} {path} {status}")
 (export "NSHELL_PROMPT_OK=(*´ω｀*) < ")
 (export "NSHELL_PROMPT_ERROR=ಥ﹏ಥ < ")
 (export "NSHELL_PATH_STYLE=fish")

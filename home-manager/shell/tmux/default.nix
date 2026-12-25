@@ -68,7 +68,7 @@ in
   ];
 
   programs.tmux.extraConfig = ''
-    set-option -g default-command $SHELL
+    set-option -g default-command ${pkgs.fish}/bin/fish
     set-option -g display-panes-time 15000
     set-option -g status-position top
     set-option -g status-interval 1
