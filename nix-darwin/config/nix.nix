@@ -3,6 +3,8 @@ let
   caches = import ../../shared/nix-caches.nix;
 in
 {
+  nix.daemonProcessType = "Interactive";
+
   nix.optimise.automatic = true;
   nix.optimise.interval = [
     {
