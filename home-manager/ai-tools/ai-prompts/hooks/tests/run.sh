@@ -13,8 +13,13 @@
 #           "override" (exit 2 as written, exit 0 with the prefix; override_cmd replaces the
 #           prefixed form when a plain prefix would not reach the command)
 #   stderr  optional substring the blocking message must contain
+#   race    optional shell commands that run in the repo fixture, with the real jj, when the push scan
+#           first starts gitleaks, as if another workspace used jj during the scan
+#   churn   optional count: after each of the hook's first <churn> reads of the latest operation,
+#           an unrelated jj operation runs
 #   policy  optional tag of the policy change that set this expectation
 #   why     one-line reason
+# The repo fixture returns to its previous operation after every race or churn run.
 # Lines starting with # and blank lines are ignored. Push cases build a throwaway jj repository
 # with GitHub-shaped remote URLs; nothing is pushed and no network is used.
 #
@@ -139,9 +144,60 @@ j new imm
 j workspace rename main-checkout
 cd "$tmp"
 
+# Stand-ins that advance the operation log while the hook runs, then hand over to the real tool.
+real_jj=$(command -v jj)
+real_gitleaks=$(command -v "$GITLEAKS_BIN")
+shims=$tmp/shims
+mkdir -p "$shims"
+cat >"$shims/gitleaks" <<EOF
+#!$BASH
+if [[ -f "$tmp/race" ]]; then
+        mv "$tmp/race" "$tmp/race.ran"
+        (cd "$repo" && "$BASH" -euo pipefail "$tmp/race.ran") >"$tmp/race.log" 2>&1 || touch "$tmp/race.failed"
+fi
+exec "$real_gitleaks" "\$@"
+EOF
+cat >"$shims/jj" <<EOF
+#!$BASH
+status=0
+"$real_jj" "\$@" || status=\$?
+left=\$(<"$tmp/churn")
+if [[ " \$* " == *" op log "* && \$left -gt 0 ]]; then
+        echo \$((left - 1)) >"$tmp/churn"
+        "$real_jj" -R "$repo" --ignore-working-copy new --no-edit imm -m churn >"$tmp/race.log" 2>&1 ||
+                touch "$tmp/race.failed"
+fi
+exit \$status
+EOF
+chmod +x "$shims/gitleaks" "$shims/jj"
+
+latest_operation() {
+        jj -R "$repo" --ignore-working-copy op log --limit 1 --no-graph -T id
+}
+
 total_cases=0
 runs=0
 failed=0
+
+# run_raced <mode> <cwd> <event>: run the git hook while the operation log of the repo fixture moves.
+run_raced() {
+        local mode=$1 dir=$2 event=$3 before path=$PATH args=()
+        [[ $mode == claude ]] && args=(claude)
+        before=$(latest_operation)
+        rm -f "$tmp/race" "$tmp/race.ran" "$tmp/race.failed" "$tmp/race.log"
+        echo "$churn" >"$tmp/churn"
+        [[ -z $race ]] || printf '%s\n' "$race" >"$tmp/race"
+        [[ $churn -eq 0 ]] || path=$shims:$PATH
+        (cd "$dir" && printf '%s' "$event" |
+                PATH=$path GITLEAKS_BIN=$shims/gitleaks bash "$hook" ${args[@]+"${args[@]}"}) \
+                >"$tmp/out" 2>"$tmp/err" || status=$?
+        if [[ -f $tmp/race || -f $tmp/race.failed || $(latest_operation) == "$before" ]]; then
+                cat "$tmp/race.log" "$tmp/err" >&2 || true
+                echo "run.sh: the operation log did not move as case $id asks" >&2
+                exit 1
+        fi
+        j -R "$repo" --ignore-working-copy op restore "$before"
+}
 
 # run_one <hook> <mode> <cwd> <command> -> sets status, out, err
 run_one() {
@@ -159,6 +215,8 @@ run_one() {
                 fi
         elif [[ $kind == evaluator ]]; then
                 (cd "$dir" && printf '%s' "$event" | bash "$evaluator_hook") >"$tmp/out" 2>"$tmp/err" || status=$?
+        elif [[ -n $race || $churn -gt 0 ]]; then
+                run_raced "$mode" "$dir" "$event"
         elif [[ $mode == claude ]]; then
                 (cd "$dir" && printf '%s' "$event" | bash "$hook" claude) >"$tmp/out" 2>"$tmp/err" || status=$?
         else
@@ -197,10 +255,12 @@ while IFS= read -r line; do
                         and ((.hook // "git") | IN("git", "guard", "evaluator"))
                         and ((.mode // "both") | IN("claude", "codex", "both"))
                         and ((.cwd // "plain") | IN("plain", "tmp", "repo", "ws", "wssub", "renamed"))
+                        and ((.race // "") | type) == "string"
+                        and ((.churn // 0) | type) == "number"
                         and (.why | type) == "string"
                 then [.id, (.hook // "git"), (.mode // "both"), (.cwd // "plain"), .expect, .cmd,
                         (.override_cmd // ""), (.stderr // ""), (.tool // "Bash"), (.field // "file_path"),
-                        (.raw_event // "")] | @json
+                        (.raw_event // ""), (.race // ""), (.churn // 0)] | @json
                 else error("invalid case") end') || {
                 echo "run.sh: invalid case line: $line" >&2
                 exit 1
@@ -216,6 +276,8 @@ while IFS= read -r line; do
         event_tool=$(jq -r '.[8]' <<<"$fields")
         event_field=$(jq -r '.[9]' <<<"$fields")
         event_raw=$(jq -r '.[10]' <<<"$fields")
+        race=$(expand "$(jq -r '.[11]' <<<"$fields")")
+        churn=$(jq -r '.[12]' <<<"$fields")
         if [[ -z $override_cmd ]]; then
                 if [[ $kind == evaluator ]]; then override_cmd="ALLOW_EVALUATOR_EDIT=1 $cmd"; else override_cmd="ALLOW_DESTRUCTIVE_GIT=1 $cmd"; fi
         fi

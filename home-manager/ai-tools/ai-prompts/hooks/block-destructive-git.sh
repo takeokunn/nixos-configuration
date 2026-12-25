@@ -1201,8 +1201,8 @@ def scan_push():
     if leak_bin is None:
         block("gitleaks is unavailable.")
 
-    def jj(args, *, pinned=True):
-        result = run(base + (["--at-operation", operation] if pinned else [])
+    def jj_at(operation, args):
+        result = run(base + (["--at-operation", operation] if operation is not None else [])
                      + ["--ignore-working-copy", "--no-pager", "--color=never"] + args, cwd)
         if result.returncode != 0:
             block("jj could not derive or read the push revisions.")
@@ -1214,169 +1214,178 @@ def scan_push():
                              "-T", 'commit_id ++ "\\n"'], cwd)
         if result.returncode != 0:
             block("the working copy could not be snapshotted for the scan.")
-    operation = jj(["op", "log", "--limit", "1", "--no-graph", "-T", 'id ++ "\\n"'], pinned=False).strip()
-    if not re.fullmatch(r"[0-9a-f]{128}", operation):
-        block("the repository operation could not be identified.")
 
-    def config(name):
-        rows = [json.loads(line) for line in jj(["config", "list", "--include-defaults", name,
-                                                "-T", 'json(self) ++ "\\n"']).splitlines()]
-        rows = [row for row in rows if row["name"] == name and not row["is_overridden"]]
-        if len(rows) > 1:
-            block("ambiguous push configuration.")
-        return rows[0]["value"] if rows else None
+    def latest_operation():
+        operation = jj_at(None, ["op", "log", "--limit", "1", "--no-graph", "-T", 'id ++ "\\n"']).strip()
+        if not re.fullmatch(r"[0-9a-f]{128}", operation):
+            block("the repository operation could not be identified.")
+        return operation
 
-    remote_names = []
-    for line in jj(["git", "remote", "list"]).splitlines():
-        parts = line.split(None, 1)
-        if len(parts) != 2:
-            block("remote names could not be derived.")
-        remote_names.append(parts[0])
-    patterns = selected["remote"] or config("git.push")
-    if patterns is None:
-        patterns = remote_names if len(remote_names) == 1 else ["origin"]
-    if isinstance(patterns, str):
-        patterns = [patterns]
-    if not isinstance(patterns, list) or not patterns or any(not isinstance(p, str) for p in patterns):
-        block("push remotes could not be derived.")
-    remotes = set()
-    for pattern in patterns:
-        kind, separator, value = pattern.partition(":")
-        if not separator:
-            kind, value = "glob", pattern
-        if kind not in ("exact", "glob") or any(c in value for c in "|&~()'\""):
-            block("unsupported remote pattern; select a literal remote.")
-        matches = {name for name in remote_names if (name == value if kind == "exact"
-                                                    else fnmatch.fnmatchcase(name, value))}
-        if not matches:
-            block("the selected remote does not exist.")
-        remotes.update(matches)
+    def commits_to_push(operation):
+        def jj(args):
+            return jj_at(operation, args)
 
-    def refs(kind, patterns=()):
-        rows = [json.loads(line) for line in jj([kind, "list", "--all-remotes", "-T",
-                                                'json(self) ++ "\\n"', "--", *patterns]).splitlines()]
-        for row in rows:
-            if not isinstance(row, dict):
-                block("a reference could not be resolved.")
-            target = row.setdefault("target", [])
-            if not isinstance(target, list) or any(
-                    sha is not None and (not isinstance(sha, str)
-                                         or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", sha))
-                    for sha in target):
-                block("a reference could not be resolved.")
-            # jj serializes an absent ref as [null]. Keep null terms in multi-term conflicts.
-            if target == [None]:
-                row["target"] = []
-        return rows
+        def config(name):
+            rows = [json.loads(line) for line in jj(["config", "list", "--include-defaults", name,
+                                                    "-T", 'json(self) ++ "\\n"']).splitlines()]
+            rows = [row for row in rows if row["name"] == name and not row["is_overridden"]]
+            if len(rows) > 1:
+                block("ambiguous push configuration.")
+            return rows[0]["value"] if rows else None
 
-    all_refs = {kind: refs(kind) for kind in ("bookmark", "tag")}
+        remote_names = []
+        for line in jj(["git", "remote", "list"]).splitlines():
+            parts = line.split(None, 1)
+            if len(parts) != 2:
+                block("remote names could not be derived.")
+            remote_names.append(parts[0])
+        patterns = selected["remote"] or config("git.push")
+        if patterns is None:
+            patterns = remote_names if len(remote_names) == 1 else ["origin"]
+        if isinstance(patterns, str):
+            patterns = [patterns]
+        if not isinstance(patterns, list) or not patterns or any(not isinstance(p, str) for p in patterns):
+            block("push remotes could not be derived.")
+        remotes = set()
+        for pattern in patterns:
+            kind, separator, value = pattern.partition(":")
+            if not separator:
+                kind, value = "glob", pattern
+            if kind not in ("exact", "glob") or any(c in value for c in "|&~()'\""):
+                block("unsupported remote pattern; select a literal remote.")
+            matches = {name for name in remote_names if (name == value if kind == "exact"
+                                                        else fnmatch.fnmatchcase(name, value))}
+            if not matches:
+                block("the selected remote does not exist.")
+            remotes.update(matches)
 
-    def resolve(revset, *, required=False):
-        ids = set(jj(["log", "-r", revset, "--no-graph", "-T", 'commit_id ++ "\\n"']).splitlines())
-        if (required and not ids) or any(not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", sha) for sha in ids):
-            block("push revisions could not be resolved.")
-        return ids
+        def refs(kind, patterns=()):
+            rows = [json.loads(line) for line in jj([kind, "list", "--all-remotes", "-T",
+                                                    'json(self) ++ "\\n"', "--", *patterns]).splitlines()]
+            for row in rows:
+                if not isinstance(row, dict):
+                    block("a reference could not be resolved.")
+                target = row.setdefault("target", [])
+                if not isinstance(target, list) or any(
+                        sha is not None and (not isinstance(sha, str)
+                                             or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", sha))
+                        for sha in target):
+                    block("a reference could not be resolved.")
+                # jj serializes an absent ref as [null]. Keep null terms in multi-term conflicts.
+                if target == [None]:
+                    row["target"] = []
+            return rows
 
-    direct = set()
-    for revset in selected["change"]:
-        direct.update(resolve(revset, required=True))
-    revision_ids = set()
-    for revset in selected["revision"]:
-        revision_ids.update(resolve(revset, required=True))
-    named = {kind: set() for kind in ("bookmark", "tag")}
-    for kind in ("bookmark", "tag"):
-        for pattern in selected[kind]:
-            rows = refs(kind, [pattern])
-            if not rows:
-                block("the selected reference does not exist.")
-            named[kind].update(row["name"] for row in rows)
-    working_copy = resolve("@", required=True) if snapshot else set()
-    commits = set()
-    pushed_bookmarks = {}
-    for remote in remotes:
-        targets = set(direct)
-        default_ids = None
-        if not explicit and mode is None:
-            expression = config("revsets.git-push")
-            if not isinstance(expression, str) or not expression:
-                block("the default push revset could not be resolved.")
-            # jj substitutes the remote symbol, but not quoted text or the remote= argument name.
-            expression = re.sub(r'"(?:\\.|[^"\\])*"|\x27(?:\\.|[^\x27\\])*\x27|\bremote\b(?!\s*=)',
-                                lambda m: json.dumps(remote) if m.group() == "remote" else m.group(), expression)
-            default_ids = resolve(expression)
-        known = set()
-        for kind, rows in all_refs.items():
-            local = {row["name"]: row["target"] for row in rows if "remote" not in row}
-            remote_refs = {row["name"]: row["target"] for row in rows if row.get("remote") == remote}
-            tracked = {row["name"] for row in rows if row.get("remote") == remote and "tracking_target" in row}
-            # A conflicted remote ref does not establish which ancestors the remote has.
-            known.update(sha for ids in remote_refs.values() if len(ids) <= 1 for sha in ids)
-            names = set(named[kind])
-            if mode == "--all":
-                names.update(local)
-                names.update(tracked)
-            elif mode == "--tracked":
-                names.update(tracked)
-            elif mode == "--deleted":
-                names.update(name for name in tracked if not local.get(name))
-            for name, ids in local.items():
-                if explicit and set(ids) & revision_ids:
-                    names.add(name)
-                elif not explicit and mode is None and name in tracked and set(ids) & default_ids:
-                    names.add(name)
-            if kind == "bookmark":
-                pushed_bookmarks[remote] = set(names)
-            for name in names:
-                ids = local.get(name, [])
-                if len(ids) > 1 or len(remote_refs.get(name, [])) > 1:
-                    block("a selected reference is conflicted.")
-                targets.update(ids)
-        if targets:
-            target_expr = "(" + "|".join(sorted(targets)) + ")"
-            resolve(target_expr, required=True)
-            known_expr = "(" + "|".join(sorted(known)) + ")" if known else "root()"
-            remote_commits = resolve(known_expr + ".." + target_expr)
-            if working_copy and resolve("::" + target_expr) & working_copy:
-                block("the push would snapshot a working-copy target. Run jj commit <paths> -m <message>, then push @-.")
-            commits.update(remote_commits)
+        all_refs = {kind: refs(kind) for kind in ("bookmark", "tag")}
 
-    # A remote whose every push URL is github.com/<trusted owner>/... may receive any bookmark.
-    # Elsewhere (another owner, another host, or a URL that cannot be read) the remote's default
-    # branch needs the override: the HEAD it last advertised, and main and master in any case.
-    trusted_owners = {owner.lower() for owner in
-                      re.split(r"[\s,]+", os.environ.get("AGENT_TRUSTED_GITHUB_OWNERS", "")) if owner}
-    root = run(base + ["--ignore-working-copy", "--no-pager", "--color=never", "git", "root"], cwd)
-    git_dir = root.stdout.decode("utf-8", errors="surrogateescape").strip() if root.returncode == 0 else ""
+        def resolve(revset, *, required=False):
+            ids = set(jj(["log", "-r", revset, "--no-graph", "-T", 'commit_id ++ "\\n"']).splitlines())
+            if (required and not ids) or any(not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", sha) for sha in ids):
+                block("push revisions could not be resolved.")
+            return ids
 
-    def git_lines(args):
-        if not git_dir:
-            return []
-        try:
-            result = run(["git", "--git-dir=" + git_dir] + args, cwd)
-        except OSError:
-            return []
-        if result.returncode != 0:
-            return []
-        return result.stdout.decode("utf-8", errors="surrogateescape").splitlines()
+        direct = set()
+        for revset in selected["change"]:
+            direct.update(resolve(revset, required=True))
+        revision_ids = set()
+        for revset in selected["revision"]:
+            revision_ids.update(resolve(revset, required=True))
+        named = {kind: set() for kind in ("bookmark", "tag")}
+        for kind in ("bookmark", "tag"):
+            for pattern in selected[kind]:
+                rows = refs(kind, [pattern])
+                if not rows:
+                    block("the selected reference does not exist.")
+                named[kind].update(row["name"] for row in rows)
+        working_copy = resolve("@", required=True) if snapshot else set()
+        commits = set()
+        pushed_bookmarks = {}
+        for remote in remotes:
+            targets = set(direct)
+            default_ids = None
+            if not explicit and mode is None:
+                expression = config("revsets.git-push")
+                if not isinstance(expression, str) or not expression:
+                    block("the default push revset could not be resolved.")
+                # jj substitutes the remote symbol, but not quoted text or the remote= argument name.
+                expression = re.sub(r'"(?:\\.|[^"\\])*"|\x27(?:\\.|[^\x27\\])*\x27|\bremote\b(?!\s*=)',
+                                    lambda m: json.dumps(remote) if m.group() == "remote" else m.group(), expression)
+                default_ids = resolve(expression)
+            known = set()
+            for kind, rows in all_refs.items():
+                local = {row["name"]: row["target"] for row in rows if "remote" not in row}
+                remote_refs = {row["name"]: row["target"] for row in rows if row.get("remote") == remote}
+                tracked = {row["name"] for row in rows if row.get("remote") == remote and "tracking_target" in row}
+                # A conflicted remote ref does not establish which ancestors the remote has.
+                known.update(sha for ids in remote_refs.values() if len(ids) <= 1 for sha in ids)
+                names = set(named[kind])
+                if mode == "--all":
+                    names.update(local)
+                    names.update(tracked)
+                elif mode == "--tracked":
+                    names.update(tracked)
+                elif mode == "--deleted":
+                    names.update(name for name in tracked if not local.get(name))
+                for name, ids in local.items():
+                    if explicit and set(ids) & revision_ids:
+                        names.add(name)
+                    elif not explicit and mode is None and name in tracked and set(ids) & default_ids:
+                        names.add(name)
+                if kind == "bookmark":
+                    pushed_bookmarks[remote] = set(names)
+                for name in names:
+                    ids = local.get(name, [])
+                    if len(ids) > 1 or len(remote_refs.get(name, [])) > 1:
+                        block("a selected reference is conflicted.")
+                    targets.update(ids)
+            if targets:
+                target_expr = "(" + "|".join(sorted(targets)) + ")"
+                resolve(target_expr, required=True)
+                known_expr = "(" + "|".join(sorted(known)) + ")" if known else "root()"
+                remote_commits = resolve(known_expr + ".." + target_expr)
+                if working_copy and resolve("::" + target_expr) & working_copy:
+                    block("the push would snapshot a working-copy target. Run jj commit <paths> -m <message>, then push @-.")
+                commits.update(remote_commits)
 
-    for remote in sorted(remotes):
-        owners = {github_owner(url) for url in git_lines(["remote", "get-url", "--push", "--all", remote])}
-        if owners and None not in owners and owners <= trusted_owners:
-            continue
-        defaults = {"main", "master"}
-        head = git_lines(["symbolic-ref", "-q", "refs/remotes/" + remote + "/HEAD"])
-        prefix = "refs/remotes/" + remote + "/"
-        if len(head) == 1 and head[0].startswith(prefix):
-            defaults.add(head[0][len(prefix):])
-        hit = sorted(pushed_bookmarks.get(remote, set()) & defaults)
-        if hit and not override:
-            again = ("cd " + lead_cd + " && " if lead_cd is not None else "") \
-                + "ALLOW_DESTRUCTIVE_GIT=1 " + shlex.join(argv)
-            print("jj git push blocked (ORCH-P005): remote " + json.dumps(remote)
-                  + " is not a repository of a trusted GitHub owner, and this push updates its default branch "
-                  + ", ".join(hit) + ".\nOnly when the user asked for this push, rerun it with the override"
-                  + " (the secret scan still runs):\n  " + again, file=sys.stderr)
-            raise SystemExit(2)
+        # A remote whose every push URL is github.com/<trusted owner>/... may receive any bookmark.
+        # Elsewhere (another owner, another host, or a URL that cannot be read) the remote's default
+        # branch needs the override: the HEAD it last advertised, and main and master in any case.
+        trusted_owners = {owner.lower() for owner in
+                          re.split(r"[\s,]+", os.environ.get("AGENT_TRUSTED_GITHUB_OWNERS", "")) if owner}
+        root = run(base + ["--ignore-working-copy", "--no-pager", "--color=never", "git", "root"], cwd)
+        git_dir = root.stdout.decode("utf-8", errors="surrogateescape").strip() if root.returncode == 0 else ""
+
+        def git_lines(args):
+            if not git_dir:
+                return []
+            try:
+                result = run(["git", "--git-dir=" + git_dir] + args, cwd)
+            except OSError:
+                return []
+            if result.returncode != 0:
+                return []
+            return result.stdout.decode("utf-8", errors="surrogateescape").splitlines()
+
+        for remote in sorted(remotes):
+            owners = {github_owner(url) for url in git_lines(["remote", "get-url", "--push", "--all", remote])}
+            if owners and None not in owners and owners <= trusted_owners:
+                continue
+            defaults = {"main", "master"}
+            head = git_lines(["symbolic-ref", "-q", "refs/remotes/" + remote + "/HEAD"])
+            prefix = "refs/remotes/" + remote + "/"
+            if len(head) == 1 and head[0].startswith(prefix):
+                defaults.add(head[0][len(prefix):])
+            hit = sorted(pushed_bookmarks.get(remote, set()) & defaults)
+            if hit and not override:
+                again = ("cd " + lead_cd + " && " if lead_cd is not None else "") \
+                    + "ALLOW_DESTRUCTIVE_GIT=1 " + shlex.join(argv)
+                print("jj git push blocked (ORCH-P005): remote " + json.dumps(remote)
+                      + " is not a repository of a trusted GitHub owner, and this push updates its default branch "
+                      + ", ".join(hit) + ".\nOnly when the user asked for this push, rerun it with the override"
+                      + " (the secret scan still runs):\n  " + again, file=sys.stderr)
+                raise SystemExit(2)
+
+        return commits
 
     def locations(diff):
         mapping = {}
@@ -1412,6 +1421,8 @@ def scan_push():
                     new_line += 1
         return mapping
 
+    operation = latest_operation()
+    commits = commits_to_push(operation)
     findings = []
     with tempfile.TemporaryDirectory(prefix="jj-push-scan-") as scratch:
         report = os.path.join(scratch, "report.json")
@@ -1422,7 +1433,7 @@ def scan_push():
         if os.path.isfile(user_config):
             leak_args.extend(["--config", user_config])
         for commit in sorted(commits):
-            diff = jj(["diff", "--git", "--context", "0", "-r", commit])
+            diff = jj_at(operation, ["diff", "--git", "--context", "0", "-r", commit])
             mapping = locations(diff)
             # Only additions introduce content. Keep blank metadata/deletion lines so report
             # offsets stay valid; binary diffs contain no additions, as in gitleaks git mode.
@@ -1453,9 +1464,14 @@ def scan_push():
         for finding in findings:
             print(json.dumps(finding, ensure_ascii=True), file=sys.stderr)
         raise SystemExit(2)
-    current = jj(["op", "log", "--limit", "1", "--no-graph", "-T", 'id ++ "\\n"'], pinned=False).strip()
-    if current != operation:
-        block("the repository changed during the scan; retry the direct push.")
+    # jj shares one operation log across workspaces, and a commit id fixes the content it names.
+    for remaining in range(5, -1, -1):
+        current = latest_operation()
+        if current == operation:
+            return
+        if remaining == 0 or commits_to_push(current) != commits:
+            block("the repository changed during the scan; retry the direct push.")
+        operation = current
 
 
 try:
