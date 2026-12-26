@@ -186,7 +186,6 @@
 
           cargo = ./home-manager/development/cargo;
           doggo = ./home-manager/development/doggo;
-          lnav = ./home-manager/development/lnav;
           pandoc = ./home-manager/development/pandoc;
 
           # `nixvim` requires inputs.nixvim.homeModules.nixvim + nur.

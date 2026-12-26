@@ -5,7 +5,6 @@
   homebrew.onActivation.cleanup = "uninstall";
   homebrew.onActivation.extraFlags = [ "--force-cleanup" ];
   homebrew.brews = [
-    "pdfpc"
     "docker-credential-helper"
   ];
   homebrew.casks = [
@@ -18,11 +17,9 @@
     "google-chrome"
     "microsoft-excel"
     "raycast"
-    "sequel-ace"
     "sf-symbols"
     "slack"
     "slite"
-    "sublime-text"
     "zoom"
   ];
 }

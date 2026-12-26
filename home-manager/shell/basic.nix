@@ -21,7 +21,6 @@
   programs.bash.enable = true;
 
   home.packages = with pkgs; [
-    dasel
     unixtools.watch
     nix-output-monitor
   ];

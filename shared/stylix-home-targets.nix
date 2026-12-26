@@ -4,5 +4,4 @@
 {
   stylix.targets.kitty.enable = true;
   stylix.targets.bat.enable = true;
-  stylix.targets.k9s.enable = true;
 }

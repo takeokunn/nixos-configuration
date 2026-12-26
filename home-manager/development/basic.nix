@@ -7,9 +7,7 @@
 {
   imports = [
     ./modules/doggo
-    ./modules/lnav
     ./cargo
-    ./isucon
   ];
 
   # aitools is null on systems nur-packages' upstream flake doesn't build it for
@@ -19,9 +17,15 @@
     nurPkgs.paredit-cli
   ]
   ++ (with pkgs; [
-    devenv
     go
     gotools # goimports, used by emacs gofmt-command
+    shellcheck
+    sqlite
+    openssl
+    (python3.withPackages (ps: [
+      ps.pyyaml
+      ps.matplotlib
+    ]))
   ])
   ++ lib.optional (nurPkgs.aitools != null) nurPkgs.aitools;
 }

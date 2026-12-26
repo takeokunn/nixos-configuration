@@ -9,7 +9,6 @@ in
   imports = [
     ./pandoc
     ./doggo
-    ./lnav
     ./language-servers.nix
   ];
 

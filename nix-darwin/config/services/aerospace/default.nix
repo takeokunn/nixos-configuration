@@ -11,10 +11,7 @@ let
   workspaceApps = {
     "1" = [ "com.google.Chrome" ];
     "3" = [ "org.gnu.Emacs" ];
-    "4" = [
-      "com.lambdalisue.Arto"
-      "com.sequel-ace.sequel-ace"
-    ];
+    "4" = [ "com.lambdalisue.Arto" ];
     "6" = [
       "com.efoo.mediator"
       "com.reinloom.app"
