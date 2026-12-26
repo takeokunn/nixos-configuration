@@ -308,7 +308,7 @@
           treefmt.programs.shfmt.enable = true;
 
           devShells.default = pkgs.mkShell {
-            packages = with pkgs; [ nixd ];
+            packages = [ (import ./shared/nixd.nix pkgs) ];
           };
         };
     };

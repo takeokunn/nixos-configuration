@@ -4,7 +4,7 @@
     gopls
     typescript-language-server
     rust-analyzer
-    nixd
+    (import ../../shared/nixd.nix pkgs)
     bash-language-server
   ];
 }

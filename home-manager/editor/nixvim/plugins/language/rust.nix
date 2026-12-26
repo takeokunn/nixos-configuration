@@ -11,6 +11,8 @@
           # then on x86_64-linux ("Buffer ... newer than edits"). nixvim byte-compiles plugins, so the plugin is
           # always built here rather than substituted from cache.nixos.org. Recheck after version bumps.
           doCheck = false;
+          # These inputs serve only the skipped check, and lldb among them fails to build on aarch64-darwin.
+          nativeCheckInputs = [ ];
         });
       }).overrideAttrs
         (_: {
