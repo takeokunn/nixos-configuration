@@ -3,7 +3,9 @@
 # with ALLOW_GH_MERGE unset, 0 and 1; prints "allow|block <env> <command>" lines.
 set -uo pipefail
 policy=$(sed -n "/^check_agent_command() {/,/^}/p" "$1")
-grep -q 'pr merge' <<<"$policy" || { echo "no merge policy in $1" >&2; exit 2; }
+grep -q 'pr merge' <<<"$policy" || {
+        echo "no merge policy in $1" >&2; exit 2
+}
 while IFS= read -r line; do
         read -ra words <<<"$line"
         for allow in unset 0 1; do
