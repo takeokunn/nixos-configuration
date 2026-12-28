@@ -11,6 +11,7 @@ from pathlib import Path
 
 BASE_STDIO_SERVERS = ("ast-grep", "chrome-devtools", "playwright")
 SLITE_URL = "https://api.slite.com/mcp"
+CLICKUP_URL = "https://mcp.clickup.com/mcp"
 GBRAIN_URL = "http://127.0.0.1:3131/mcp"
 AUTH_SCHEME = "Bearer"
 GBRAIN_PREFIX = "gbrain_"
@@ -22,6 +23,10 @@ CLICKUP_DESTRUCTIVE = (
     "clickup_delete_chat_message",
     "clickup_merge_tasks",
 )
+REMOTE_OAUTH_SERVERS = {
+    "slite": (SLITE_URL, SLITE_DESTRUCTIVE),
+    "clickup": (CLICKUP_URL, CLICKUP_DESTRUCTIVE),
+}
 OPEN_DESIGN_READONLY = (
     "list_projects",
     "list_skills",
@@ -94,7 +99,7 @@ def verify_mcp_parity_model(spec: dict) -> dict[str, int]:
     for host_name, host in sorted(spec.items()):
         is_darwin = bool(host["isDarwin"])
         stdio_servers = set(BASE_STDIO_SERVERS) | ({"open-design"} if is_darwin else set())
-        expected_servers = stdio_servers | {"gbrain", "slite"}
+        expected_servers = stdio_servers | {"gbrain"} | set(REMOTE_OAUTH_SERVERS)
 
         act_names = set(host.get("activationNames") or ())
         required_act = {"antigravitySettings", "codexMutableSettings"} | (
@@ -139,13 +144,20 @@ def verify_mcp_parity_model(spec: dict) -> dict[str, int]:
             else:
                 counts["cross_platform_stdio_server"] += 1
 
-        claude_slite = host["claude"]["mcpServers"]["slite"].get("url")
-        codex_slite = host["codex"]["mcpServers"]["slite"].get("url")
-        agy_slite_cfg = host["antigravity"]["mcpServers"]["slite"]
-        agy_slite = agy_slite_cfg.get("serverUrl") or agy_slite_cfg.get("url")
-        if not (claude_slite == codex_slite == agy_slite == SLITE_URL):
-            raise AssertionError(f"{host_name} slite URL mismatch: {claude_slite}, {codex_slite}, {agy_slite}")
-        counts["remote_oauth_http_server"] += 1
+        for srv, (url, destructive) in REMOTE_OAUTH_SERVERS.items():
+            claude_url = host["claude"]["mcpServers"][srv].get("url")
+            codex_cfg = host["codex"]["mcpServers"][srv]
+            agy_cfg = host["antigravity"]["mcpServers"][srv]
+            agy_url = agy_cfg.get("serverUrl") or agy_cfg.get("url")
+            if not (claude_url == codex_cfg.get("url") == agy_url == url):
+                raise AssertionError(
+                    f"{host_name} {srv} URL mismatch: {claude_url}, {codex_cfg.get('url')}, {agy_url}"
+                )
+            if set(codex_cfg.get("disabled_tools") or ()) != set(destructive):
+                raise AssertionError(f"{host_name} codex {srv} disabled_tools mismatch")
+            if set(agy_cfg.get("disabledTools") or ()) != set(destructive):
+                raise AssertionError(f"{host_name} antigravity {srv} disabledTools mismatch")
+            counts["remote_oauth_http_server"] += 1
 
         claude_gb = host["claude"]["mcpServers"]["gbrain"]
         codex_gb = host["codex"]["mcpServers"]["gbrain"]
@@ -170,11 +182,6 @@ def verify_mcp_parity_model(spec: dict) -> dict[str, int]:
         if expected_launchd is not None:
             counts["launchd_codex_home"] += 1
 
-        if set(host["codex"]["mcpServers"]["slite"].get("disabled_tools") or ()) != set(SLITE_DESTRUCTIVE):
-            raise AssertionError(f"{host_name} codex slite disabled_tools mismatch")
-        if set(agy_slite_cfg.get("disabledTools") or ()) != set(SLITE_DESTRUCTIVE):
-            raise AssertionError(f"{host_name} antigravity slite disabledTools mismatch")
-
         if is_darwin:
             if set(host["codex"]["mcpServers"]["open-design"].get("disabled_tools") or ()) != set(
                 OPEN_DESIGN_DESTRUCTIVE
@@ -190,6 +197,11 @@ def verify_mcp_parity_model(spec: dict) -> dict[str, int]:
             | {("open-design", t) for t in OPEN_DESIGN_DESTRUCTIVE}
             | {("clickup", t) for t in CLICKUP_DESTRUCTIVE}
         )
+        # parse_claude_mcp_rules drops the plugin prefix, but Claude Code matches the full tool name.
+        for srv, (_, destructive) in REMOTE_OAUTH_SERVERS.items():
+            missing = {f"mcp__plugin_hm_{srv}__{t}" for t in destructive} - set(host["claude"]["permissions"]["deny"])
+            if missing:
+                raise AssertionError(f"{host_name} claude deny lacks {sorted(missing)}")
         claude_mcp_deny = parse_claude_mcp_rules(host["claude"]["permissions"]["deny"])
         agy_perms = agy["permissions"] or {}
         agy_mcp_deny = parse_agy_mcp_rules(agy_perms.get("deny") or [])
@@ -225,16 +237,19 @@ def synthetic_valid_spec() -> dict:
         claude_mcp = {
             **copy.deepcopy(stdio),
             "slite": {"type": "http", "url": SLITE_URL},
+            "clickup": {"type": "http", "url": CLICKUP_URL},
             "gbrain": {"type": "http", "url": GBRAIN_URL, "headersHelper": "/nix/store/x-gbrain-mcp-headers"},
         }
         codex_mcp = {
             **copy.deepcopy(stdio),
             "slite": {"url": SLITE_URL, "disabled_tools": list(SLITE_DESTRUCTIVE)},
+            "clickup": {"url": CLICKUP_URL, "disabled_tools": list(CLICKUP_DESTRUCTIVE)},
             "gbrain": {"url": GBRAIN_URL, "http_headers_helper": "/nix/store/x-gbrain-mcp-headers"},
         }
         agy_mcp = {
             **copy.deepcopy(stdio),
             "slite": {"serverUrl": SLITE_URL, "disabledTools": list(SLITE_DESTRUCTIVE)},
+            "clickup": {"serverUrl": CLICKUP_URL, "disabledTools": list(CLICKUP_DESTRUCTIVE)},
             "gbrain": {"command": "/nix/store/x-gbrain-mcp-stdio"},
         }
         if is_darwin:
@@ -251,7 +266,7 @@ def synthetic_valid_spec() -> dict:
                 "permissions": {
                     "deny": [f"mcp__plugin_hm_slite__{t}" for t in SLITE_DESTRUCTIVE]
                     + [f"mcp__plugin_hm_open-design__{t}" for t in OPEN_DESIGN_DESTRUCTIVE]
-                    + [f"mcp__clickup__{t}" for t in CLICKUP_DESTRUCTIVE],
+                    + [f"mcp__plugin_hm_clickup__{t}" for t in CLICKUP_DESTRUCTIVE],
                     "allow": ["mcp__plugin_hm_gbrain", "mcp__plugin_hm_ast-grep"]
                     + [f"mcp__plugin_hm_open-design__{t}" for t in OPEN_DESIGN_READONLY],
                 },
@@ -297,6 +312,15 @@ def verify_p1_broken_variants(base_spec: dict) -> int:
     m = copy.deepcopy(base_spec)
     m["darwin"]["antigravity"]["permissions"]["deny"].remove("mcp(clickup/clickup_delete_task)")
     variants.append(("p1_missing_permission_deny", m))
+
+    m = copy.deepcopy(base_spec)
+    deny = m["darwin"]["claude"]["permissions"]["deny"]
+    deny[deny.index("mcp__plugin_hm_clickup__clickup_delete_task")] = "mcp__clickup__clickup_delete_task"
+    variants.append(("p1_claude_deny_without_plugin_prefix", m))
+
+    m = copy.deepcopy(base_spec)
+    m["darwin"]["codex"]["mcpServers"]["clickup"]["disabled_tools"] = ["clickup_delete_task"]
+    variants.append(("p1_missing_clickup_disabled_tool", m))
 
     m = copy.deepcopy(base_spec)
     m["darwin"]["antigravity"]["permissions"]["deny"].append("mcp(other/extra_tool)")

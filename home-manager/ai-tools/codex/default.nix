@@ -55,6 +55,9 @@ let
     slite = pickMcpServer nixMcpServers.slite // {
       disabled_tools = shared.slite.destructiveMcpTools;
     };
+    clickup = pickMcpServer nixMcpServers.clickup // {
+      disabled_tools = shared.clickup.destructiveMcpTools;
+    };
   }
   // sharedMcpServers
   // lib.optionalAttrs (sharedMcpServers ? open-design) {

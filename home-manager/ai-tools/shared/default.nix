@@ -61,6 +61,7 @@ rec {
     (mcp-servers-nix.lib.evalModule pkgs {
       imports = [ (browserMcpModule { inherit homeDirectory; }) ];
       programs.slite.enable = true;
+      programs.clickup.enable = true;
     }).config.settings.servers;
 
   mcpServers =

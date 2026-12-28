@@ -51,6 +51,10 @@ let
       serverUrl = nixMcpServers.slite.url;
       disabledTools = shared.slite.destructiveMcpTools;
     };
+    clickup = {
+      serverUrl = nixMcpServers.clickup.url;
+      disabledTools = shared.clickup.destructiveMcpTools;
+    };
   }
   // sharedMcpServers
   // lib.optionalAttrs (sharedMcpServers ? open-design) {
