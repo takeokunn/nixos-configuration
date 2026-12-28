@@ -25,7 +25,9 @@
 #
 # Environment: HOOK_SCRIPT, RULES_FILE, CASES_FILE (defaults: next to this file), GUARD_BIN
 # (guard-and-guide; required when guard cases exist), GITLEAKS_BIN (default: gitleaks on PATH),
-# JOBS (default 1): split the cases into this many runs, each with its own fixtures, at the same time.
+# JOBS (default 1): run the cases in this many workers at the same time. Each worker is started as
+# `--worker <claims> <fixtures>`: it copies the repositories in <fixtures> as its own and takes the next
+# case that no other worker has taken, where creating <claims>/<case number> takes that case.
 
 set -euo pipefail
 
@@ -34,7 +36,11 @@ hook=${HOOK_SCRIPT:-$here/../block-destructive-git.sh}
 evaluator_hook=${EVALUATOR_HOOK:-$here/../guard-evaluator.sh}
 rules=${RULES_FILE:-$here/../rules.toml}
 cases=${CASES_FILE:-$here/cases.jsonl}
+# The cases are read after this script has changed directory.
+[[ $cases == /* ]] || cases=$PWD/$cases
 guard=${GUARD_BIN:-}
+claims='' template=''
+if [[ ${1:-} == --worker ]]; then claims=$2 template=$3; fi
 
 for tool in jq perl python3 jj git; do
         command -v "$tool" >/dev/null || {
@@ -63,23 +69,6 @@ jobs=${JOBS:-1}
         echo "run.sh: JOBS must be a positive integer: $jobs" >&2
         exit 1
 }
-if ((jobs > 1)); then
-        awk -v jobs="$jobs" -v dir="$tmp" '!/^#/ && NF { print > (dir "/cases." (n++ % jobs)) }' "$cases"
-        want=$(awk '!/^#/ && NF { n++ } END { print n + 0 }' "$cases")
-        pids=()
-        for shard in "$tmp"/cases.*; do
-                JOBS=1 CASES_FILE=$shard "$BASH" "$here/run.sh" >"$shard.out" 2>&1 &
-                pids+=("$!")
-        done
-        bad=0
-        for pid in "${pids[@]}"; do wait "$pid" || bad=1; done
-        cat "$tmp"/cases.*.out
-        got=$(awk -F'[:,]' '/^cases: / { n += $2 } END { print n + 0 }' "$tmp"/cases.*.out)
-        echo "total cases: $got of $want in ${#pids[@]} runs"
-        [[ $bad -eq 0 && $got -eq $want && $want -gt 0 ]]
-        exit
-fi
-
 # Isolate jj and git from the caller's configuration.
 export HOME=$tmp/home
 export XDG_CONFIG_HOME=$HOME/.config
@@ -124,48 +113,79 @@ mk() {
         j bookmark create "$name" -r @
 }
 
-j git init --no-colocate "$repo"
-cd "$repo"
-printf 'base\n' >base.txt
-j commit -m base
-j bookmark create imm -r @-
-mk feature feature
-mk main main
-mk master master
-mk develop develop
-mk mine1 mine
-mk other1 other --config user.email=other@example.org --config user.name=Other
-# Assembled at run time so the repository's own secret scan does not flag this file.
-fake_token=ghp_$(printf '%s' Zq7Rk2Lm9Px4Tw8Vb3Nc6Hd1Fg5Js0Qa7Ye2Ux | cut -c1-36)
-mk leak "token = \"$fake_token\""
-j new imm
-j workspace add --name ws1 "$ws"
-mkdir -p "$ws/sub"
-# A workspace whose working copy is a child of feature, so editing feature would rebase it.
-j workspace add --name ws2 -r feature "$tmp/ws2"
+build_fixtures() {
+        j git init --no-colocate "$repo"
+        cd "$repo"
+        printf 'base\n' >base.txt
+        j commit -m base
+        j bookmark create imm -r @-
+        mk feature feature
+        mk main main
+        mk master master
+        mk develop develop
+        mk mine1 mine
+        mk other1 other --config user.email=other@example.org --config user.name=Other
+        # Assembled at run time so the repository's own secret scan does not flag this file.
+        fake_token=ghp_$(printf '%s' Zq7Rk2Lm9Px4Tw8Vb3Nc6Hd1Fg5Js0Qa7Ye2Ux | cut -c1-36)
+        mk leak "token = \"$fake_token\""
+        j new imm
+        j workspace add --name ws1 "$ws"
+        mkdir -p "$ws/sub"
+        # A workspace whose working copy is a child of feature, so editing feature would rebase it.
+        j workspace add --name ws2 -r feature "$tmp/ws2"
 
-j git remote add origin https://github.com/example-org/repo.git
-j git remote add trusted https://github.com/trusted-org/repo.git
-j git remote add trustedssh git@github.com:Trusted-Org/repo.git
-j git remote add trustedsshurl ssh://git@github.com/second-org/repo
-j git remote add headdev https://github.com/example-org/other.git
-j git remote add lookalike https://github.com.example.net/trusted-org/repo.git
-j git remote add pushurl https://github.com/trusted-org/repo.git --push-url https://github.com/example-org/repo.git
-j git remote add local "$tmp/remote.git"
-gitdir=$(jj --no-pager git root)
-# The remote's default branch, as `git clone` or `git remote set-head` records it.
-git --git-dir="$gitdir" symbolic-ref refs/remotes/headdev/HEAD refs/remotes/headdev/develop
+        j git remote add origin https://github.com/example-org/repo.git
+        j git remote add trusted https://github.com/trusted-org/repo.git
+        j git remote add trustedssh git@github.com:Trusted-Org/repo.git
+        j git remote add trustedsshurl ssh://git@github.com/second-org/repo
+        j git remote add headdev https://github.com/example-org/other.git
+        j git remote add lookalike https://github.com.example.net/trusted-org/repo.git
+        j git remote add pushurl https://github.com/trusted-org/repo.git --push-url https://github.com/example-org/repo.git
+        j git remote add local "$tmp/remote.git"
+        gitdir=$(jj --no-pager git root)
+        # The remote's default branch, as `git clone` or `git remote set-head` records it.
+        git --git-dir="$gitdir" symbolic-ref refs/remotes/headdev/HEAD refs/remotes/headdev/develop
 
-# A primary checkout whose workspace was renamed away from `default`.
-j git init --no-colocate "$renamed"
-cd "$renamed"
-printf 'base\n' >base.txt
-j commit -m base
-j bookmark create imm -r @-
-mk feature feature
-j new imm
-j workspace rename main-checkout
+        # A primary checkout whose workspace was renamed away from `default`.
+        j git init --no-colocate "$renamed"
+        cd "$renamed"
+        printf 'base\n' >base.txt
+        j commit -m base
+        j bookmark create imm -r @-
+        mk feature feature
+        j new imm
+        j workspace rename main-checkout
+}
+
+if [[ -n $template ]]; then
+        cp -Rp "$template/plain" "$template/repo" "$template/renamed" "$template/ws1" "$template/ws2" "$tmp"
+        # The copied git config still points `local` into the fixtures it was copied from.
+        j -R "$repo" --ignore-working-copy git remote set-url local "$tmp/remote.git"
+else
+        build_fixtures
+fi
 cd "$tmp"
+
+if ((jobs > 1)); then
+        want=$(awk '!/^#/ && NF { n++ } END { print n + 0 }' "$cases")
+        ((want > 0)) || {
+                echo 'run.sh: no cases ran' >&2
+                exit 1
+        }
+        mkdir "$tmp/claims"
+        pids=()
+        for ((n = 0; n < jobs && n < want; n++)); do
+                JOBS=1 CASES_FILE=$cases "$BASH" "$here/run.sh" --worker "$tmp/claims" "$tmp" >"$tmp/worker.$n.out" 2>&1 &
+                pids+=("$!")
+        done
+        bad=0
+        for pid in "${pids[@]}"; do wait "$pid" || bad=1; done
+        cat "$tmp"/worker.*.out
+        got=$(awk -F'[:,]' '/^cases: / { n += $2 } END { print n + 0 }' "$tmp"/worker.*.out)
+        echo "total cases: $got of $want in ${#pids[@]} runs"
+        [[ $bad -eq 0 && $got -eq $want ]]
+        exit
+fi
 
 # Stand-ins that advance the operation log while the hook runs, then hand over to the real tool.
 # Each names its own committer: jj refuses a commit equal to one made in the same second.
@@ -223,14 +243,9 @@ run_raced() {
         j -R "$repo" --ignore-working-copy op restore "$before"
 }
 
-# run_one <hook> <mode> <cwd> <command> -> sets status, out, err
+# run_one <hook> <mode> <cwd> <event> -> sets status, out, err
 run_one() {
-        local kind=$1 mode=$2 dir=$3 command=$4 event
-        if [[ -n ${event_raw:-} ]]; then
-                event=$event_raw
-        else
-                event=$(jq -nc --arg c "$command" --arg d "$dir" --arg t "${event_tool:-Bash}" --arg f "${event_field:-file_path}" '{tool_name: $t, tool_input: (if $t == "Bash" then {command: $c} else {($f): $c} end), cwd: $d}')
-        fi
+        local kind=$1 mode=$2 dir=$3 event=$4
         status=0
         if [[ $kind == guard ]]; then
                 (cd "$dir" && printf '%s' "$event" | "$guard" --config "$rules") >"$tmp/out" 2>"$tmp/err" || status=$?
@@ -262,19 +277,17 @@ fail() {
         printf 'FAIL %s [%s] %s\n  command: %s\n  stderr: %s\n' "$1" "$2" "$3" "$4" "$(head -c 400 "$tmp/err" | tr '\n' ' ')"
 }
 
-expand() {
-        local s=$1
-        s=${s//\{TMP\}/$tmp}
-        s=${s//\{PLAIN\}/$plain}
-        s=${s//\{REPO\}/$repo}
-        s=${s//\{WS\}/$ws}
-        printf '%s' "$s"
-}
-
-while IFS= read -r line; do
-        [[ $line =~ ^[[:space:]]*(#|$) ]] && continue
-        fields=$(printf '%s' "$line" | jq -er '
-                if (.id | type) == "string" and (.cmd | type) == "string"
+# Every case is validated and turned into its hook events here, in one jq run. Each case is `width`
+# NUL-terminated fields, in the order the loop below reads them.
+width=13
+jq -nR --raw-output0 --arg tmp "$tmp" --arg plain "$plain" --arg repo "$repo" --arg ws "$ws" --arg renamed "$renamed" '
+        def chomp: until(endswith("\n") | not; .[:-1]);
+        def expand: split("{TMP}") | join($tmp) | split("{PLAIN}") | join($plain)
+                | split("{REPO}") | join($repo) | split("{WS}") | join($ws);
+        def text: tostring | chomp;
+        [inputs | select(test("^\\s*(#|$)") | not) | . as $line
+        | try (fromjson
+                | if (.id | type) == "string" and (.cmd | type) == "string"
                         and (.expect | IN("allow", "block", "override"))
                         and ((.hook // "git") | IN("git", "guard", "evaluator"))
                         and ((.mode // "both") | IN("claude", "codex", "both"))
@@ -282,37 +295,47 @@ while IFS= read -r line; do
                         and ((.race // "") | type) == "string"
                         and ((.churn // 0) | type) == "number"
                         and (.why | type) == "string"
-                then [.id, (.hook // "git"), (.mode // "both"), (.cwd // "plain"), .expect, .cmd,
-                        (.override_cmd // ""), (.stderr // ""), (.tool // "Bash"), (.field // "file_path"),
-                        (.raw_event // ""), (.race // ""), (.churn // 0)] | @json
-                else error("invalid case") end') || {
-                echo "run.sh: invalid case line: $line" >&2
-                exit 1
-        }
-        id=$(jq -r '.[0]' <<<"$fields")
-        kind=$(jq -r '.[1]' <<<"$fields")
-        modes=$(jq -r '.[2]' <<<"$fields")
-        where=$(jq -r '.[3]' <<<"$fields")
-        expect=$(jq -r '.[4]' <<<"$fields")
-        cmd=$(expand "$(jq -r '.[5]' <<<"$fields")")
-        override_cmd=$(expand "$(jq -r '.[6]' <<<"$fields")")
-        want_err=$(jq -r '.[7]' <<<"$fields")
-        event_tool=$(jq -r '.[8]' <<<"$fields")
-        event_field=$(jq -r '.[9]' <<<"$fields")
-        event_raw=$(jq -r '.[10]' <<<"$fields")
-        race=$(expand "$(jq -r '.[11]' <<<"$fields")")
-        churn=$(jq -r '.[12]' <<<"$fields")
-        if [[ -z $override_cmd ]]; then
-                if [[ $kind == evaluator ]]; then override_cmd="ALLOW_EVALUATOR_EDIT=1 $cmd"; else override_cmd="ALLOW_DESTRUCTIVE_GIT=1 $cmd"; fi
+                then . else error("invalid case") end)
+          catch error("invalid case line: " + $line)]
+        # Raced and churn cases take the longest: sorted first, so that no worker starts one last.
+        | sort_by((.race // "") == "" and (.churn // 0) == 0) | .[]
+        | (.hook // "git") as $hook
+        | (.tool // "Bash" | text) as $tool
+        | (.field // "file_path" | text) as $field
+        | (.raw_event // "" | text) as $raw
+        | (.cmd | chomp | expand | chomp) as $cmd
+        | (.override_cmd // "" | text | expand | chomp) as $given
+        | (if $given != "" then $given
+           elif $hook == "evaluator" then "ALLOW_EVALUATOR_EDIT=1 " + $cmd
+           else "ALLOW_DESTRUCTIVE_GIT=1 " + $cmd end) as $override
+        | {plain: $plain, tmp: $tmp, repo: $repo, ws: $ws, wssub: ($ws + "/sub"), renamed: $renamed}[.cwd // "plain"] as $dir
+        | (if $tool == "" then "Bash" else $tool end) as $name
+        | def event($c):
+                if $raw != "" then $raw
+                else {tool_name: $name,
+                        tool_input: (if $name == "Bash" then {command: $c} else {(if $field == "" then "file_path" else $field end): $c} end),
+                        cwd: $dir} | tojson
+                end;
+          (.id | chomp), $hook, (.mode // "both"), .expect, $cmd, $override, (.stderr // "" | text), $tool,
+          (.race // "" | chomp | expand | chomp), (.churn // 0 | tostring), $dir, event($cmd), event($override)
+' "$cases" >"$tmp/plan" || {
+        echo "run.sh: cannot read the cases: $cases" >&2
+        exit 1
+}
+mapfile -d '' -t plan <"$tmp/plan"
+
+for ((at = 0; at < ${#plan[@]}; at += width)); do
+        if [[ -n $claims ]]; then
+                set -C
+                if : 2>/dev/null >"$claims/$((at / width))"; then set +C; else
+                        set +C
+                        continue
+                fi
         fi
-        case $where in
-        plain) dir=$plain ;;
-        tmp) dir=$tmp ;;
-        repo) dir=$repo ;;
-        ws) dir=$ws ;;
-        wssub) dir=$ws/sub ;;
-        renamed) dir=$renamed ;;
-        esac
+        fields=("${plan[@]:at:width}")
+        id=${fields[0]} kind=${fields[1]} modes=${fields[2]} expect=${fields[3]} cmd=${fields[4]}
+        override_cmd=${fields[5]} want_err=${fields[6]} event_tool=${fields[7]} race=${fields[8]}
+        churn=${fields[9]} dir=${fields[10]} event=${fields[11]} override_event=${fields[12]}
         if [[ $kind == guard ]]; then
                 [[ -n $guard ]] || {
                         echo "run.sh: case $id needs GUARD_BIN" >&2
@@ -324,7 +347,7 @@ while IFS= read -r line; do
         fi
         total_cases=$((total_cases + 1))
         for mode in $modes; do
-                run_one "$kind" "$mode" "$dir" "$cmd"
+                run_one "$kind" "$mode" "$dir" "$event"
                 got=$(outcome "$status")
                 want=$([[ $expect == allow ]] && echo allow || echo block)
                 if [[ $got != "$want" ]]; then
@@ -336,17 +359,18 @@ while IFS= read -r line; do
                         continue
                 fi
                 [[ $expect == allow || $kind == guard || $event_tool != Bash ]] && continue
-                run_one "$kind" "$mode" "$dir" "$override_cmd"
+                run_one "$kind" "$mode" "$dir" "$override_event"
                 got=$(outcome "$status")
                 want=$([[ $expect == override ]] && echo allow || echo block)
                 if [[ $got != "$want" ]]; then
                         fail "$id" "$mode" "with override prefix: expected $want, got $got" "$override_cmd"
                 fi
         done
-done <"$cases"
+done
 
 echo "cases: $total_cases, hook runs: $runs, failed: $failed"
-if [[ $total_cases -eq 0 || $runs -eq 0 ]]; then
+# A worker may find every case taken; the run that started it checks that all of them ran.
+if [[ -z $claims && ($total_cases -eq 0 || $runs -eq 0) ]]; then
         echo 'run.sh: no cases ran' >&2
         exit 1
 fi
