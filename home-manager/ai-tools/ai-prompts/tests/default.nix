@@ -83,6 +83,16 @@ runCommand "ai-prompts-invariants" { nativeBuildInputs = [ python3 ]; } ''
   id_prefix=S3- expect 2 '- [x] S1-01 | a | run: - | check: true'
   expect 1 "$(grep '^- \[' ${prompts}/long-run/template/items.md)"
   echo "long-run done.sh: 8 fixtures"
+  python3 -I ${./long_run/diff_done.py} ${prompts}/long-run/template/done.sh ${./long_run/oracle.txt} &
+  done_test=$!
+  python3 -I ${./long_run/diff_ready.py} ${prompts}/long-run/template/plan.py &
+  ready_test=$!
+  python3 -I ${./long_run/land_test.py} ${prompts}/long-run/template/land.py &
+  land_test=$!
+  python3 -I ${./long_run/lint_test.py} ${prompts}/long-run/template/plan.py
+  wait "$done_test"
+  wait "$ready_test"
+  wait "$land_test"
   CONTROL_CHART=${prompts}/long-run/template/control-chart.py python3 -I ${./control_chart_test.py}
   python3 -I ${./control_chart_mutants.py} ${prompts}/long-run/template/control-chart.py ${./control_chart_test.py}
   for file in claude-code/CLAUDE.md codex/AGENTS.md pi/AGENTS.md dsh/AGENTS.md antigravity/AGENTS.md; do
