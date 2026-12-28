@@ -1,0 +1,75 @@
+block unset pr merge 1
+block 0 pr merge 1
+allow 1 pr merge 1
+block unset pr merge 1 --squash
+block 0 pr merge 1 --squash
+allow 1 pr merge 1 --squash
+block unset pr merge 1 --admin
+block 0 pr merge 1 --admin
+block 1 pr merge 1 --admin
+block unset pr merge 1 --admin=true
+block 0 pr merge 1 --admin=true
+block 1 pr merge 1 --admin=true
+block unset pr -R example/repo merge 1
+block 0 pr -R example/repo merge 1
+allow 1 pr -R example/repo merge 1
+block unset pr --repo=example/repo merge 1 --admin
+block 0 pr --repo=example/repo merge 1 --admin
+block 1 pr --repo=example/repo merge 1 --admin
+block unset pr --squash merge 1
+block 0 pr --squash merge 1
+block 1 pr --squash merge 1
+allow unset pr view 1
+allow 0 pr view 1
+allow 1 pr view 1
+allow unset pr create --draft
+allow 0 pr create --draft
+allow 1 pr create --draft
+allow unset pr ready 1
+allow 0 pr ready 1
+allow 1 pr ready 1
+block unset repo delete example/repo
+block 0 repo delete example/repo
+block 1 repo delete example/repo
+allow unset repo view example/repo
+allow 0 repo view example/repo
+allow 1 repo view example/repo
+block unset auth token
+block 0 auth token
+block 1 auth token
+allow unset auth status
+allow 0 auth status
+allow 1 auth status
+block unset auth status --show-token
+block 0 auth status --show-token
+block 1 auth status --show-token
+block unset auth logout
+block 0 auth logout
+block 1 auth logout
+block unset alias set x y
+block 0 alias set x y
+block 1 alias set x y
+block unset extension install x
+block 0 extension install x
+block 1 extension install x
+block unset extension exec x
+block 0 extension exec x
+block 1 extension exec x
+block unset config get oauth_token
+block 0 config get oauth_token
+block 1 config get oauth_token
+allow unset config get editor
+allow 0 config get editor
+allow 1 config get editor
+allow unset release create v1
+allow 0 release create v1
+allow 1 release create v1
+allow unset issue comment 1
+allow 0 issue comment 1
+allow 1 issue comment 1
+block unset unknown-command
+block 0 unknown-command
+block 1 unknown-command
+block unset --repo example/repo pr merge 1
+block 0 --repo example/repo pr merge 1
+block 1 --repo example/repo pr merge 1

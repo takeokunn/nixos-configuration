@@ -94,7 +94,7 @@ check_agent_command() {
                 # The variable records the user's approval. An agent can set it unasked, so it stops an
                 # accidental merge, not a deliberate one.
                 [[ ${ALLOW_GH_MERGE-} == 1 ]] ||
-                        block "merging needs the user's approval. Ask the user; once they approve this merge, rerun the same command prefixed with ALLOW_GH_MERGE=1"
+                        block "merging needs approval: a repository under the user's own owners, a grant in the run's brief that names this merge, or the user's word. With one of these, rerun the same command prefixed with ALLOW_GH_MERGE=1. Without one, ask the user; in an unattended run, skip the item and record it"
                 for arg in "${sub_args[@]}"; do
                         [[ $arg == --admin || $arg == --admin=* ]] && block "--admin bypasses branch protection and is not allowed from agents"
                 done
