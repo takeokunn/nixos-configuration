@@ -24,7 +24,8 @@
 # with GitHub-shaped remote URLs; nothing is pushed and no network is used.
 #
 # Environment: HOOK_SCRIPT, RULES_FILE, CASES_FILE (defaults: next to this file), GUARD_BIN
-# (guard-and-guide; required when guard cases exist), GITLEAKS_BIN (default: gitleaks on PATH).
+# (guard-and-guide; required when guard cases exist), GITLEAKS_BIN (default: gitleaks on PATH),
+# JOBS (default 1): split the cases into this many runs, each with its own fixtures, at the same time.
 
 set -euo pipefail
 
@@ -56,6 +57,28 @@ export GITLEAKS_BIN
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/ai-hooks-test.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 tmp=$(cd "$tmp" && pwd -P)
+
+jobs=${JOBS:-1}
+[[ $jobs =~ ^[1-9][0-9]*$ ]] || {
+        echo "run.sh: JOBS must be a positive integer: $jobs" >&2
+        exit 1
+}
+if ((jobs > 1)); then
+        awk -v jobs="$jobs" -v dir="$tmp" '!/^#/ && NF { print > (dir "/cases." (n++ % jobs)) }' "$cases"
+        want=$(awk '!/^#/ && NF { n++ } END { print n + 0 }' "$cases")
+        pids=()
+        for shard in "$tmp"/cases.*; do
+                JOBS=1 CASES_FILE=$shard "$BASH" "$here/run.sh" >"$shard.out" 2>&1 &
+                pids+=("$!")
+        done
+        bad=0
+        for pid in "${pids[@]}"; do wait "$pid" || bad=1; done
+        cat "$tmp"/cases.*.out
+        got=$(awk -F'[:,]' '/^cases: / { n += $2 } END { print n + 0 }' "$tmp"/cases.*.out)
+        echo "total cases: $got of $want in ${#pids[@]} runs"
+        [[ $bad -eq 0 && $got -eq $want && $want -gt 0 ]]
+        exit
+fi
 
 # Isolate jj and git from the caller's configuration.
 export HOME=$tmp/home
@@ -145,6 +168,7 @@ j workspace rename main-checkout
 cd "$tmp"
 
 # Stand-ins that advance the operation log while the hook runs, then hand over to the real tool.
+# Each names its own committer: jj refuses a commit equal to one made in the same second.
 real_jj=$(command -v jj)
 real_gitleaks=$(command -v "$GITLEAKS_BIN")
 shims=$tmp/shims
@@ -153,7 +177,7 @@ cat >"$shims/gitleaks" <<EOF
 #!$BASH
 if [[ -f "$tmp/race" ]]; then
         mv "$tmp/race" "$tmp/race.ran"
-        (cd "$repo" && "$BASH" -euo pipefail "$tmp/race.ran") >"$tmp/race.log" 2>&1 || touch "$tmp/race.failed"
+        (cd "$repo" && JJ_USER="Race \$\$" "$BASH" -euo pipefail "$tmp/race.ran") >"$tmp/race.log" 2>&1 || touch "$tmp/race.failed"
 fi
 exec "$real_gitleaks" "\$@"
 EOF
@@ -164,7 +188,7 @@ status=0
 left=\$(<"$tmp/churn")
 if [[ " \$* " == *" op log "* && \$left -gt 0 ]]; then
         echo \$((left - 1)) >"$tmp/churn"
-        "$real_jj" -R "$repo" --ignore-working-copy new --no-edit imm -m churn >"$tmp/race.log" 2>&1 ||
+        JJ_USER="Race \$\$" "$real_jj" -R "$repo" --ignore-working-copy new --no-edit imm -m churn >"$tmp/race.log" 2>&1 ||
                 touch "$tmp/race.failed"
 fi
 exit \$status
