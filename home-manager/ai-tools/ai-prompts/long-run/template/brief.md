@@ -22,10 +22,10 @@
 ## round の進め方
 
 1. `python3 -I plan.py ready` を流す。
-2. `START:` の項目を**すべて**同時に、別の担当と workspace に渡す。items.md の `run:` に run ID を書く。渡すのは手順書 `items/<ID>.md` のパス、要る許可一覧の行、下の「担当への注意」である。`model: strong` の項目は強いモデルに渡す。
+2. `START:` の項目を**すべて**同時に、別の担当と workspace に渡す。items.md の `run:` に run ID を書く。渡すのは手順書 `items/<ID>.md` のパス、README のうち担当する要件の行、要る許可一覧の行、`[ ]` のほかの項目の `paths`、下の「担当への注意」である。`model: strong` の項目は強いモデルに渡す。
 3. `SKIP:` の項目は、理由「依存の項目」で飛ばす。
 4. `WAIT:` が出たら、その担当が生きているか確かめる。終了か無応答なら `run: -` に戻して 1 からやり直す。
-5. 担当が返したら判定コマンドを流す。exit 0 なら着地して `[x]` にする。失敗なら、出力を添えて同じ手順書を新しい担当に渡し、続きから進めさせる。上限は preregistration.md に従う。
+5. 担当が返したら判定コマンドを流す。着地がまだなら `PLAN_TREE=<担当の workspace>` を付ける。exit 0 なら着地し、`PLAN_TREE` を付けずに流し直して exit 0 なら `[x]` にする。「手順どおりでは満たせない」と返ったら、手順書の誤りか要件の誤りかを出力から決める。手順書の誤りは強いモデルの担当に直させる。要件の誤りは理由「判定の不具合」で飛ばす。ほかの失敗なら、出力を添えて同じ手順書を新しい担当に渡し、続きから進めさせる。上限は preregistration.md に従う。
 6. progress.md を上書きし、log-YYYY-MM.md に冒頭の書式で 1 行を足す。`python3 -I control-chart.py log-*.md` を流す。exit 1 は preregistration.md の手順に従い、exit 2 は書式を直す。
 7. `done.sh <作業ディレクトリ> [<段階の接頭辞>]` を流す。exit 0 か exit 3 なら終える。exit 1 は 1 に戻り、exit 2 は書式を直す。
 
@@ -35,7 +35,7 @@
 
 1. 全体の検査を、順番を待つ前に済ませる。
 2. `python3 -I land.py wait <repo.git> <計画名>.<ID>` を流す。`WAITING` なら別の仕事を進めてから流し直す。
-3. 最新の main に rebase し、項目の判定を流し直して push する。拒否されたら繰り返す。
+3. 最新の main に rebase し、項目の判定を `PLAN_TREE=<担当の workspace>` を付けて流し直し、push する。拒否されたら繰り返す。
 4. `python3 -I land.py release <repo.git> <計画名>.<ID>` を流す。
 
 ## 資源
@@ -56,7 +56,8 @@
 ## 担当への注意
 
 - 操作者に質問しない。AskUserQuestion と ExitPlanMode は使わない。手順書で決まらないことは、出力を添えて進行役に返す。
-- 項目の `paths` の外は触らない。
+- 項目の `paths` の外は触らない。ただし、判定を通すのに要る最小の追加で、渡された、ほかの項目の `paths` に入らないものは、変えたファイルと理由を報告に書いて行ってよい。
+- 要件、判定、検査の意味を変えないと終わらないときは、変えずに「手順どおりでは満たせない」と、止まった手順の番号と出力を返す。
 - VCS の書き込みは jj、git は読むだけにする。`jj status` と書く。fetch は `jj git fetch --remote origin --branch <branch>`。
 - `jj git push`、`jj new <rev>`、`jj edit` は単独のコマンドで流す（前の `cd <path> &&` は可）。
 - 変数のパスは `git -C "$R"` のように二重引用符で囲む。
