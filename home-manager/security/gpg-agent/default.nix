@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 let
   lib = pkgs.lib;
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
@@ -23,7 +23,7 @@ in
     lib.mkForce [
       "/bin/sh"
       "-c"
-      "/bin/wait4path /nix/store && exec ${pkgs.gnupg}/bin/gpg-agent --daemon"
+      "/bin/wait4path /nix/store && exec ${config.programs.gpg.package}/bin/gpg-agent --daemon"
     ]
   );
 
@@ -34,8 +34,8 @@ in
     after = [ "setupLaunchAgents" ];
     before = [ ];
     data = ''
-      ${pkgs.gnupg}/bin/gpgconf --kill gpg-agent 2>/dev/null || true
-      ${pkgs.gnupg}/bin/gpg-agent --daemon 2>/dev/null || true
+      ${config.programs.gpg.package}/bin/gpgconf --kill gpg-agent 2>/dev/null || true
+      ${config.programs.gpg.package}/bin/gpg-agent --daemon 2>/dev/null || true
     '';
   };
 

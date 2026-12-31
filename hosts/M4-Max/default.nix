@@ -67,6 +67,7 @@ nix-darwin.lib.darwinSystem {
           authenticationKey = exportPublicKey "authentication" authenticationFingerprint;
         in
         {
+          programs.gpg.package = pkgs.gnupg_25_experimental;
           programs.git.signing.key = lib.mkForce (toString signingKey);
           programs.ssh.settings."Match originalhost github.com host github.com user git" = {
             identitiesOnly = true;
