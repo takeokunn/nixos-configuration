@@ -45,6 +45,25 @@ nix-darwin.lib.darwinSystem {
     mac-app-util.darwinModules.default
     home-manager.darwinModules.home-manager
     (import ../home-manager.nix { inherit inputs system username; })
-    { home-manager.sharedModules = [ mac-app-util.homeManagerModules.default ]; }
+    {
+      home-manager.sharedModules = [ mac-app-util.homeManagerModules.default ];
+      home-manager.users.${username} =
+        { config, lib, ... }:
+        let
+          gpg = config.programs.gpg;
+          certificates = map (entry: entry.source) gpg.publicKeys;
+          signingFingerprint = "0AA8DCCD59C819AC6209A42D058A3ABDC7B48BD3";
+          signingKey = pkgs.runCommand "git-ssh-signing-public" { nativeBuildInputs = [ gpg.package ]; } ''
+            GNUPGHOME="$(mktemp -d)"
+            export GNUPGHOME
+            gpg --batch --no-autostart --quiet --import ${lib.escapeShellArgs certificates}
+            gpg --batch --no-autostart --export-ssh-key '${signingFingerprint}!' > "$out"
+            test -s "$out"
+          '';
+        in
+        {
+          programs.git.signing.key = lib.mkForce (toString signingKey);
+        };
+    }
   ];
 }
