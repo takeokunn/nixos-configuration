@@ -52,17 +52,27 @@ nix-darwin.lib.darwinSystem {
         let
           gpg = config.programs.gpg;
           certificates = map (entry: entry.source) gpg.publicKeys;
+          authenticationFingerprint = "C848EC0E0A5B9983E0683A994093E9D3DC9F47E6";
           signingFingerprint = "0AA8DCCD59C819AC6209A42D058A3ABDC7B48BD3";
-          signingKey = pkgs.runCommand "git-ssh-signing-public" { nativeBuildInputs = [ gpg.package ]; } ''
-            GNUPGHOME="$(mktemp -d)"
-            export GNUPGHOME
-            gpg --batch --no-autostart --quiet --import ${lib.escapeShellArgs certificates}
-            gpg --batch --no-autostart --export-ssh-key '${signingFingerprint}!' > "$out"
-            test -s "$out"
-          '';
+          exportPublicKey =
+            name: fingerprint:
+            pkgs.runCommand "git-ssh-${name}-public" { nativeBuildInputs = [ gpg.package ]; } ''
+              GNUPGHOME="$(mktemp -d)"
+              export GNUPGHOME
+              gpg --batch --no-autostart --quiet --import ${lib.escapeShellArgs certificates}
+              gpg --batch --no-autostart --export-ssh-key '${fingerprint}!' > "$out"
+              test -s "$out"
+            '';
+          signingKey = exportPublicKey "signing" signingFingerprint;
+          authenticationKey = exportPublicKey "authentication" authenticationFingerprint;
         in
         {
           programs.git.signing.key = lib.mkForce (toString signingKey);
+          programs.ssh.settings."Match originalhost github.com host github.com user git" = {
+            identitiesOnly = true;
+            identityFile = toString authenticationKey;
+            pubkeyAcceptedAlgorithms = "rsa-sha2-512,rsa-sha2-256";
+          };
         };
     }
   ];
