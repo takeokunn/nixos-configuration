@@ -1,7 +1,6 @@
 { config, username, ... }:
 let
   nshellShell = config.home-manager.users.${username}.programs.nshell.package;
-  fishShell = config.programs.fish.package;
 in
 {
   users.knownUsers = [ username ];
@@ -11,14 +10,8 @@ in
     home = "/Users/${username}";
     shell = "/bin/zsh";
   };
-  environment.shells = [
-    nshellShell
-    fishShell
-  ];
-  environment.systemPackages = [
-    nshellShell
-    fishShell
-  ];
+  environment.shells = [ nshellShell ];
+  environment.systemPackages = [ nshellShell ];
 
   # kern.maxfiles/kern.maxfilesperproc are independent of launchd's own default
   # process rlimit (256 soft), so raising only the sysctl ceiling does nothing

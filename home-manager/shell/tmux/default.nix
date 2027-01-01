@@ -7,7 +7,13 @@
 }:
 let
   d = import ../../../shared/dracula-roles.nix { inherit config options pkgs; };
-  shell = if pkgs.stdenv.hostPlatform.isDarwin then "/bin/zsh" else "${pkgs.fish}/bin/fish";
+  shell =
+    if pkgs.stdenv.hostPlatform.isDarwin then
+      "/bin/zsh"
+    else if config.programs.fish.enable then
+      "${pkgs.fish}/bin/fish"
+    else
+      "${pkgs.zsh}/bin/zsh";
 in
 {
   programs.tmux.enable = true;
@@ -69,9 +75,7 @@ in
   ];
 
   programs.tmux.extraConfig = ''
-    set-option -g default-command "${
-      if pkgs.stdenv.hostPlatform.isDarwin then "exec /bin/zsh -l" else shell
-    }"
+    set-option -g default-command "${if config.programs.fish.enable then shell else "exec ${shell} -l"}"
     set-option -g display-panes-time 15000
     set-option -g status-position top
     set-option -g status-interval 1

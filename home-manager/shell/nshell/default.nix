@@ -37,6 +37,11 @@ in
       );
     })
     (lib.mkIf supported {
+      home.sessionVariables = {
+        COLORTERM = "truecolor";
+        LANG = "en_US.UTF-8";
+        LC_ALL = "en_US.UTF-8";
+      };
       xdg.configFile."nshell/conf.d/".source = ./functions;
       xdg.configFile."nshell/conf.d/".recursive = true;
       home.packages = [

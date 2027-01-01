@@ -19,5 +19,8 @@
   home-manager.extraSpecialArgs = {
     inherit nur-packages nixvim;
   };
-  home-manager.config = import ../home-manager/basic.nix;
+  home-manager.config.imports = [
+    ../home-manager/basic.nix
+    ../home-manager/shell/fish
+  ];
 }

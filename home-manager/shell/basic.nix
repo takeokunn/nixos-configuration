@@ -6,7 +6,6 @@
     ./direnv
     ./eza
     ./fd
-    ./fish
     ./fzf
     ./jq
     ./man
