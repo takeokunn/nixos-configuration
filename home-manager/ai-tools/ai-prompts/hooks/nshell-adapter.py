@@ -609,12 +609,6 @@ def main(argv):
             return status
         if status not in (0, 2):
             raise Refused(f"the hook failed with status {status}")
-        if status == 2 and "--nshell-cwd" in options and event["cwd"] == UNKNOWN_CWD:
-            print(
-                "nshell run: this hook does not know the directory. Where the command depends on it, "
-                "start with `cd <absolute path> &&`.",
-                file=sys.stderr,
-            )
         return status
     except Refused as refusal:
         if mode == "nudge":

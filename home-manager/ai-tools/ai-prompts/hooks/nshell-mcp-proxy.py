@@ -31,8 +31,7 @@ DEFAULT_TIMEOUT = 300
 NOTE = (
     ' Here lang must be "sh". Each run starts afresh in the directory this session was started in:'
     " cd and export do not carry over. If your working directory is another one, such as a worktree,"
-    " start the input with `cd /absolute/path &&`. Do the same when a jj or push command is refused"
-    " because the hook does not know the directory. A run is stopped after 300 seconds unless you pass"
+    " start the input with `cd /absolute/path &&`. A run is stopped after 300 seconds unless you pass"
     " timeout (seconds, up to 1200), as a long build or test needs."
 )
 
