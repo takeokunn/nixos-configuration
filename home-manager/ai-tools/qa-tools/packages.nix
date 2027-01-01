@@ -10,6 +10,15 @@
   imagemagick,
 }:
 {
+  efficiency = runCommand "ai-efficiency" { } ''
+    for path in ${./efficiency}/ai-*; do
+      dest="$out/bin/$(basename "$path")"
+      install -Dm755 "$path" "$dest"
+      substituteInPlace "$dest" \
+        --replace-fail '#!/usr/bin/env -S python3 -I' '#!${python3.interpreter} -I'
+    done
+    install -Dm644 ${./efficiency/README.md} "$out/share/doc/ai-efficiency/README.md"
+  '';
   findings = writeShellApplication {
     name = "qa-findings";
     runtimeInputs = [

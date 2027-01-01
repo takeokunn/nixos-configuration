@@ -21,5 +21,6 @@ runCommand "qa-tools-tests"
     PR_SHOT_BOX=${tools.prShotBox}/bin/pr-shot-box \
       PR_SHOT_BOX_SRC=${../pr-shot-box/pr-shot-box} \
       python ${./test_pr_shot_box.py}
+    python ${./test_efficiency.py} ${tools.efficiency}/bin
     touch $out
   ''

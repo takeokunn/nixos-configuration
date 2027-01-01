@@ -4,6 +4,7 @@ let
 in
 {
   home.packages = [
+    tools.efficiency
     tools.findings
     tools.mermaid
     tools.proseLint
