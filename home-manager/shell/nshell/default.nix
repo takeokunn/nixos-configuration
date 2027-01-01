@@ -44,6 +44,11 @@ in
       };
       xdg.configFile."nshell/conf.d/".source = ./functions;
       xdg.configFile."nshell/conf.d/".recursive = true;
+      xdg.configFile."nshell/conf.d/just-completion.lisp".text =
+        builtins.replaceStrings
+          [ "@coreutils@" "@just@" ]
+          [ (toString pkgs.coreutils) (toString pkgs.just) ]
+          (builtins.readFile ./just-completion.lisp);
       home.packages = [
         (pkgs.writeShellApplication {
           name = "nshell-host-smoke";
