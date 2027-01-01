@@ -1,0 +1,80 @@
+#!/usr/bin/env -S python3 -I
+import json
+import sys
+
+def measure(group):
+    streams = group["streams"]
+    if not isinstance(streams, list) or not streams:
+        raise ValueError
+    seconds = number(group["seconds"])
+    latency = sorted(number(v) for v in group["latencyMs"])
+    times = sorted(number(v) for v in group["elapsedMs"])
+    ids = set()
+    used = done = known = redo = 0
+    for row in streams:
+        key = row["streamId"]
+        if not isinstance(key, str) or not key or key in ids:
+            raise ValueError
+        ids.add(key)
+        if row["completionBasis"] not in ("verified", "report_only", "not_completed"):
+            raise ValueError
+        done += row["completionBasis"] == "verified"
+        pair = (row["tokenUsage"], row["reworkCount"])
+        if any(v["kind"] not in ("known", "unknown") for v in pair):
+            raise ValueError
+        if all(v["kind"] == "known" for v in pair):
+            known += 1
+            used += number(pair[0]["value"])
+            redo += number(pair[1]["value"])
+    count = len(ids)
+    valid = (known == count and count >= 30 and done > 0 and seconds > 0 and used > 0
+             and len(latency) >= 30 and 7 <= number(group["days"]) <= 14)
+    if len(times) != done or (done and times[0] == 0):
+        raise ValueError
+    summary = dict(median2=times[done//2]+times[(done-1)//2] if done else None,
+                   elapsed95=times[(95*done-1)//100] if done else None, known=known, count=count, verified=done, complete=valid,
+                   rate=done * 3600 / seconds if seconds else None,
+                   per=used / done if valid else None, redo=redo / count if known == count else None,
+                   p95=latency[(95 * len(latency) - 1) // 100] if latency else None)
+    return summary, used, redo
+
+
+def report(x):
+    a, base_used, base_redo = measure(x["base"])
+    b, trial_used, trial_redo = measure(x["trial"])
+    decision = speed = "unknown"
+    if a["count"] == b["count"] and x["matched"] is True and a["complete"] and b["complete"]:
+        quality = (b["verified"] * a["count"] >= a["verified"] * b["count"]
+                   and trial_redo <= base_redo and 100 * b["p95"] <= 105 * a["p95"])
+        base_cost = base_used * b["verified"]
+        trial_cost = trial_used * a["verified"]
+        base_rate = a["verified"] * x["trial"]["seconds"]
+        trial_rate = b["verified"] * x["base"]["seconds"]
+        better = ((10 * trial_rate >= 11 * base_rate and trial_cost <= base_cost)
+                  or (10 * trial_cost <= 9 * base_cost and trial_rate >= base_rate))
+        decision = "candidate" if quality and better else "reject"
+        if min(a["verified"], b["verified"]) >= 30:
+            faster = 10*b["median2"] <= 9*a["median2"] and b["elapsed95"] <= a["elapsed95"]
+            speed = "candidate" if quality and faster and trial_cost <= base_cost else "reject"
+    return dict(base=a, trial=b, decision=decision, speed=speed)
+
+
+def number(x):
+    if type(x) is not int or not 0 <= x <= 2**53 - 1:
+        raise ValueError
+    return x
+
+
+def reject_constant(_):
+    raise ValueError
+
+
+if __name__ == "__main__":
+    try:
+        raw = sys.stdin.buffer.read(16777217)
+        if len(raw) > 16777216:
+            raise ValueError
+        print(json.dumps(report(json.loads(raw, parse_constant=reject_constant)), allow_nan=False))
+    except (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError):
+        print("invalid or incomplete measurement", file=sys.stderr)
+        sys.exit(2)
