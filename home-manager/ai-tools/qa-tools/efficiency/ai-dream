@@ -1,0 +1,47 @@
+#!/usr/bin/env -S python3 -I
+import json
+import sys
+
+import re
+
+
+def report(log):
+    started = False
+    pending = elapsed = None
+    result = None
+    for line in log.splitlines():
+        if "nightly dream run failed" in line or "skipping the nightly dream" in line or "[cycle.synthesize] start" in line:
+            pending = elapsed = result = None
+            started = "[cycle.synthesize] start" in line
+        if "synthesis-budget deferred" in line:
+            result = elapsed = None
+            pending = re.search(
+                r" \+ ([0-9]+) synthesis-budget deferred \+ ([0-9]+) triage-deferred\b", line
+            )
+        if "Dream cycle (" in line:
+            result = None
+            elapsed = re.search(r"Dream cycle \(ok\) in (\d+(?:\.\d+)?)s:", line)
+            if not elapsed:
+                pending = None
+        if "synth_transcripts=" in line:
+            result = None
+            if started and pending and elapsed:
+                budget, queue = map(int, pending.groups())
+                result = dict(triage=queue, budget=budget, seconds=float(elapsed[1]),
+                              action="time" if queue else "audit" if budget else "keep")
+            started = False
+            pending = elapsed = None
+    if not result or pending or elapsed:
+        raise ValueError
+    return result
+
+
+if __name__ == "__main__":
+    try:
+        raw = sys.stdin.buffer.read(16777217)
+        if len(raw) > 16777216:
+            raise ValueError
+        print(json.dumps(report(raw.decode()), allow_nan=False))
+    except (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError):
+        print("invalid or incomplete measurement", file=sys.stderr)
+        sys.exit(2)
