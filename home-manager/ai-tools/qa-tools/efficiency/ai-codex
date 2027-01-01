@@ -1,0 +1,23 @@
+#!/usr/bin/env -S python3 -I
+import os
+import sys
+
+
+def arguments(mode):
+    if mode == "normal":
+        return []
+    if mode == "lean":
+        return ["-c", "mcp_servers.playwright.enabled=false",
+                "-c", "mcp_servers.chrome-devtools.enabled=false"]
+    if mode in ("120000", "200000", "300000"):
+        return ["-c", "model_auto_compact_token_limit=" + mode]
+    raise ValueError
+
+
+if __name__ == "__main__":
+    try:
+        if len(sys.argv) != 2:
+            raise ValueError
+        os.execvp("codex", ["codex", *arguments(sys.argv[1])])
+    except (ValueError, OSError):
+        sys.exit(2)
