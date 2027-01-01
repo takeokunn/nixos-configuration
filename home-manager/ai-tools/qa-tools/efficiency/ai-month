@@ -1,0 +1,61 @@
+#!/usr/bin/env -S python3 -I
+import json
+import sys
+
+from datetime import date, timedelta
+
+
+def series(rows, dates, reset):
+    if len(rows) != 31:
+        raise ValueError
+    days = {"all": 31}
+    if reset is not None:
+        days.update(reset=len(reset), other=31 - len(reset))
+    groups = {key: [0] * 4 for key in days}
+    for day, row in zip(dates, sorted(rows, key=lambda x: x["date"])):
+        values = [number(row[k]) for k in ("inputTokens", "cacheCreationTokens", "cacheReadTokens", "outputTokens")]
+        if row["date"] != day or sum(values) != number(row["totalTokens"]):
+            raise ValueError
+        keys = ("all",)
+        if reset is not None:
+            keys += ("reset" if day in reset else "other",)
+        for key in keys:
+            for j, value in enumerate(values):
+                groups[key][j] += value
+    return {k: {"input": v[0], "created": v[1], "cached": v[2], "output": v[3],
+                "daily": sum(v) / days[k], "days": days[k], "total": sum(v)}
+            for k, v in groups.items()}
+
+
+def report(x):
+    start = date.fromisoformat(x["start"])
+    dates = [(start + timedelta(days=i)).isoformat() for i in range(31)]
+    reset = x.get("reset")
+    if reset is not None:
+        if not isinstance(reset, list) or not 0 < len(reset) < 31:
+            raise ValueError
+        reset_days = set(reset)
+        if len(reset_days & set(dates)) != len(reset):
+            raise ValueError
+        reset = reset_days
+    result = {k: series(x[k]["daily"], dates, reset) for k in ("codex", "claude")}
+    if reset is None:
+        result["comparison"] = {"status": "skipped", "reason": "reset_period_unknown"}
+    return result
+
+
+def number(x):
+    if type(x) is not int or not 0 <= x <= 2**53 - 1:
+        raise ValueError
+    return x
+
+
+if __name__ == "__main__":
+    try:
+        raw = sys.stdin.buffer.read(16777217)
+        if len(raw) > 16777216:
+            raise ValueError
+        print(json.dumps(report(json.loads(raw)), allow_nan=False))
+    except (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError):
+        print("invalid or incomplete measurement", file=sys.stderr)
+        sys.exit(2)
