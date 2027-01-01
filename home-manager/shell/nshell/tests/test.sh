@@ -33,6 +33,16 @@ cat "$NSHELL_FUNCTIONS/ghq-predicates.lisp" \
         "$NSHELL_FUNCTIONS/worktree-select.lisp" \
         "$NSHELL_FUNCTIONS/worktree-clean.lisp" >"$TEST_DEFINITIONS"
 
+mkdir -p "$TMPDIR/signing-bin"
+cat >"$TMPDIR/signing-bin/gpgconf" <<'EOF'
+#!/bin/sh
+printf '%s\n' /test/agent.sock
+EOF
+chmod +x "$TMPDIR/signing-bin/gpgconf"
+cat "$NSHELL_FUNCTIONS/environment.lisp" "$TEST_DEFINITIONS" >"$TMPDIR/startup.lisp"
+env -u SSH_AUTH_SOCK PATH="$TMPDIR/signing-bin:$PATH" TEST_STARTUP="$TMPDIR/startup.lisp" \
+        nshell --command '(progn (source $TEST_STARTUP) (echo ,(ghq-command-output (list "sh" "-c" "test \"$SSH_AUTH_SOCK\" = /test/agent.sock && echo inherited"))))' | grep -Fx inherited
+
 nshell --command '(progn (source $TEST_DEFINITIONS) (__fzf_ghq_init_jj $TEST_REPO))'
 jj -R "$repo" git remote add origin "$seed/.jj/repo/store/git"
 nshell --command '(progn (source $TEST_DEFINITIONS) (__fzf_ghq_jj_refresh $TEST_REPO "test"))'

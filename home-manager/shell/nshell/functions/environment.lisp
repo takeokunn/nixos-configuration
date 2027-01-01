@@ -13,11 +13,13 @@
       (setf path (concatenate 'string directory ":" path))))
   (export ,(concatenate 'string "PATH=" path)))
 
-(let ((socket (uiop:run-program '("gpgconf" "--list-dirs" "agent-ssh-socket")
-                                :output :string :error-output nil :ignore-error-status t)))
-  (when (and socket (plusp (length socket)))
-    (export ,(concatenate 'string "SSH_AUTH_SOCK="
-                          (string-trim '(#\Newline #\Return) socket)))))
+(let* ((result (multiple-value-list
+                 (uiop:run-program '("gpgconf" "--list-dirs" "agent-ssh-socket")
+                                   :output :string :error-output nil :ignore-error-status t)))
+       (socket (string-trim '(#\Newline #\Return) (first result))))
+  (when (and (eql (third result) 0) (uiop:string-prefix-p "/" socket))
+    (sb-posix:setenv "SSH_AUTH_SOCK" socket 1)
+    (export ,(concatenate 'string "SSH_AUTH_SOCK=" socket))))
 
 (abbr -a cat bat)
 (progn

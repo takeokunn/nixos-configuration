@@ -30,12 +30,14 @@
         (ghq-find-ref repo (rest candidates)))))
 
 (defun ghq-default-ref (repo)
-  (let ((head (string-trim '(#\Space #\Tab #\Newline #\Return)
-                           (uiop:run-program (list "git" "-C" repo "symbolic-ref" "--short" "HEAD")
-                                             :output :string :error-output :interactive
-                                             :ignore-error-status t))))
-    (ghq-find-ref repo (append '("main@origin" "master@origin" "trunk@origin")
-                               (unless (zerop (length head)) (list head))))))
+  (or (ghq-find-ref repo '("main@origin" "master@origin" "trunk@origin"))
+      (let ((head (string-trim '(#\Space #\Tab #\Newline #\Return)
+                               (uiop:run-program
+                                 (list "git" "-C" repo "symbolic-ref" "--quiet" "--short" "HEAD")
+                                 :output :string :error-output :interactive
+                                 :ignore-error-status t))))
+        (when (plusp (length head))
+          (ghq-find-ref repo (list head))))))
 
 (defcmd __fzf_ghq_resolve_default_ref (repo)
   (let ((selected (ghq-default-ref repo)))
