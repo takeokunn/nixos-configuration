@@ -1,0 +1,47 @@
+#!/usr/bin/env -S python3 -I
+import json
+import sys
+
+def report(x):
+    if not isinstance(x, dict):
+        raise ValueError
+    rows = x["labels"]
+    if not isinstance(rows, list) or len(rows) != 100 or any(r not in ("00","01","10","11") for r in rows):
+        raise ValueError
+    missed, extra = rows.count("10"), rows.count("01")
+    if missed + rows.count("11") != 20:
+        raise ValueError
+    enough = number(x["freeBytes"]) >= 48 * 2**30
+    return dict(missed=missed, extra=extra, candidate=enough and missed == 0 and extra <= 4,
+                memory=enough)
+
+
+def number(x):
+    if type(x) is not int or not 0 <= x <= 2**53 - 1:
+        raise ValueError
+    return x
+
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError
+        result[key] = value
+    return result
+
+
+def reject_constant(_):
+    raise ValueError
+
+
+if __name__ == "__main__":
+    try:
+        raw = sys.stdin.buffer.read(16777217)
+        if len(raw) > 16777216:
+            raise ValueError
+        measurement = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object, parse_constant=reject_constant)
+        print(json.dumps(report(measurement), allow_nan=False))
+    except (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError):
+        print("invalid or incomplete measurement", file=sys.stderr)
+        sys.exit(2)
