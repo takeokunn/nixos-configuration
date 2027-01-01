@@ -14,7 +14,28 @@ DEFERRALS = re.compile(
 COMPACT_DEFERRALS = re.compile(r"\[dream\] synthesize: 0" + COUNTS)
 CYCLE_OK = re.compile(r"Dream cycle \(ok\) in ([0-9]+(?:\.[0-9]+)?)s:")
 PHASE_SUMMARY = re.compile(r"([✓!✗-]) ([a-z_]+) {2,}(\S.*)")
-SYNTHESIS_SUMMARY = re.compile(r"([0-9]+) transcript\(s\) synthesized in [0-9]+(?:\.[0-9]+)?s(?:\s.*)?")
+SYNTHESIS_SUMMARY = re.compile(
+    r"([0-9]+) transcript\(s\) synthesized in [0-9]+(?:\.[0-9]+)?s"
+    r"(?: \([0-9]+ grown transcript\(s\) held by resynthesis_cooldown\))?"
+    r"(?: \(([1-9][0-9]*) (?:not yet triaged — time budget; re-run or use dream retriage"
+    r"|not sorted: dream\.triage\.enabled is off)\))?"
+    r"(?: \([0-9]+ in unreliable-verdict backoff — dream retriage --force re-judges\))?"
+)
+PATTERNS_COMPLETED = (
+    r"[0-9]+ pattern page\(s\) written/updated"
+    r"(?:; [0-9]+ timeline entr(?:y|ies) appended(?: \(quote-verified\))?)? \(completed\)"
+)
+PATTERNS_SKIPPED = (
+    r"(?:[0-9]+ reflections(?: in cycle slice)? \([0-9]+ distinct origin transcripts\)"
+    r" in last [0-9]+d \(need ≥[0-9]+\)"
+    r"|[0-9]+ reflections in window, none newer than last completed run"
+    r" \([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z\); pass --once to force)"
+)
+EXTERNAL_PASS = r"; external reflections pass: "
+PATTERNS_SUMMARY = re.compile(
+    PATTERNS_COMPLETED + "(?:" + EXTERNAL_PASS + "(?:" + PATTERNS_COMPLETED + "|" + PATTERNS_SKIPPED + "))?"
+    + "|" + PATTERNS_SKIPPED + EXTERNAL_PASS + PATTERNS_COMPLETED
+)
 TOTALS = re.compile(
     r"totals: lint=[0-9]+ backlinks=[0-9]+ synced=[0-9]+ extracted=[0-9]+"
     r" embedded=[0-9]+ orphans=[0-9]+ synth_transcripts=([0-9]+)"
@@ -33,13 +54,21 @@ UNMEASURED = (
     "[cycle] aborting:",
 )
 PHASE_ABORT = re.compile(r"\[cycle\.(?:synthesize|patterns)\](?: [0-9]+)? aborted \(SIG(?:INT|TERM)\)")
-PHASE_DONE = re.compile(r"\[cycle\.(?:synthesize|patterns)\](?: [0-9]+)? done")
-PHASE_START_FRAGMENT = re.compile(r"\[cycle\.(?:synthesize|patterns)\](?: s| st| sta| star)?")
+SYNTHESIS_START = "[cycle.synthesize] start"
+PATTERNS_START = "[cycle.patterns] start"
+PHASE_DONE = re.compile(r"\[cycle\.(synthesize|patterns)\](?: [0-9]+)? done")
 
 
 class Unmeasured(Enum):
     BETWEEN_CYCLES = auto()
     DISCARDING = auto()
+
+
+class Progress(Enum):
+    SYNTHESIZING = auto()
+    SYNTHESIS_DONE = auto()
+    PATTERNING = auto()
+    PATTERNS_DONE = auto()
 
 
 @dataclass(frozen=True)
@@ -52,7 +81,7 @@ class Deferrals:
 @dataclass
 class Observing:
     counts: Deferrals | None = None
-    patterns_started: bool = False
+    progress: Progress = Progress.SYNTHESIZING
 
 
 @dataclass
@@ -97,14 +126,21 @@ def report(log):
         line = raw.strip()
         if line.startswith(UNMEASURED) or PHASE_ABORT.fullmatch(line):
             state = Unmeasured.BETWEEN_CYCLES
-        elif line == "[cycle.synthesize] start":
+        elif line == SYNTHESIS_START:
             if state is Unmeasured.BETWEEN_CYCLES or isinstance(state, Measurement):
                 state = Observing()
             else:
                 state = Unmeasured.DISCARDING
-        elif line == "[cycle.patterns] start":
-            if isinstance(state, Observing) and not state.patterns_started:
-                state.patterns_started = True
+        elif line == PATTERNS_START:
+            if isinstance(state, Observing) and state.progress in (Progress.SYNTHESIZING, Progress.SYNTHESIS_DONE):
+                state.progress = Progress.PATTERNING
+            else:
+                state = Unmeasured.DISCARDING
+        elif done := PHASE_DONE.fullmatch(line):
+            if isinstance(state, Observing) and done[1] == "synthesize" and state.progress is Progress.SYNTHESIZING:
+                state.progress = Progress.SYNTHESIS_DONE
+            elif isinstance(state, Observing) and done[1] == "patterns" and state.progress is Progress.PATTERNING:
+                state.progress = Progress.PATTERNS_DONE
             else:
                 state = Unmeasured.DISCARDING
         elif line.startswith("[dream] synthesize:") and (
@@ -112,7 +148,7 @@ def report(log):
             or "child job(s) incomplete" in line
         ):
             counts = parse_deferrals(line)
-            if isinstance(state, Observing) and state.counts is None and not state.patterns_started and counts:
+            if isinstance(state, Observing) and state.counts is None and state.progress is Progress.SYNTHESIZING and counts:
                 state.counts = counts
             else:
                 state = Unmeasured.DISCARDING
@@ -127,18 +163,20 @@ def report(log):
         elif phase := PHASE_SUMMARY.fullmatch(line):
             if isinstance(state, Summary) and phase[1] == "✓":
                 if phase[2] == "synthesize" and state.synthesized is None and (synthesis := SYNTHESIS_SUMMARY.fullmatch(phase[3])):
-                    state.synthesized = synthesis[1]
-                    continue
-                if phase[2] == "patterns" and state.synthesized is not None and not state.patterns_ok:
+                    if int(synthesis[2] or "0") == state.counts.triage:
+                        state.synthesized = synthesis[1]
+                        continue
+                elif (phase[2] == "patterns" and state.synthesized is not None
+                      and not state.patterns_ok and PATTERNS_SUMMARY.fullmatch(phase[3])):
                     state.patterns_ok = True
                     continue
             if state is not Unmeasured.BETWEEN_CYCLES:
                 state = Unmeasured.DISCARDING
-        elif isinstance(state, Measurement) and PHASE_DONE.fullmatch(line):
-            state = Unmeasured.BETWEEN_CYCLES
         elif line.startswith("totals:"):
             state = finish_summary(state, line)
-        elif "synth_transcripts=" in line or PHASE_START_FRAGMENT.fullmatch(line):
+        elif "synth_transcripts=" in line or (
+            line.startswith("[cycle") and (SYNTHESIS_START.startswith(line) or PATTERNS_START.startswith(line))
+        ):
             state = Unmeasured.DISCARDING
 
     if not isinstance(state, Measurement):
