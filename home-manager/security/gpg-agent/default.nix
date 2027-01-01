@@ -1,6 +1,7 @@
 { config, pkgs, ... }:
 let
   lib = pkgs.lib;
+  gpgconf = "${config.programs.gpg.package}/bin/gpgconf";
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
 in
 {
@@ -15,27 +16,23 @@ in
   services.gpg-agent.enableSshSupport = true;
   services.gpg-agent.enableExtraSocket = true;
 
-  # macOS: Override --supervised mode (exits code 2; launchd socket activation
-  # places sockets at /private/var/run/ which is unwritable for user agents,
-  # causing gpg-agent to never receive LISTEN_FDS). Use --daemon so gpg-agent
-  # creates sockets directly in ~/.gnupg/ where gpg, ssh, and git expect them.
-  launchd.agents.gpg-agent.config.ProgramArguments = lib.mkIf isDarwin (
-    lib.mkForce [
+  # gpgconf starts a detached agent that owns its sockets. launchd only runs the launcher.
+  launchd.agents.gpg-agent.config = lib.mkIf isDarwin {
+    ProgramArguments = lib.mkForce [
       "/bin/sh"
       "-c"
-      "/bin/wait4path /nix/store && exec ${config.programs.gpg.package}/bin/gpg-agent --daemon"
-    ]
-  );
+      "/bin/wait4path /nix/store && exec ${gpgconf} --launch gpg-agent"
+    ];
+    KeepAlive = lib.mkForce null;
+    Sockets = lib.mkForce null;
+  };
 
-  # macOS: After home-manager switch, kill the old agent (launchd loses the
-  # forked daemon PID and cannot restart it) and start a fresh one from the
-  # new Nix store generation.
   home.activation.restartGpgAgent = lib.mkIf isDarwin {
     after = [ "setupLaunchAgents" ];
     before = [ ];
     data = ''
-      ${config.programs.gpg.package}/bin/gpgconf --kill gpg-agent 2>/dev/null || true
-      ${config.programs.gpg.package}/bin/gpg-agent --daemon 2>/dev/null || true
+      run ${gpgconf} --kill gpg-agent
+      run ${gpgconf} --launch gpg-agent
     '';
   };
 
