@@ -50,12 +50,17 @@ def number(x):
     return x
 
 
+def reject_json_constant(_constant):
+    raise ValueError
+
+
 if __name__ == "__main__":
     try:
         raw = sys.stdin.buffer.read(16777217)
         if len(raw) > 16777216:
             raise ValueError
-        print(json.dumps(report(json.loads(raw)), allow_nan=False))
+        data = json.loads(raw, parse_constant=reject_json_constant)
+        print(json.dumps(report(data), allow_nan=False))
     except (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError):
         print("invalid or incomplete measurement", file=sys.stderr)
         sys.exit(2)
