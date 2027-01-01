@@ -19,10 +19,12 @@ def week(days):
     ms = 0
     if len(days) != 7:
         raise ValueError
+    previous_day = None
     for row in days:
         day = number(row["weekday"])
-        if day >= 7 or day in mix:
+        if day >= 7 or (previous_day is not None and day != (previous_day + 1) % 7):
             raise ValueError
+        previous_day = day
         tasks = row["requests"]
         if not isinstance(tasks, dict) or any(not key or not isinstance(v,str) or not v for key,v in tasks.items()):
             raise ValueError
@@ -40,15 +42,17 @@ def week(days):
 
 
 def report(x):
+    quality_checks = tuple(x.get(k) for k in ("quality", "budget", "tail", "rework"))
+    if any(value is not None and type(value) is not bool for value in quality_checks):
+        raise ValueError
     if any(x.get(k) is not True for k in ("evidenceComplete", "matched", "followedSevenDays")):
         return dict(decision="unknown")
-    if any(x.get(k) is None for k in ("quality", "budget", "tail", "rework")):
+    if None in quality_checks:
         return dict(decision="unknown")
     a, b = week(x["base"]), week(x["trial"])
     if a[0] & b[0] or a[1] != b[1] or len(a[0]) < 30 or a[2] == 0:
         return dict(decision="unknown")
-    safe = all(x[k] is True for k in ("quality", "budget", "tail", "rework"))
-    adopt = safe and 10 * b[2] >= 11 * a[2] and b[3] <= a[3]
+    adopt = all(quality_checks) and 10 * b[2] >= 11 * a[2] and b[3] <= a[3]
     return dict(decision="candidate" if adopt else "reject",
                 baseDaily=a[2]/7, trialDaily=b[2]/7, baseMs=a[3], trialMs=b[3])
 
