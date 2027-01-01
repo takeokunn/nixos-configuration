@@ -87,7 +87,8 @@ if __name__ == "__main__":
         raw = sys.stdin.buffer.read(16777217)
         if len(raw) > 16777216:
             raise ValueError
-        measurement = json.loads(raw, object_pairs_hook=unique_object, parse_constant=reject_constant)
+        text = raw.decode("utf-8-sig")
+        measurement = json.loads(text, object_pairs_hook=unique_object, parse_constant=reject_constant)
         print(json.dumps(report(measurement), allow_nan=False))
     except (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError):
         print("invalid or incomplete measurement", file=sys.stderr)
