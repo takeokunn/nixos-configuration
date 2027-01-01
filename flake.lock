@@ -39,36 +39,36 @@
     },
     "aitools": {
       "inputs": {
-        "cl-boundary-kit": "cl-boundary-kit_5",
-        "cl-cli": "cl-cli_4",
-        "cl-codec-kit": "cl-codec-kit_5",
-        "cl-concurrent-kit": "cl-concurrent-kit_5",
-        "cl-crypto-kit": "cl-crypto-kit_2",
-        "cl-date-kit": "cl-date-kit_5",
-        "cl-deflate-kit": "cl-deflate-kit_2",
-        "cl-host-kit": "cl-host-kit_5",
-        "cl-hpack-codec-kit": "cl-hpack-codec-kit_6",
-        "cl-http-kit": "cl-http-kit_4",
-        "cl-http-message-kit": "cl-http-message-kit_4",
-        "cl-json-kit": "cl-json-kit_5",
-        "cl-log-kit": "cl-log-kit_3",
+        "cl-boundary-kit": "cl-boundary-kit",
+        "cl-cli": "cl-cli",
+        "cl-codec-kit": "cl-codec-kit",
+        "cl-concurrent-kit": "cl-concurrent-kit",
+        "cl-crypto-kit": "cl-crypto-kit",
+        "cl-date-kit": "cl-date-kit",
+        "cl-deflate-kit": "cl-deflate-kit",
+        "cl-host-kit": "cl-host-kit",
+        "cl-hpack-codec-kit": "cl-hpack-codec-kit",
+        "cl-http-kit": "cl-http-kit",
+        "cl-http-message-kit": "cl-http-message-kit",
+        "cl-json-kit": "cl-json-kit",
+        "cl-log-kit": "cl-log-kit",
         "cl-markdown-kit": "cl-markdown-kit",
-        "cl-nix-forge": "cl-nix-forge_13",
+        "cl-nix-forge": "cl-nix-forge",
         "cl-observability-kit": "cl-observability-kit",
-        "cl-org-kit": "cl-org-kit_3",
-        "cl-parser-kit": "cl-parser-kit_4",
-        "cl-process-kit": "cl-process-kit_3",
-        "cl-regex-kit": "cl-regex-kit_4",
-        "cl-resilience-kit": "cl-resilience-kit_2",
+        "cl-org-kit": "cl-org-kit",
+        "cl-parser-kit": "cl-parser-kit",
+        "cl-process-kit": "cl-process-kit",
+        "cl-regex-kit": "cl-regex-kit",
+        "cl-resilience-kit": "cl-resilience-kit",
         "cl-text-similarity-kit": "cl-text-similarity-kit",
-        "cl-tls-kit": "cl-tls-kit_2",
+        "cl-tls-kit": "cl-tls-kit",
         "cl-toml-kit": "cl-toml-kit",
-        "cl-weave": "cl-weave_9",
+        "cl-weave": "cl-weave",
         "cl-yaml-kit": "cl-yaml-kit",
-        "nixpkgs": "nixpkgs_13",
-        "orgsite": "orgsite_3",
-        "paredit-cli": "paredit-cli_18",
-        "treefmt-nix": "treefmt-nix_60"
+        "nixpkgs": "nixpkgs_9",
+        "orgsite": "orgsite",
+        "paredit-cli": "paredit-cli_9",
+        "treefmt-nix": "treefmt-nix_30"
       },
       "locked": {
         "lastModified": 1798388880,
@@ -362,16 +362,16 @@
     "cl-cli": {
       "flake": false,
       "locked": {
-        "lastModified": 1794682678,
-        "narHash": "sha256-LQauTgxyycZYj0hb7dcGNd4HQyJADT0CU+a/Xo0Nt+M=",
+        "lastModified": 1795915427,
+        "narHash": "sha256-1574K94x+QDizgNeJLSQNpCCF1ZYspnxGiGvT/ebzAg=",
         "owner": "nerima-lisp",
         "repo": "cl-cli",
-        "rev": "a6737ede78916ee9a0a25c7fc220ce7ce7c7040e",
+        "rev": "9c2b12f19531fd8d967f5f7bc88192c283abbbf3",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v1.4.1",
+        "ref": "v1.5.0",
         "repo": "cl-cli",
         "type": "github"
       }
@@ -402,19 +402,20 @@
         "cl-host-kit": "cl-host-kit_3",
         "cl-json-kit": "cl-json-kit_3",
         "cl-log-kit": "cl-log-kit_2",
-        "cl-nix-forge": "cl-nix-forge_6",
+        "cl-nix-forge": "cl-nix-forge_3",
         "cl-process-kit": "cl-process-kit_2",
-        "cl-prolog-kit": "cl-prolog-kit_2",
+        "cl-prolog-kit": "cl-prolog-kit",
         "cl-weave": "cl-weave_3",
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
           "nixpkgs"
         ],
         "paredit-cli": "paredit-cli_3",
-        "treefmt-nix": "treefmt-nix_11"
+        "treefmt-nix": "treefmt-nix_9"
       },
       "locked": {
         "lastModified": 1794682678,
@@ -434,16 +435,16 @@
     "cl-cli_4": {
       "flake": false,
       "locked": {
-        "lastModified": 1795915427,
-        "narHash": "sha256-1574K94x+QDizgNeJLSQNpCCF1ZYspnxGiGvT/ebzAg=",
+        "lastModified": 1794682678,
+        "narHash": "sha256-LQauTgxyycZYj0hb7dcGNd4HQyJADT0CU+a/Xo0Nt+M=",
         "owner": "nerima-lisp",
         "repo": "cl-cli",
-        "rev": "9c2b12f19531fd8d967f5f7bc88192c283abbbf3",
+        "rev": "a6737ede78916ee9a0a25c7fc220ce7ce7c7040e",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v1.5.0",
+        "ref": "v1.4.1",
         "repo": "cl-cli",
         "type": "github"
       }
@@ -480,7 +481,7 @@
         "cl-weave": "cl-weave_11",
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -966,23 +967,6 @@
     "cl-deflate-kit": {
       "flake": false,
       "locked": {
-        "lastModified": 1792829654,
-        "narHash": "sha256-0tf3CC6we1c7bZl+Vv0dVrsXb71IHRwVTo6R+X+2foc=",
-        "owner": "nerima-lisp",
-        "repo": "cl-deflate-kit",
-        "rev": "5352176801df9808b070f779cacba780cf8bfbbe",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nerima-lisp",
-        "ref": "v0.4.0",
-        "repo": "cl-deflate-kit",
-        "type": "github"
-      }
-    },
-    "cl-deflate-kit_2": {
-      "flake": false,
-      "locked": {
         "lastModified": 1795903286,
         "narHash": "sha256-Z/G3FLTREoAmm5Kholsq1vGMp+cfcFb1A7kef3K5gNA=",
         "owner": "nerima-lisp",
@@ -993,6 +977,23 @@
       "original": {
         "owner": "nerima-lisp",
         "ref": "v0.5.0",
+        "repo": "cl-deflate-kit",
+        "type": "github"
+      }
+    },
+    "cl-deflate-kit_2": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1792829654,
+        "narHash": "sha256-0tf3CC6we1c7bZl+Vv0dVrsXb71IHRwVTo6R+X+2foc=",
+        "owner": "nerima-lisp",
+        "repo": "cl-deflate-kit",
+        "rev": "5352176801df9808b070f779cacba780cf8bfbbe",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nerima-lisp",
+        "ref": "v0.4.0",
         "repo": "cl-deflate-kit",
         "type": "github"
       }
@@ -1171,7 +1172,7 @@
       "inputs": {
         "cl-weave": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -1180,7 +1181,7 @@
         ],
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -1223,13 +1224,15 @@
     "cl-hpack-codec-kit_3": {
       "inputs": {
         "cl-weave": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-http-message-kit",
           "cl-weave"
         ],
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-http-message-kit",
           "nixpkgs"
@@ -1270,7 +1273,8 @@
     "cl-hpack-codec-kit_5": {
       "inputs": {
         "cl-weave": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -1278,7 +1282,8 @@
           "cl-weave"
         ],
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -1339,14 +1344,14 @@
       "inputs": {
         "cl-weave": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-http-message-kit",
           "cl-weave"
         ],
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-http-message-kit",
           "nixpkgs"
@@ -1387,16 +1392,16 @@
     "cl-http-kit": {
       "flake": false,
       "locked": {
-        "lastModified": 1797837813,
-        "narHash": "sha256-h+1NapXDDMG3eIezt9Cyfh+aZhvejvK4LDLnR8Ky1kY=",
+        "lastModified": 1797819093,
+        "narHash": "sha256-6607aCjozKTRFwz4O5uKv3biAu1+1jzLfoy5j1z2L0I=",
         "owner": "nerima-lisp",
         "repo": "cl-http-kit",
-        "rev": "0c11f24abaeca449d6274a0acf1d952f140412c8",
+        "rev": "752782fb35020f994a648d999738a08fc360c129",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v0.7.3",
+        "ref": "v0.7.2",
         "repo": "cl-http-kit",
         "type": "github"
       }
@@ -1438,16 +1443,16 @@
     "cl-http-kit_4": {
       "flake": false,
       "locked": {
-        "lastModified": 1797819093,
-        "narHash": "sha256-6607aCjozKTRFwz4O5uKv3biAu1+1jzLfoy5j1z2L0I=",
+        "lastModified": 1797837813,
+        "narHash": "sha256-h+1NapXDDMG3eIezt9Cyfh+aZhvejvK4LDLnR8Ky1kY=",
         "owner": "nerima-lisp",
         "repo": "cl-http-kit",
-        "rev": "752782fb35020f994a648d999738a08fc360c129",
+        "rev": "0c11f24abaeca449d6274a0acf1d952f140412c8",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v0.7.2",
+        "ref": "v0.7.3",
         "repo": "cl-http-kit",
         "type": "github"
       }
@@ -1611,16 +1616,16 @@
     "cl-json-kit": {
       "flake": false,
       "locked": {
-        "lastModified": 1794683006,
-        "narHash": "sha256-PgdKStnBiWDFVLKsrV5nntJd8k5IXbVK3I2qDgzB/Jg=",
+        "lastModified": 1785923850,
+        "narHash": "sha256-0TBp7mlj0VF2krHZ83tsBtMKoiI38kpm8n56B/Ie37k=",
         "owner": "nerima-lisp",
         "repo": "cl-json-kit",
-        "rev": "e373e556bca7e99d2404217bec933d2330fb5400",
+        "rev": "dace990f643d1dd07639ce57a2559c5143850cce",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v1.3.0",
+        "ref": "v1.2.0",
         "repo": "cl-json-kit",
         "type": "github"
       }
@@ -1661,16 +1666,17 @@
     },
     "cl-json-kit_4": {
       "inputs": {
-        "cl-nix-forge": "cl-nix-forge_8",
+        "cl-nix-forge": "cl-nix-forge_5",
         "cl-weave": "cl-weave_5",
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
           "nixpkgs"
         ],
-        "treefmt-nix": "treefmt-nix_20"
+        "treefmt-nix": "treefmt-nix_18"
       },
       "locked": {
         "lastModified": 1794683006,
@@ -1690,16 +1696,16 @@
     "cl-json-kit_5": {
       "flake": false,
       "locked": {
-        "lastModified": 1785923850,
-        "narHash": "sha256-0TBp7mlj0VF2krHZ83tsBtMKoiI38kpm8n56B/Ie37k=",
+        "lastModified": 1794683006,
+        "narHash": "sha256-PgdKStnBiWDFVLKsrV5nntJd8k5IXbVK3I2qDgzB/Jg=",
         "owner": "nerima-lisp",
         "repo": "cl-json-kit",
-        "rev": "dace990f643d1dd07639ce57a2559c5143850cce",
+        "rev": "e373e556bca7e99d2404217bec933d2330fb5400",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v1.2.0",
+        "ref": "v1.3.0",
         "repo": "cl-json-kit",
         "type": "github"
       }
@@ -1744,7 +1750,7 @@
         "cl-weave": "cl-weave_13",
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -1855,11 +1861,13 @@
     "cl-nix-forge": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "nixpkgs"
         ],
         "orgsite": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite"
         ],
         "treefmt-nix": "treefmt-nix_3"
@@ -1882,13 +1890,46 @@
     "cl-nix-forge_10": {
       "inputs": {
         "nixpkgs": [
+          "nur-packages",
           "nshell",
-          "orgsite",
-          "cl-nix-forge",
-          "orgsite",
           "nixpkgs"
         ],
-        "treefmt-nix": "treefmt-nix_21"
+        "orgsite": [
+          "nur-packages",
+          "nshell",
+          "orgsite"
+        ],
+        "treefmt-nix": "treefmt-nix_31"
+      },
+      "locked": {
+        "lastModified": 1797157056,
+        "narHash": "sha256-s+xtRVYU38xqsvrbMF+j7clYy75tty/LYKkCUIXQqz8=",
+        "owner": "nerima-lisp",
+        "repo": "cl-nix-forge",
+        "rev": "236c7ae19280e0f04005d0d730c92c13274ed61e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nerima-lisp",
+        "ref": "v0.8.0",
+        "repo": "cl-nix-forge",
+        "type": "github"
+      }
+    },
+    "cl-nix-forge_11": {
+      "inputs": {
+        "nixpkgs": [
+          "nur-packages",
+          "nshell",
+          "cl-ollama-kit",
+          "nixpkgs"
+        ],
+        "treefmt-nix": [
+          "nur-packages",
+          "nshell",
+          "cl-ollama-kit",
+          "treefmt-nix"
+        ]
       },
       "locked": {
         "lastModified": 1792917705,
@@ -1905,44 +1946,15 @@
         "type": "github"
       }
     },
-    "cl-nix-forge_11": {
-      "inputs": {
-        "nixpkgs": [
-          "nshell",
-          "orgsite",
-          "cl-nix-forge",
-          "orgsite",
-          "cl-org-kit",
-          "nixpkgs"
-        ],
-        "treefmt-nix": "treefmt-nix_22"
-      },
-      "locked": {
-        "lastModified": 1790475278,
-        "narHash": "sha256-0AEyZnnjxm+eEjMXYZxo16t4fZdgMEBZOOoc2xMA3H0=",
-        "owner": "nerima-lisp",
-        "repo": "cl-nix-forge",
-        "rev": "554ceba36e962d9c942058f9333edc5639b911b6",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nerima-lisp",
-        "ref": "v0.6.1",
-        "repo": "cl-nix-forge",
-        "type": "github"
-      }
-    },
     "cl-nix-forge_12": {
       "inputs": {
         "nixpkgs": [
+          "nur-packages",
           "nshell",
-          "orgsite",
-          "cl-nix-forge",
-          "orgsite",
-          "cl-weave",
+          "cl-prolog-kit",
           "nixpkgs"
         ],
-        "treefmt-nix": "treefmt-nix_25"
+        "treefmt-nix": "treefmt-nix_32"
       },
       "locked": {
         "lastModified": 1785825792,
@@ -1963,27 +1975,23 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
+          "cl-weave",
           "nixpkgs"
-        ],
-        "orgsite": [
-          "nur-packages",
-          "aitools",
-          "orgsite"
         ],
         "treefmt-nix": "treefmt-nix_33"
       },
       "locked": {
-        "lastModified": 1797157056,
-        "narHash": "sha256-s+xtRVYU38xqsvrbMF+j7clYy75tty/LYKkCUIXQqz8=",
+        "lastModified": 1785825792,
+        "narHash": "sha256-FjpTPYXj5BINxpgFbNqKQgeB6p/ANR/1N8T4lSHS7kU=",
         "owner": "nerima-lisp",
         "repo": "cl-nix-forge",
-        "rev": "236c7ae19280e0f04005d0d730c92c13274ed61e",
+        "rev": "df1e772cda1efcdb90297b49ca1a25b396b8bdd7",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v0.8.0",
+        "ref": "v0.5.0",
         "repo": "cl-nix-forge",
         "type": "github"
       }
@@ -1992,7 +2000,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "nixpkgs"
         ],
@@ -2018,7 +2026,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -2046,7 +2054,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -2075,7 +2083,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -2103,7 +2111,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -2132,7 +2140,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -2158,28 +2166,26 @@
     "cl-nix-forge_2": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
-          "cl-ollama-kit",
+          "nur-packages",
+          "aitools",
+          "orgsite",
           "nixpkgs"
         ],
-        "treefmt-nix": [
-          "nshell",
-          "cl-ollama-kit",
-          "treefmt-nix"
-        ]
+        "orgsite": "orgsite_2",
+        "treefmt-nix": "treefmt-nix_27"
       },
       "locked": {
-        "lastModified": 1792917705,
-        "narHash": "sha256-a7Lxzxjc33Nkdbj0V+r9m7l4lvBy1hZ0SlWKI7lXVzw=",
+        "lastModified": 1797128052,
+        "narHash": "sha256-l3n6i7zMm1L8vziEYOCuZyFrCIDRXAotdL1Odfyv/Wo=",
         "owner": "nerima-lisp",
         "repo": "cl-nix-forge",
-        "rev": "950a8224940539a97c112a6b872f0ae5b6c115db",
+        "rev": "d3cbad7a28726c44436487dae154888d5931830e",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v0.7.4",
         "repo": "cl-nix-forge",
+        "rev": "d3cbad7a28726c44436487dae154888d5931830e",
         "type": "github"
       }
     },
@@ -2187,7 +2193,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -2215,7 +2221,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -2242,11 +2248,15 @@
     "cl-nix-forge_3": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
-          "cl-prolog-kit",
+          "nur-packages",
+          "aitools",
+          "orgsite",
+          "cl-nix-forge",
+          "orgsite",
+          "cl-cli",
           "nixpkgs"
         ],
-        "treefmt-nix": "treefmt-nix_4"
+        "treefmt-nix": "treefmt-nix_7"
       },
       "locked": {
         "lastModified": 1785825792,
@@ -2266,11 +2276,16 @@
     "cl-nix-forge_4": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
+          "orgsite",
+          "cl-nix-forge",
+          "orgsite",
+          "cl-http-message-kit",
           "cl-weave",
           "nixpkgs"
         ],
-        "treefmt-nix": "treefmt-nix_5"
+        "treefmt-nix": "treefmt-nix_10"
       },
       "locked": {
         "lastModified": 1785825792,
@@ -2290,39 +2305,44 @@
     "cl-nix-forge_5": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
+          "cl-nix-forge",
+          "orgsite",
+          "cl-json-kit",
           "nixpkgs"
         ],
-        "orgsite": "orgsite_2",
-        "treefmt-nix": "treefmt-nix_29"
+        "treefmt-nix": "treefmt-nix_14"
       },
       "locked": {
-        "lastModified": 1797128052,
-        "narHash": "sha256-l3n6i7zMm1L8vziEYOCuZyFrCIDRXAotdL1Odfyv/Wo=",
+        "lastModified": 1785825792,
+        "narHash": "sha256-FjpTPYXj5BINxpgFbNqKQgeB6p/ANR/1N8T4lSHS7kU=",
         "owner": "nerima-lisp",
         "repo": "cl-nix-forge",
-        "rev": "d3cbad7a28726c44436487dae154888d5931830e",
+        "rev": "df1e772cda1efcdb90297b49ca1a25b396b8bdd7",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
+        "ref": "v0.5.0",
         "repo": "cl-nix-forge",
-        "rev": "d3cbad7a28726c44436487dae154888d5931830e",
         "type": "github"
       }
     },
     "cl-nix-forge_6": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
-          "cl-cli",
+          "cl-json-kit",
+          "cl-weave",
           "nixpkgs"
         ],
-        "treefmt-nix": "treefmt-nix_9"
+        "treefmt-nix": "treefmt-nix_15"
       },
       "locked": {
         "lastModified": 1785825792,
@@ -2342,27 +2362,26 @@
     "cl-nix-forge_7": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
-          "cl-http-message-kit",
-          "cl-weave",
           "nixpkgs"
         ],
-        "treefmt-nix": "treefmt-nix_12"
+        "treefmt-nix": "treefmt-nix_19"
       },
       "locked": {
-        "lastModified": 1785825792,
-        "narHash": "sha256-FjpTPYXj5BINxpgFbNqKQgeB6p/ANR/1N8T4lSHS7kU=",
+        "lastModified": 1792917705,
+        "narHash": "sha256-a7Lxzxjc33Nkdbj0V+r9m7l4lvBy1hZ0SlWKI7lXVzw=",
         "owner": "nerima-lisp",
         "repo": "cl-nix-forge",
-        "rev": "df1e772cda1efcdb90297b49ca1a25b396b8bdd7",
+        "rev": "950a8224940539a97c112a6b872f0ae5b6c115db",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v0.5.0",
+        "ref": "v0.7.4",
         "repo": "cl-nix-forge",
         "type": "github"
       }
@@ -2370,26 +2389,27 @@
     "cl-nix-forge_8": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
-          "cl-json-kit",
+          "cl-org-kit",
           "nixpkgs"
         ],
-        "treefmt-nix": "treefmt-nix_16"
+        "treefmt-nix": "treefmt-nix_20"
       },
       "locked": {
-        "lastModified": 1785825792,
-        "narHash": "sha256-FjpTPYXj5BINxpgFbNqKQgeB6p/ANR/1N8T4lSHS7kU=",
+        "lastModified": 1790475278,
+        "narHash": "sha256-0AEyZnnjxm+eEjMXYZxo16t4fZdgMEBZOOoc2xMA3H0=",
         "owner": "nerima-lisp",
         "repo": "cl-nix-forge",
-        "rev": "df1e772cda1efcdb90297b49ca1a25b396b8bdd7",
+        "rev": "554ceba36e962d9c942058f9333edc5639b911b6",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v0.5.0",
+        "ref": "v0.6.1",
         "repo": "cl-nix-forge",
         "type": "github"
       }
@@ -2397,15 +2417,15 @@
     "cl-nix-forge_9": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
-          "cl-json-kit",
           "cl-weave",
           "nixpkgs"
         ],
-        "treefmt-nix": "treefmt-nix_17"
+        "treefmt-nix": "treefmt-nix_23"
       },
       "locked": {
         "lastModified": 1785825792,
@@ -2463,69 +2483,85 @@
     "cl-ollama-kit": {
       "inputs": {
         "cl-boundary-kit": [
+          "nur-packages",
           "nshell",
           "cl-boundary-kit"
         ],
         "cl-codec-kit": [
+          "nur-packages",
           "nshell",
           "cl-codec-kit"
         ],
         "cl-concurrent-kit": [
+          "nur-packages",
           "nshell",
           "cl-concurrent-kit"
         ],
-        "cl-crypto-kit": "cl-crypto-kit",
+        "cl-crypto-kit": "cl-crypto-kit_2",
         "cl-date-kit": [
+          "nur-packages",
           "nshell",
           "cl-date-kit"
         ],
         "cl-deflate-kit": [
+          "nur-packages",
           "nshell",
           "cl-deflate-kit"
         ],
         "cl-host-kit": [
+          "nur-packages",
           "nshell",
           "cl-host-kit"
         ],
         "cl-hpack-codec-kit": [
+          "nur-packages",
           "nshell",
           "cl-hpack-codec-kit"
         ],
         "cl-http-kit": [
+          "nur-packages",
           "nshell",
           "cl-http-kit"
         ],
         "cl-http-message-kit": [
+          "nur-packages",
           "nshell",
           "cl-http-message-kit"
         ],
         "cl-json-kit": [
+          "nur-packages",
           "nshell",
           "cl-json-kit"
         ],
-        "cl-nix-forge": "cl-nix-forge_2",
+        "cl-nix-forge": "cl-nix-forge_11",
         "cl-resilience-kit": [
+          "nur-packages",
           "nshell",
           "cl-resilience-kit"
         ],
         "cl-sse-kit": [
+          "nur-packages",
           "nshell",
           "cl-sse-kit"
         ],
-        "cl-tls-kit": "cl-tls-kit",
+        "cl-tls-kit": "cl-tls-kit_2",
         "cl-weave": [
+          "nur-packages",
           "nshell",
           "cl-weave"
         ],
         "nixpkgs": [
+          "nur-packages",
           "nshell",
           "nixpkgs"
         ],
         "paredit-cli": [
+          "nur-packages",
           "nshell",
           "paredit-cli"
         ],
         "treefmt-nix": [
+          "nur-packages",
           "nshell",
           "treefmt-nix"
         ]
@@ -2546,25 +2582,43 @@
       }
     },
     "cl-org-kit": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795403894,
+        "narHash": "sha256-z+bDrtaGWa03Lx42b4Cj7kt9ZrKjhs9Gtp9T4IiKbt4=",
+        "owner": "nerima-lisp",
+        "repo": "cl-org-kit",
+        "rev": "6767bf31b8a28cffc4ab3a172212f2ea89d67055",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nerima-lisp",
+        "ref": "v0.3.4",
+        "repo": "cl-org-kit",
+        "type": "github"
+      }
+    },
+    "cl-org-kit_2": {
       "inputs": {
         "cl-boundary-kit": "cl-boundary-kit_4",
         "cl-codec-kit": "cl-codec-kit_4",
         "cl-concurrent-kit": "cl-concurrent-kit_4",
         "cl-date-kit": "cl-date-kit_4",
         "cl-host-kit": "cl-host-kit_4",
-        "cl-nix-forge": "cl-nix-forge_11",
+        "cl-nix-forge": "cl-nix-forge_8",
         "cl-parser-kit": "cl-parser-kit_2",
         "cl-regex-kit": "cl-regex-kit_2",
         "cl-weave": "cl-weave_6",
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
           "nixpkgs"
         ],
         "paredit-cli": "paredit-cli_7",
-        "treefmt-nix": "treefmt-nix_24"
+        "treefmt-nix": "treefmt-nix_22"
       },
       "locked": {
         "lastModified": 1797119549,
@@ -2581,7 +2635,7 @@
         "type": "github"
       }
     },
-    "cl-org-kit_2": {
+    "cl-org-kit_3": {
       "flake": false,
       "locked": {
         "lastModified": 1797152207,
@@ -2594,23 +2648,6 @@
       "original": {
         "owner": "nerima-lisp",
         "ref": "v0.3.5",
-        "repo": "cl-org-kit",
-        "type": "github"
-      }
-    },
-    "cl-org-kit_3": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1795403894,
-        "narHash": "sha256-z+bDrtaGWa03Lx42b4Cj7kt9ZrKjhs9Gtp9T4IiKbt4=",
-        "owner": "nerima-lisp",
-        "repo": "cl-org-kit",
-        "rev": "6767bf31b8a28cffc4ab3a172212f2ea89d67055",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nerima-lisp",
-        "ref": "v0.3.4",
         "repo": "cl-org-kit",
         "type": "github"
       }
@@ -2628,7 +2665,7 @@
         "cl-weave": "cl-weave_14",
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -2840,21 +2877,42 @@
       }
     },
     "cl-prolog-kit": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1786948477,
+        "narHash": "sha256-3qn9W1Jmbxnr0Si77J7Klo26oX/zjgBVwb5ye74NsTY=",
+        "owner": "nerima-lisp",
+        "repo": "cl-prolog-kit",
+        "rev": "239368e1001bc3a8576d45770c9e91da11515d09",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nerima-lisp",
+        "ref": "v1.5.0",
+        "repo": "cl-prolog-kit",
+        "type": "github"
+      }
+    },
+    "cl-prolog-kit_2": {
       "inputs": {
-        "cl-nix-forge": "cl-nix-forge_3",
+        "cl-nix-forge": "cl-nix-forge_12",
         "cl-weave": [
+          "nur-packages",
           "nshell",
           "cl-weave"
         ],
         "nixpkgs": [
+          "nur-packages",
           "nshell",
           "nixpkgs"
         ],
         "paredit-cli": [
+          "nur-packages",
           "nshell",
           "paredit-cli"
         ],
         "treefmt-nix": [
+          "nur-packages",
           "nshell",
           "treefmt-nix"
         ]
@@ -2870,23 +2928,6 @@
       "original": {
         "owner": "nerima-lisp",
         "ref": "v1.7.0",
-        "repo": "cl-prolog-kit",
-        "type": "github"
-      }
-    },
-    "cl-prolog-kit_2": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1786948477,
-        "narHash": "sha256-3qn9W1Jmbxnr0Si77J7Klo26oX/zjgBVwb5ye74NsTY=",
-        "owner": "nerima-lisp",
-        "repo": "cl-prolog-kit",
-        "rev": "239368e1001bc3a8576d45770c9e91da11515d09",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nerima-lisp",
-        "ref": "v1.5.0",
         "repo": "cl-prolog-kit",
         "type": "github"
       }
@@ -3079,23 +3120,7 @@
       }
     },
     "cl-tls-kit": {
-      "inputs": {
-        "cl-crypto-kit": [
-          "nshell",
-          "cl-ollama-kit",
-          "cl-crypto-kit"
-        ],
-        "cl-weave": [
-          "nshell",
-          "cl-ollama-kit",
-          "cl-weave"
-        ],
-        "nixpkgs": [
-          "nshell",
-          "cl-ollama-kit",
-          "nixpkgs"
-        ]
-      },
+      "flake": false,
       "locked": {
         "lastModified": 1793133560,
         "narHash": "sha256-NXHw8obz+CePWf1trCX/IjXum4oaY9kkmDndYTZzzjI=",
@@ -3112,7 +3137,26 @@
       }
     },
     "cl-tls-kit_2": {
-      "flake": false,
+      "inputs": {
+        "cl-crypto-kit": [
+          "nur-packages",
+          "nshell",
+          "cl-ollama-kit",
+          "cl-crypto-kit"
+        ],
+        "cl-weave": [
+          "nur-packages",
+          "nshell",
+          "cl-ollama-kit",
+          "cl-weave"
+        ],
+        "nixpkgs": [
+          "nur-packages",
+          "nshell",
+          "cl-ollama-kit",
+          "nixpkgs"
+        ]
+      },
       "locked": {
         "lastModified": 1793133560,
         "narHash": "sha256-NXHw8obz+CePWf1trCX/IjXum4oaY9kkmDndYTZzzjI=",
@@ -3163,21 +3207,7 @@
       }
     },
     "cl-weave": {
-      "inputs": {
-        "cl-nix-forge": "cl-nix-forge_4",
-        "nixpkgs": [
-          "nshell",
-          "nixpkgs"
-        ],
-        "paredit-cli": [
-          "nshell",
-          "paredit-cli"
-        ],
-        "treefmt-nix": [
-          "nshell",
-          "treefmt-nix"
-        ]
-      },
+      "flake": false,
       "locked": {
         "lastModified": 1795911128,
         "narHash": "sha256-D0MMMGeC+ibvnJf1SIXlzEtUezmpxcoVSoDUtylYyQA=",
@@ -3197,13 +3227,13 @@
       "inputs": {
         "cl-nix-forge": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge"
         ],
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-http-message-kit",
           "nixpkgs"
@@ -3248,7 +3278,7 @@
         "cl-nix-forge": "cl-nix-forge_16",
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -3278,7 +3308,7 @@
         "cl-nix-forge": "cl-nix-forge_18",
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -3325,7 +3355,7 @@
         "cl-nix-forge": "cl-nix-forge_21",
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -3369,18 +3399,20 @@
     "cl-weave_2": {
       "inputs": {
         "cl-nix-forge": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge"
         ],
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-http-message-kit",
           "nixpkgs"
         ],
         "paredit-cli": "paredit-cli",
-        "treefmt-nix": "treefmt-nix_7"
+        "treefmt-nix": "treefmt-nix_5"
       },
       "locked": {
         "lastModified": 1785915502,
@@ -3416,9 +3448,10 @@
     },
     "cl-weave_4": {
       "inputs": {
-        "cl-nix-forge": "cl-nix-forge_7",
+        "cl-nix-forge": "cl-nix-forge_4",
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -3426,7 +3459,7 @@
           "nixpkgs"
         ],
         "paredit-cli": "paredit-cli_4",
-        "treefmt-nix": "treefmt-nix_14"
+        "treefmt-nix": "treefmt-nix_12"
       },
       "locked": {
         "lastModified": 1785915502,
@@ -3445,9 +3478,10 @@
     },
     "cl-weave_5": {
       "inputs": {
-        "cl-nix-forge": "cl-nix-forge_9",
+        "cl-nix-forge": "cl-nix-forge_6",
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -3455,7 +3489,7 @@
           "nixpkgs"
         ],
         "paredit-cli": "paredit-cli_6",
-        "treefmt-nix": "treefmt-nix_19"
+        "treefmt-nix": "treefmt-nix_17"
       },
       "locked": {
         "lastModified": 1785915502,
@@ -3491,16 +3525,17 @@
     },
     "cl-weave_7": {
       "inputs": {
-        "cl-nix-forge": "cl-nix-forge_12",
+        "cl-nix-forge": "cl-nix-forge_9",
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
           "nixpkgs"
         ],
         "paredit-cli": "paredit-cli_8",
-        "treefmt-nix": "treefmt-nix_27"
+        "treefmt-nix": "treefmt-nix_25"
       },
       "locked": {
         "lastModified": 1795911128,
@@ -3535,7 +3570,24 @@
       }
     },
     "cl-weave_9": {
-      "flake": false,
+      "inputs": {
+        "cl-nix-forge": "cl-nix-forge_13",
+        "nixpkgs": [
+          "nur-packages",
+          "nshell",
+          "nixpkgs"
+        ],
+        "paredit-cli": [
+          "nur-packages",
+          "nshell",
+          "paredit-cli"
+        ],
+        "treefmt-nix": [
+          "nur-packages",
+          "nshell",
+          "treefmt-nix"
+        ]
+      },
       "locked": {
         "lastModified": 1795911128,
         "narHash": "sha256-D0MMMGeC+ibvnJf1SIXlzEtUezmpxcoVSoDUtylYyQA=",
@@ -4636,11 +4688,11 @@
     },
     "nixpkgs_13": {
       "locked": {
-        "lastModified": 1790185690,
-        "narHash": "sha256-xJ+X4hBtOcAFGBOe5nAMyMUeF9foJBmIOu3NjBqBycU=",
+        "lastModified": 1788614874,
+        "narHash": "sha256-7QYjT2vHLuX9Z1pdxHXDKCbh1CR3D/2rywB9Tx0MPRg=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "4975466d324710c576dc11ad614684e6bd8cad8e",
+        "rev": "c043004d1c6985732bcc1cbc5a9c9aecbbb4e0f0",
         "type": "github"
       },
       "original": {
@@ -4809,11 +4861,11 @@
     },
     "nixpkgs_9": {
       "locked": {
-        "lastModified": 1788614874,
-        "narHash": "sha256-7QYjT2vHLuX9Z1pdxHXDKCbh1CR3D/2rywB9Tx0MPRg=",
+        "lastModified": 1790185690,
+        "narHash": "sha256-xJ+X4hBtOcAFGBOe5nAMyMUeF9foJBmIOu3NjBqBycU=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "c043004d1c6985732bcc1cbc5a9c9aecbbb4e0f0",
+        "rev": "4975466d324710c576dc11ad614684e6bd8cad8e",
         "type": "github"
       },
       "original": {
@@ -4886,46 +4938,46 @@
     },
     "nshell": {
       "inputs": {
-        "cl-boundary-kit": "cl-boundary-kit",
-        "cl-cli": "cl-cli",
-        "cl-codec-kit": "cl-codec-kit",
-        "cl-concurrent-kit": "cl-concurrent-kit",
+        "cl-boundary-kit": "cl-boundary-kit_5",
+        "cl-cli": "cl-cli_4",
+        "cl-codec-kit": "cl-codec-kit_5",
+        "cl-concurrent-kit": "cl-concurrent-kit_5",
         "cl-dataflow-kit": "cl-dataflow-kit",
-        "cl-date-kit": "cl-date-kit",
-        "cl-deflate-kit": "cl-deflate-kit",
+        "cl-date-kit": "cl-date-kit_5",
+        "cl-deflate-kit": "cl-deflate-kit_2",
         "cl-history-kit": "cl-history-kit",
-        "cl-host-kit": "cl-host-kit",
-        "cl-hpack-codec-kit": "cl-hpack-codec-kit",
-        "cl-http-kit": "cl-http-kit",
-        "cl-http-message-kit": "cl-http-message-kit",
-        "cl-json-kit": "cl-json-kit",
-        "cl-log-kit": "cl-log-kit",
-        "cl-nix-forge": "cl-nix-forge",
+        "cl-host-kit": "cl-host-kit_5",
+        "cl-hpack-codec-kit": "cl-hpack-codec-kit_6",
+        "cl-http-kit": "cl-http-kit_4",
+        "cl-http-message-kit": "cl-http-message-kit_4",
+        "cl-json-kit": "cl-json-kit_5",
+        "cl-log-kit": "cl-log-kit_3",
+        "cl-nix-forge": "cl-nix-forge_10",
         "cl-ollama-kit": "cl-ollama-kit",
-        "cl-parser-kit": "cl-parser-kit",
-        "cl-process-kit": "cl-process-kit",
-        "cl-prolog-kit": "cl-prolog-kit",
-        "cl-regex-kit": "cl-regex-kit",
-        "cl-resilience-kit": "cl-resilience-kit",
+        "cl-parser-kit": "cl-parser-kit_4",
+        "cl-process-kit": "cl-process-kit_3",
+        "cl-prolog-kit": "cl-prolog-kit_2",
+        "cl-regex-kit": "cl-regex-kit_4",
+        "cl-resilience-kit": "cl-resilience-kit_2",
         "cl-sse-kit": "cl-sse-kit",
         "cl-tty-kit": "cl-tty-kit",
-        "cl-weave": "cl-weave",
-        "nixpkgs": "nixpkgs_9",
-        "orgsite": "orgsite",
-        "paredit-cli": "paredit-cli_9",
-        "treefmt-nix": "treefmt-nix_32"
+        "cl-weave": "cl-weave_9",
+        "nixpkgs": "nixpkgs_13",
+        "orgsite": "orgsite_3",
+        "paredit-cli": "paredit-cli_18",
+        "treefmt-nix": "treefmt-nix_60"
       },
       "locked": {
-        "lastModified": 1797877481,
-        "narHash": "sha256-SCe998HSD/5H5z+4fIQOqsk0LwjFgBDqObg5FSlzJGQ=",
+        "lastModified": 1798561279,
+        "narHash": "sha256-YBouj/NCVNNhGJUWs1YqE7qn2P8FI4MizMDG3xSWzTM=",
         "owner": "nerima-lisp",
         "repo": "nshell",
-        "rev": "ae78efc8a4d069502acde60befd38743c86bf497",
+        "rev": "93b155bd596ea5ed0cd19f775e3fa27fd82b5960",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v0.9.3",
+        "ref": "v0.13.0",
         "repo": "nshell",
         "type": "github"
       }
@@ -4960,14 +5012,15 @@
         "aitools": "aitools",
         "nixpkgs": [
           "nixpkgs"
-        ]
+        ],
+        "nshell": "nshell"
       },
       "locked": {
-        "lastModified": 1798689774,
-        "narHash": "sha256-fWgIs2doUHm/F6Vu2SlV1w5HDkGN08LbRyjWoXejM/Y=",
+        "lastModified": 1798793995,
+        "narHash": "sha256-qDFwQU4prVqTEGOSJbDRbjlZ6gQ5WVuOoUcA9Bfn6rI=",
         "owner": "takeokunn",
         "repo": "nur-packages",
-        "rev": "0475df4df705abec86371b74654cbde7490b141e",
+        "rev": "b8e93ff586be5d1889d09521cd1ea5bfb69a5048",
         "type": "github"
       },
       "original": {
@@ -5027,16 +5080,17 @@
         "cl-http-kit": "cl-http-kit_2",
         "cl-http-message-kit": "cl-http-message-kit_2",
         "cl-json-kit": "cl-json-kit_2",
-        "cl-nix-forge": "cl-nix-forge_5",
-        "cl-org-kit": "cl-org-kit_2",
+        "cl-nix-forge": "cl-nix-forge_2",
+        "cl-org-kit": "cl-org-kit_3",
         "cl-parser-kit": "cl-parser-kit_3",
         "cl-regex-kit": "cl-regex-kit_3",
         "cl-weave": "cl-weave_8",
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "nixpkgs"
         ],
-        "treefmt-nix": "treefmt-nix_30"
+        "treefmt-nix": "treefmt-nix_28"
       },
       "locked": {
         "lastModified": 1797156732,
@@ -5060,11 +5114,11 @@
         "cl-http-kit": "cl-http-kit_3",
         "cl-http-message-kit": "cl-http-message-kit_3",
         "cl-json-kit": "cl-json-kit_4",
-        "cl-nix-forge": "cl-nix-forge_10",
-        "cl-org-kit": "cl-org-kit",
+        "cl-nix-forge": "cl-nix-forge_7",
+        "cl-org-kit": "cl-org-kit_2",
         "cl-weave": "cl-weave_7",
         "nixpkgs": "nixpkgs_12",
-        "treefmt-nix": "treefmt-nix_28"
+        "treefmt-nix": "treefmt-nix_26"
       },
       "locked": {
         "lastModified": 1797121441,
@@ -5100,7 +5154,7 @@
         "cl-weave": "cl-weave_16",
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "nixpkgs"
         ],
         "treefmt-nix": "treefmt-nix_58"
@@ -5152,14 +5206,15 @@
       "inputs": {
         "crane": "crane_3",
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-http-message-kit",
           "cl-weave",
           "nixpkgs"
         ],
         "rust-overlay": "rust-overlay_3",
-        "treefmt-nix": "treefmt-nix_6"
+        "treefmt-nix": "treefmt-nix_4"
       },
       "locked": {
         "lastModified": 1785386902,
@@ -5197,7 +5252,7 @@
         "crane": "crane_12",
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-http-message-kit",
           "cl-weave",
@@ -5226,7 +5281,7 @@
         "crane": "crane_13",
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-http-message-kit",
           "nixpkgs"
@@ -5254,7 +5309,7 @@
         "crane": "crane_14",
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -5284,7 +5339,7 @@
         "crane": "crane_15",
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -5315,7 +5370,7 @@
         "crane": "crane_16",
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -5345,7 +5400,7 @@
         "crane": "crane_17",
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -5376,7 +5431,7 @@
         "crane": "crane_18",
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -5406,7 +5461,7 @@
         "crane": "crane_19",
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -5436,7 +5491,7 @@
         "crane": "crane_20",
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "nixpkgs"
         ],
         "rust-overlay": "rust-overlay_20",
@@ -5461,13 +5516,14 @@
       "inputs": {
         "crane": "crane_4",
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-http-message-kit",
           "nixpkgs"
         ],
         "rust-overlay": "rust-overlay_4",
-        "treefmt-nix": "treefmt-nix_8"
+        "treefmt-nix": "treefmt-nix_6"
       },
       "locked": {
         "lastModified": 1786212082,
@@ -5488,7 +5544,8 @@
       "inputs": {
         "crane": "crane_5",
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -5496,7 +5553,7 @@
           "nixpkgs"
         ],
         "rust-overlay": "rust-overlay_5",
-        "treefmt-nix": "treefmt-nix_10"
+        "treefmt-nix": "treefmt-nix_8"
       },
       "locked": {
         "lastModified": 1785902408,
@@ -5517,7 +5574,8 @@
       "inputs": {
         "crane": "crane_6",
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -5526,7 +5584,7 @@
           "nixpkgs"
         ],
         "rust-overlay": "rust-overlay_6",
-        "treefmt-nix": "treefmt-nix_13"
+        "treefmt-nix": "treefmt-nix_11"
       },
       "locked": {
         "lastModified": 1785386902,
@@ -5547,7 +5605,8 @@
       "inputs": {
         "crane": "crane_7",
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -5555,7 +5614,7 @@
           "nixpkgs"
         ],
         "rust-overlay": "rust-overlay_7",
-        "treefmt-nix": "treefmt-nix_15"
+        "treefmt-nix": "treefmt-nix_13"
       },
       "locked": {
         "lastModified": 1786212082,
@@ -5576,7 +5635,8 @@
       "inputs": {
         "crane": "crane_8",
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -5585,7 +5645,7 @@
           "nixpkgs"
         ],
         "rust-overlay": "rust-overlay_8",
-        "treefmt-nix": "treefmt-nix_18"
+        "treefmt-nix": "treefmt-nix_16"
       },
       "locked": {
         "lastModified": 1785386902,
@@ -5606,7 +5666,8 @@
       "inputs": {
         "crane": "crane_9",
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -5614,7 +5675,7 @@
           "nixpkgs"
         ],
         "rust-overlay": "rust-overlay_9",
-        "treefmt-nix": "treefmt-nix_23"
+        "treefmt-nix": "treefmt-nix_21"
       },
       "locked": {
         "lastModified": 1788540112,
@@ -5635,7 +5696,8 @@
       "inputs": {
         "crane": "crane_10",
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -5643,7 +5705,7 @@
           "nixpkgs"
         ],
         "rust-overlay": "rust-overlay_10",
-        "treefmt-nix": "treefmt-nix_26"
+        "treefmt-nix": "treefmt-nix_24"
       },
       "locked": {
         "lastModified": 1785386902,
@@ -5664,11 +5726,12 @@
       "inputs": {
         "crane": "crane_11",
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "nixpkgs"
         ],
         "rust-overlay": "rust-overlay_11",
-        "treefmt-nix": "treefmt-nix_31"
+        "treefmt-nix": "treefmt-nix_29"
       },
       "locked": {
         "lastModified": 1797073489,
@@ -5732,7 +5795,10 @@
         "nixpkgs-ollama": "nixpkgs-ollama",
         "nixpkgs-stable": "nixpkgs-stable",
         "nixvim": "nixvim",
-        "nshell": "nshell",
+        "nshell": [
+          "nur-packages",
+          "nshell"
+        ],
         "nur-packages": "nur-packages",
         "ollama-bge-m3": "ollama-bge-m3",
         "ollama-qwen4": "ollama-qwen4",
@@ -5768,7 +5834,8 @@
     "rust-overlay_10": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -5794,7 +5861,8 @@
     "rust-overlay_11": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "paredit-cli",
           "nixpkgs"
         ]
@@ -5817,7 +5885,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-http-message-kit",
           "cl-weave",
@@ -5843,7 +5911,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-http-message-kit",
           "paredit-cli",
@@ -5868,7 +5936,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -5895,7 +5963,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -5923,7 +5991,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -5950,7 +6018,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -5978,7 +6046,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -6005,7 +6073,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -6053,7 +6121,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "paredit-cli",
           "nixpkgs"
         ]
@@ -6075,7 +6143,8 @@
     "rust-overlay_3": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-http-message-kit",
           "cl-weave",
@@ -6100,7 +6169,8 @@
     "rust-overlay_4": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-http-message-kit",
           "paredit-cli",
@@ -6124,7 +6194,8 @@
     "rust-overlay_5": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -6150,7 +6221,8 @@
     "rust-overlay_6": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -6177,7 +6249,8 @@
     "rust-overlay_7": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -6203,7 +6276,8 @@
     "rust-overlay_8": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -6230,7 +6304,8 @@
     "rust-overlay_9": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -6499,12 +6574,14 @@
     "treefmt-nix_10": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
-          "cl-cli",
-          "paredit-cli",
+          "cl-http-message-kit",
+          "cl-weave",
+          "cl-nix-forge",
           "nixpkgs"
         ]
       },
@@ -6525,20 +6602,23 @@
     "treefmt-nix_11": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
-          "cl-cli",
+          "cl-http-message-kit",
+          "cl-weave",
+          "paredit-cli",
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1785945821,
-        "narHash": "sha256-NLSyTCW4K4ofhNBllt3omPasm6QpralXH1DBZOc91Dw=",
+        "lastModified": 1780220602,
+        "narHash": "sha256-eynAfOmbmxJnkp7YewvCEbShNnnYJ9gLLqkzsYtBPeM=",
         "owner": "numtide",
         "repo": "treefmt-nix",
-        "rev": "ae7910970dddc408fe6ab1c8e4b277bb21d72dc0",
+        "rev": "db947814a175b7ca6ded66e21383d938df01c227",
         "type": "github"
       },
       "original": {
@@ -6550,13 +6630,13 @@
     "treefmt-nix_12": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
           "cl-http-message-kit",
           "cl-weave",
-          "cl-nix-forge",
           "nixpkgs"
         ]
       },
@@ -6577,22 +6657,22 @@
     "treefmt-nix_13": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
           "cl-http-message-kit",
-          "cl-weave",
           "paredit-cli",
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1780220602,
-        "narHash": "sha256-eynAfOmbmxJnkp7YewvCEbShNnnYJ9gLLqkzsYtBPeM=",
+        "lastModified": 1785360170,
+        "narHash": "sha256-XE1lKgQ3eIO3E7zWryqcRsax+mYXod/5RHBn4YaR9YE=",
         "owner": "numtide",
         "repo": "treefmt-nix",
-        "rev": "db947814a175b7ca6ded66e21383d938df01c227",
+        "rev": "d1187f8bc71fb8aab02395869ec3f5c1920f75c0",
         "type": "github"
       },
       "original": {
@@ -6604,12 +6684,13 @@
     "treefmt-nix_14": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
-          "cl-http-message-kit",
-          "cl-weave",
+          "cl-json-kit",
+          "cl-nix-forge",
           "nixpkgs"
         ]
       },
@@ -6630,59 +6711,8 @@
     "treefmt-nix_15": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
-          "orgsite",
-          "cl-nix-forge",
-          "orgsite",
-          "cl-http-message-kit",
-          "paredit-cli",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1785360170,
-        "narHash": "sha256-XE1lKgQ3eIO3E7zWryqcRsax+mYXod/5RHBn4YaR9YE=",
-        "owner": "numtide",
-        "repo": "treefmt-nix",
-        "rev": "d1187f8bc71fb8aab02395869ec3f5c1920f75c0",
-        "type": "github"
-      },
-      "original": {
-        "owner": "numtide",
-        "repo": "treefmt-nix",
-        "type": "github"
-      }
-    },
-    "treefmt-nix_16": {
-      "inputs": {
-        "nixpkgs": [
-          "nshell",
-          "orgsite",
-          "cl-nix-forge",
-          "orgsite",
-          "cl-json-kit",
-          "cl-nix-forge",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1785360170,
-        "narHash": "sha256-XE1lKgQ3eIO3E7zWryqcRsax+mYXod/5RHBn4YaR9YE=",
-        "owner": "numtide",
-        "repo": "treefmt-nix",
-        "rev": "d1187f8bc71fb8aab02395869ec3f5c1920f75c0",
-        "type": "github"
-      },
-      "original": {
-        "owner": "numtide",
-        "repo": "treefmt-nix",
-        "type": "github"
-      }
-    },
-    "treefmt-nix_17": {
-      "inputs": {
-        "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -6706,10 +6736,11 @@
         "type": "github"
       }
     },
-    "treefmt-nix_18": {
+    "treefmt-nix_16": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -6733,10 +6764,11 @@
         "type": "github"
       }
     },
-    "treefmt-nix_19": {
+    "treefmt-nix_17": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -6751,6 +6783,58 @@
         "owner": "numtide",
         "repo": "treefmt-nix",
         "rev": "d1187f8bc71fb8aab02395869ec3f5c1920f75c0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
+    "treefmt-nix_18": {
+      "inputs": {
+        "nixpkgs": [
+          "nur-packages",
+          "aitools",
+          "orgsite",
+          "cl-nix-forge",
+          "orgsite",
+          "cl-json-kit",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1786901030,
+        "narHash": "sha256-WSFCsDSE5ffgD2MqzkM2CYjeFiKhRF/dJUN8uedb6YE=",
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "rev": "27b3b12a8e6375f28ebe122f07d230ca5459bbfa",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
+    "treefmt-nix_19": {
+      "inputs": {
+        "nixpkgs": [
+          "nur-packages",
+          "aitools",
+          "orgsite",
+          "cl-nix-forge",
+          "orgsite",
+          "cl-nix-forge",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1785945821,
+        "narHash": "sha256-NLSyTCW4K4ofhNBllt3omPasm6QpralXH1DBZOc91Dw=",
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "rev": "ae7910970dddc408fe6ab1c8e4b277bb21d72dc0",
         "type": "github"
       },
       "original": {
@@ -6780,57 +6864,8 @@
     "treefmt-nix_20": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
-          "orgsite",
-          "cl-nix-forge",
-          "orgsite",
-          "cl-json-kit",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1786901030,
-        "narHash": "sha256-WSFCsDSE5ffgD2MqzkM2CYjeFiKhRF/dJUN8uedb6YE=",
-        "owner": "numtide",
-        "repo": "treefmt-nix",
-        "rev": "27b3b12a8e6375f28ebe122f07d230ca5459bbfa",
-        "type": "github"
-      },
-      "original": {
-        "owner": "numtide",
-        "repo": "treefmt-nix",
-        "type": "github"
-      }
-    },
-    "treefmt-nix_21": {
-      "inputs": {
-        "nixpkgs": [
-          "nshell",
-          "orgsite",
-          "cl-nix-forge",
-          "orgsite",
-          "cl-nix-forge",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1785945821,
-        "narHash": "sha256-NLSyTCW4K4ofhNBllt3omPasm6QpralXH1DBZOc91Dw=",
-        "owner": "numtide",
-        "repo": "treefmt-nix",
-        "rev": "ae7910970dddc408fe6ab1c8e4b277bb21d72dc0",
-        "type": "github"
-      },
-      "original": {
-        "owner": "numtide",
-        "repo": "treefmt-nix",
-        "type": "github"
-      }
-    },
-    "treefmt-nix_22": {
-      "inputs": {
-        "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -6853,10 +6888,11 @@
         "type": "github"
       }
     },
-    "treefmt-nix_23": {
+    "treefmt-nix_21": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -6879,10 +6915,11 @@
         "type": "github"
       }
     },
-    "treefmt-nix_24": {
+    "treefmt-nix_22": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -6904,10 +6941,11 @@
         "type": "github"
       }
     },
-    "treefmt-nix_25": {
+    "treefmt-nix_23": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -6930,10 +6968,11 @@
         "type": "github"
       }
     },
-    "treefmt-nix_26": {
+    "treefmt-nix_24": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -6956,10 +6995,11 @@
         "type": "github"
       }
     },
-    "treefmt-nix_27": {
+    "treefmt-nix_25": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -6981,12 +7021,60 @@
         "type": "github"
       }
     },
+    "treefmt-nix_26": {
+      "inputs": {
+        "nixpkgs": [
+          "nur-packages",
+          "aitools",
+          "orgsite",
+          "cl-nix-forge",
+          "orgsite",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796678579,
+        "narHash": "sha256-2Q/NnIZQfZPvRPTXRUA0+3CCPJ8MvgqtYmSM3Q+wz0s=",
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "rev": "a6b1779a5e91ce6f4533c1dba3317c5f2d71510a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
+    "treefmt-nix_27": {
+      "inputs": {
+        "nixpkgs": [
+          "nur-packages",
+          "aitools",
+          "orgsite",
+          "cl-nix-forge",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1785945821,
+        "narHash": "sha256-NLSyTCW4K4ofhNBllt3omPasm6QpralXH1DBZOc91Dw=",
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "rev": "ae7910970dddc408fe6ab1c8e4b277bb21d72dc0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
     "treefmt-nix_28": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
-          "orgsite",
-          "cl-nix-forge",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "nixpkgs"
         ]
@@ -7008,18 +7096,18 @@
     "treefmt-nix_29": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
-          "orgsite",
-          "cl-nix-forge",
+          "nur-packages",
+          "aitools",
+          "paredit-cli",
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1785945821,
-        "narHash": "sha256-NLSyTCW4K4ofhNBllt3omPasm6QpralXH1DBZOc91Dw=",
+        "lastModified": 1785360170,
+        "narHash": "sha256-XE1lKgQ3eIO3E7zWryqcRsax+mYXod/5RHBn4YaR9YE=",
         "owner": "numtide",
         "repo": "treefmt-nix",
-        "rev": "ae7910970dddc408fe6ab1c8e4b277bb21d72dc0",
+        "rev": "d1187f8bc71fb8aab02395869ec3f5c1920f75c0",
         "type": "github"
       },
       "original": {
@@ -7031,7 +7119,8 @@
     "treefmt-nix_3": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "cl-nix-forge",
           "nixpkgs"
         ]
@@ -7053,51 +7142,8 @@
     "treefmt-nix_30": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
-          "orgsite",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796678579,
-        "narHash": "sha256-2Q/NnIZQfZPvRPTXRUA0+3CCPJ8MvgqtYmSM3Q+wz0s=",
-        "owner": "numtide",
-        "repo": "treefmt-nix",
-        "rev": "a6b1779a5e91ce6f4533c1dba3317c5f2d71510a",
-        "type": "github"
-      },
-      "original": {
-        "owner": "numtide",
-        "repo": "treefmt-nix",
-        "type": "github"
-      }
-    },
-    "treefmt-nix_31": {
-      "inputs": {
-        "nixpkgs": [
-          "nshell",
-          "paredit-cli",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1785360170,
-        "narHash": "sha256-XE1lKgQ3eIO3E7zWryqcRsax+mYXod/5RHBn4YaR9YE=",
-        "owner": "numtide",
-        "repo": "treefmt-nix",
-        "rev": "d1187f8bc71fb8aab02395869ec3f5c1920f75c0",
-        "type": "github"
-      },
-      "original": {
-        "owner": "numtide",
-        "repo": "treefmt-nix",
-        "type": "github"
-      }
-    },
-    "treefmt-nix_32": {
-      "inputs": {
-        "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "nixpkgs"
         ]
       },
@@ -7115,11 +7161,11 @@
         "type": "github"
       }
     },
-    "treefmt-nix_33": {
+    "treefmt-nix_31": {
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "cl-nix-forge",
           "nixpkgs"
         ]
@@ -7138,11 +7184,59 @@
         "type": "github"
       }
     },
+    "treefmt-nix_32": {
+      "inputs": {
+        "nixpkgs": [
+          "nur-packages",
+          "nshell",
+          "cl-prolog-kit",
+          "cl-nix-forge",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1785360170,
+        "narHash": "sha256-XE1lKgQ3eIO3E7zWryqcRsax+mYXod/5RHBn4YaR9YE=",
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "rev": "d1187f8bc71fb8aab02395869ec3f5c1920f75c0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
+    "treefmt-nix_33": {
+      "inputs": {
+        "nixpkgs": [
+          "nur-packages",
+          "nshell",
+          "cl-weave",
+          "cl-nix-forge",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1785360170,
+        "narHash": "sha256-XE1lKgQ3eIO3E7zWryqcRsax+mYXod/5RHBn4YaR9YE=",
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "rev": "d1187f8bc71fb8aab02395869ec3f5c1920f75c0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
     "treefmt-nix_34": {
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-http-message-kit",
           "cl-weave",
@@ -7168,7 +7262,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-http-message-kit",
           "cl-weave",
@@ -7193,7 +7287,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-http-message-kit",
           "paredit-cli",
@@ -7218,7 +7312,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7245,7 +7339,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7272,7 +7366,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7297,18 +7391,21 @@
     "treefmt-nix_4": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
-          "cl-prolog-kit",
-          "cl-nix-forge",
+          "nur-packages",
+          "aitools",
+          "orgsite",
+          "cl-http-message-kit",
+          "cl-weave",
+          "paredit-cli",
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1785360170,
-        "narHash": "sha256-XE1lKgQ3eIO3E7zWryqcRsax+mYXod/5RHBn4YaR9YE=",
+        "lastModified": 1780220602,
+        "narHash": "sha256-eynAfOmbmxJnkp7YewvCEbShNnnYJ9gLLqkzsYtBPeM=",
         "owner": "numtide",
         "repo": "treefmt-nix",
-        "rev": "d1187f8bc71fb8aab02395869ec3f5c1920f75c0",
+        "rev": "db947814a175b7ca6ded66e21383d938df01c227",
         "type": "github"
       },
       "original": {
@@ -7321,7 +7418,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7349,7 +7446,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7377,7 +7474,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7404,7 +7501,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7431,7 +7528,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7458,7 +7555,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7486,7 +7583,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7514,7 +7611,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7541,7 +7638,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7567,7 +7664,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7592,9 +7689,11 @@
     "treefmt-nix_5": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
+          "orgsite",
+          "cl-http-message-kit",
           "cl-weave",
-          "cl-nix-forge",
           "nixpkgs"
         ]
       },
@@ -7616,7 +7715,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7643,7 +7742,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7670,7 +7769,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7696,7 +7795,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7723,7 +7822,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7750,7 +7849,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7776,7 +7875,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
@@ -7801,7 +7900,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "cl-nix-forge",
           "nixpkgs"
@@ -7825,7 +7924,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "orgsite",
           "nixpkgs"
         ]
@@ -7848,7 +7947,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "paredit-cli",
           "nixpkgs"
         ]
@@ -7870,20 +7969,20 @@
     "treefmt-nix_6": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-http-message-kit",
-          "cl-weave",
           "paredit-cli",
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1780220602,
-        "narHash": "sha256-eynAfOmbmxJnkp7YewvCEbShNnnYJ9gLLqkzsYtBPeM=",
+        "lastModified": 1785360170,
+        "narHash": "sha256-XE1lKgQ3eIO3E7zWryqcRsax+mYXod/5RHBn4YaR9YE=",
         "owner": "numtide",
         "repo": "treefmt-nix",
-        "rev": "db947814a175b7ca6ded66e21383d938df01c227",
+        "rev": "d1187f8bc71fb8aab02395869ec3f5c1920f75c0",
         "type": "github"
       },
       "original": {
@@ -7896,7 +7995,7 @@
       "inputs": {
         "nixpkgs": [
           "nur-packages",
-          "aitools",
+          "nshell",
           "nixpkgs"
         ]
       },
@@ -7937,10 +8036,13 @@
     "treefmt-nix_7": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
-          "cl-http-message-kit",
-          "cl-weave",
+          "cl-nix-forge",
+          "orgsite",
+          "cl-cli",
+          "cl-nix-forge",
           "nixpkgs"
         ]
       },
@@ -7961,9 +8063,12 @@
     "treefmt-nix_8": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
-          "cl-http-message-kit",
+          "cl-nix-forge",
+          "orgsite",
+          "cl-cli",
           "paredit-cli",
           "nixpkgs"
         ]
@@ -7985,21 +8090,21 @@
     "treefmt-nix_9": {
       "inputs": {
         "nixpkgs": [
-          "nshell",
+          "nur-packages",
+          "aitools",
           "orgsite",
           "cl-nix-forge",
           "orgsite",
           "cl-cli",
-          "cl-nix-forge",
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1785360170,
-        "narHash": "sha256-XE1lKgQ3eIO3E7zWryqcRsax+mYXod/5RHBn4YaR9YE=",
+        "lastModified": 1785945821,
+        "narHash": "sha256-NLSyTCW4K4ofhNBllt3omPasm6QpralXH1DBZOc91Dw=",
         "owner": "numtide",
         "repo": "treefmt-nix",
-        "rev": "d1187f8bc71fb8aab02395869ec3f5c1920f75c0",
+        "rev": "ae7910970dddc408fe6ab1c8e4b277bb21d72dc0",
         "type": "github"
       },
       "original": {
