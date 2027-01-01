@@ -1,0 +1,53 @@
+#!/usr/bin/env -S python3 -I
+import json
+import sys
+
+def report(x):
+    if not isinstance(x, dict):
+        raise ValueError
+    disk = number(x["diskBytes"])
+    flag_names = ("registered", "connected", "sameRevision", "portable", "allowed")
+    if any(type(x[k]) is not bool for k in flag_names if k in x):
+        raise ValueError
+    if "needBytes" in x and number(x["needBytes"]) == 0:
+        raise ValueError
+    if "availableBytes" in x:
+        number(x["availableBytes"])
+
+    if disk < 256 * 2**30:
+        return "storage"
+    flags = [x[k] for k in flag_names]
+    if not all(flags):
+        return "local"
+    return "candidate" if x["availableBytes"] >= x["needBytes"] else "local"
+
+
+def number(x):
+    if type(x) is not int or not 0 <= x <= 2**53 - 1:
+        raise ValueError
+    return x
+
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError
+        result[key] = value
+    return result
+
+
+def reject_constant(_):
+    raise ValueError
+
+
+if __name__ == "__main__":
+    try:
+        raw = sys.stdin.buffer.read(16777217)
+        if len(raw) > 16777216:
+            raise ValueError
+        measurement = json.loads(raw, object_pairs_hook=unique_object, parse_constant=reject_constant)
+        print(json.dumps(report(measurement), allow_nan=False))
+    except (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError):
+        print("invalid or incomplete measurement", file=sys.stderr)
+        sys.exit(2)
