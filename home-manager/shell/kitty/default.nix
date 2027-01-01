@@ -6,11 +6,16 @@
 }:
 let
   colors = config.lib.stylix.colors.withHashtag;
+  useNshell = config.programs.nshell.enable or false;
   inherit (import ../../../shared/design.nix config.stylix.fonts) sunken;
   emojiFont = if pkgs.stdenv.hostPlatform.isDarwin then "Apple Color Emoji" else "Noto Color Emoji";
 in
 {
   programs.kitty.enable = true;
+  programs.kitty.environment = lib.mkIf useNshell {
+    NSHELL_VI_MODE = "1";
+    PATH = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin "/etc/profiles/per-user/${config.home.username}/bin:/run/current-system/sw/bin:$PATH";
+  };
   # Palette and font come from Stylix (stylix.targets.kitty in shared/stylix-home-targets.nix).
 
   # The Stylix monospace font has no emoji glyphs, so emoji route to the platform's
@@ -21,6 +26,7 @@ in
   programs.kitty.settings.symbol_map = "U+1F300-U+1FAFF,U+2600-U+27BF,U+1F1E6-U+1F1FF,U+231A-U+231B,U+2328,U+23CF,U+23E9-U+23F3,U+23F8-U+23FA,U+2B05-U+2B07,U+2B1B-U+2B1C,U+2B50,U+2B55 ${emojiFont}";
 
   programs.kitty.settings = {
+    shell = lib.mkIf useNshell "${config.programs.nshell.package}/bin/nshell";
     remember_window_size = false;
     initial_window_width = 800;
     initial_window_height = 600;
