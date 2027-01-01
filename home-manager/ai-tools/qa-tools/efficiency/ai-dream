@@ -1,39 +1,151 @@
 #!/usr/bin/env -S python3 -I
 import json
-import sys
-
 import re
+import sys
+from dataclasses import dataclass
+from enum import Enum, auto
+
+
+COUNTS = r" \+ ([0-9]+) synthesis-budget deferred \+ ([0-9]+) triage-deferred"
+DEFERRALS = re.compile(
+    r"\[dream\] synthesize: 0/[0-9]+ child job\(s\) incomplete" + COUNTS
+    + r" \+ 0 publish-deferred — cooldown NOT stamped so the next run retries them\."
+)
+COMPACT_DEFERRALS = re.compile(r"\[dream\] synthesize: 0" + COUNTS)
+CYCLE_OK = re.compile(r"Dream cycle \(ok\) in ([0-9]+(?:\.[0-9]+)?)s:")
+PHASE_SUMMARY = re.compile(r"([✓!✗-]) ([a-z_]+) {2,}(\S.*)")
+SYNTHESIS_SUMMARY = re.compile(r"([0-9]+) transcript\(s\) synthesized in [0-9]+(?:\.[0-9]+)?s(?:\s.*)?")
+TOTALS = re.compile(
+    r"totals: lint=[0-9]+ backlinks=[0-9]+ synced=[0-9]+ extracted=[0-9]+"
+    r" embedded=[0-9]+ orphans=[0-9]+ synth_transcripts=([0-9]+)"
+    r" synth_pages=[0-9]+ patterns=[0-9]+"
+)
+COMPACT_TOTALS = re.compile(r"totals: synth_transcripts=[0-9]+")
+UNMEASURED = (
+    "Skipped:",
+    "Brain is healthy.",
+    "Filesystem phases only:",
+    "Dream failed:",
+    "gbrain-serve: no local path for the default source; skipping the nightly dream run",
+    "gbrain-serve: the nightly dream run failed",
+    "nightly dream run failed",
+    "skipping the nightly dream",
+    "[cycle] aborting:",
+)
+PHASE_ABORT = re.compile(r"\[cycle\.(?:synthesize|patterns)\](?: [0-9]+)? aborted \(SIG(?:INT|TERM)\)")
+PHASE_DONE = re.compile(r"\[cycle\.(?:synthesize|patterns)\](?: [0-9]+)? done")
+PHASE_START_FRAGMENT = re.compile(r"\[cycle\.(?:synthesize|patterns)\](?: s| st| sta| star)?")
+
+
+class Unmeasured(Enum):
+    BETWEEN_CYCLES = auto()
+    DISCARDING = auto()
+
+
+@dataclass(frozen=True)
+class Deferrals:
+    budget: int
+    triage: int
+    compact: bool
+
+
+@dataclass
+class Observing:
+    counts: Deferrals | None = None
+    patterns_started: bool = False
+
+
+@dataclass
+class Summary:
+    counts: Deferrals
+    seconds: float
+    synthesized: str | None = None
+    patterns_ok: bool = False
+
+
+@dataclass(frozen=True)
+class Measurement:
+    counts: Deferrals
+    seconds: float
+
+
+def parse_deferrals(line):
+    match = DEFERRALS.fullmatch(line)
+    if match:
+        return Deferrals(int(match[1]), int(match[2]), compact=False)
+    if match := COMPACT_DEFERRALS.fullmatch(line):
+        return Deferrals(int(match[1]), int(match[2]), compact=True)
+    return None
+
+
+def finish_summary(state, line):
+    if isinstance(state, Summary):
+        if state.counts.compact and state.synthesized is None and COMPACT_TOTALS.fullmatch(line):
+            return Measurement(state.counts, state.seconds)
+        totals = TOTALS.fullmatch(line)
+        if not state.counts.compact and state.patterns_ok and totals and totals[1] == state.synthesized:
+            return Measurement(state.counts, state.seconds)
+    return Unmeasured.BETWEEN_CYCLES
 
 
 def report(log):
-    started = False
-    pending = elapsed = None
-    result = None
-    for line in log.splitlines():
-        if "nightly dream run failed" in line or "skipping the nightly dream" in line or "[cycle.synthesize] start" in line:
-            pending = elapsed = result = None
-            started = "[cycle.synthesize] start" in line
-        if "synthesis-budget deferred" in line:
-            result = elapsed = None
-            pending = re.search(
-                r" \+ ([0-9]+) synthesis-budget deferred \+ ([0-9]+) triage-deferred\b", line
-            )
-        if "Dream cycle (" in line:
-            result = None
-            elapsed = re.search(r"Dream cycle \(ok\) in (\d+(?:\.\d+)?)s:", line)
-            if not elapsed:
-                pending = None
-        if "synth_transcripts=" in line:
-            result = None
-            if started and pending and elapsed:
-                budget, queue = map(int, pending.groups())
-                result = dict(triage=queue, budget=budget, seconds=float(elapsed[1]),
-                              action="time" if queue else "audit" if budget else "keep")
-            started = False
-            pending = elapsed = None
-    if not result or pending or elapsed:
+    if not log.endswith("\n"):
         raise ValueError
-    return result
+
+    state: Unmeasured | Observing | Summary | Measurement = Unmeasured.BETWEEN_CYCLES
+    for raw in log.split("\n"):
+        line = raw.strip()
+        if line.startswith(UNMEASURED) or PHASE_ABORT.fullmatch(line):
+            state = Unmeasured.BETWEEN_CYCLES
+        elif line == "[cycle.synthesize] start":
+            if state is Unmeasured.BETWEEN_CYCLES or isinstance(state, Measurement):
+                state = Observing()
+            else:
+                state = Unmeasured.DISCARDING
+        elif line == "[cycle.patterns] start":
+            if isinstance(state, Observing) and not state.patterns_started:
+                state.patterns_started = True
+            else:
+                state = Unmeasured.DISCARDING
+        elif line.startswith("[dream] synthesize:") and (
+            "synthesis-budget deferred" in line or "triage-deferred" in line
+            or "child job(s) incomplete" in line
+        ):
+            counts = parse_deferrals(line)
+            if isinstance(state, Observing) and state.counts is None and not state.patterns_started and counts:
+                state.counts = counts
+            else:
+                state = Unmeasured.DISCARDING
+        elif line.startswith("Dream cycle ("):
+            summary = CYCLE_OK.fullmatch(line)
+            if not summary:
+                state = Unmeasured.BETWEEN_CYCLES
+            elif isinstance(state, Observing) and state.counts is not None:
+                state = Summary(state.counts, float(summary[1]))
+            else:
+                state = Unmeasured.DISCARDING
+        elif phase := PHASE_SUMMARY.fullmatch(line):
+            if isinstance(state, Summary) and phase[1] == "✓":
+                if phase[2] == "synthesize" and state.synthesized is None and (synthesis := SYNTHESIS_SUMMARY.fullmatch(phase[3])):
+                    state.synthesized = synthesis[1]
+                    continue
+                if phase[2] == "patterns" and state.synthesized is not None and not state.patterns_ok:
+                    state.patterns_ok = True
+                    continue
+            if state is not Unmeasured.BETWEEN_CYCLES:
+                state = Unmeasured.DISCARDING
+        elif isinstance(state, Measurement) and PHASE_DONE.fullmatch(line):
+            state = Unmeasured.BETWEEN_CYCLES
+        elif line.startswith("totals:"):
+            state = finish_summary(state, line)
+        elif "synth_transcripts=" in line or PHASE_START_FRAGMENT.fullmatch(line):
+            state = Unmeasured.DISCARDING
+
+    if not isinstance(state, Measurement):
+        raise ValueError
+    budget, triage = state.counts.budget, state.counts.triage
+    return dict(triage=triage, budget=budget, seconds=state.seconds,
+                action="time" if triage else "audit" if budget else "keep")
 
 
 if __name__ == "__main__":
