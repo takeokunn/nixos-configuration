@@ -1,0 +1,41 @@
+#!/usr/bin/env -S python3 -I
+import json
+import sys
+
+def report(x):
+    start, finish = (number(x[k]) for k in ("accepted", "verified"))
+    if start >= finish or not isinstance(x["intervals"], list) or len(x["intervals"]) > 10000:
+        raise ValueError
+    phases = ("setup", "queue", "model", "fetch", "build", "test", "review", "rework", "external")
+    events = [(start, 0, "setup"), (finish, 0, "setup")]
+    for phase, left, right in x["intervals"]:
+        if phase not in phases or not start <= number(left) < number(right) <= finish:
+            raise ValueError
+        events.extend([(left, 1, phase), (right, -1, phase)])
+    active = dict.fromkeys(phases, 0)
+    totals = dict.fromkeys((*phases, "overlap", "unknown"), 0)
+    previous = start
+    for at, change, phase in sorted(events):
+        live = [k for k, n in active.items() if n > 0]
+        bucket = live[0] if len(live) == 1 else "overlap" if live else "unknown"
+        totals[bucket] += at - previous
+        active[phase] += change
+        previous = at
+    return dict(elapsed=finish-start, exclusive=totals)
+
+
+def number(x):
+    if type(x) is not int or not 0 <= x <= 2**53 - 1:
+        raise ValueError
+    return x
+
+
+if __name__ == "__main__":
+    try:
+        raw = sys.stdin.buffer.read(16777217)
+        if len(raw) > 16777216:
+            raise ValueError
+        print(json.dumps(report(json.loads(raw)), allow_nan=False))
+    except (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError):
+        print("invalid or incomplete measurement", file=sys.stderr)
+        sys.exit(2)
