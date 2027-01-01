@@ -50,9 +50,9 @@ nix-darwin.lib.darwinSystem {
       home-manager.users.${username} =
         { config, lib, ... }:
         let
-          qwen = import ../../home-manager/ai-tools/gbrain/ollama-model.nix { inherit lib pkgs; } {
-            name = "qwen4";
-            manifest = inputs.ollama-qwen4;
+          nshellModel = import ../../home-manager/ai-tools/gbrain/ollama-model.nix { inherit lib pkgs; } {
+            name = "qwen3";
+            manifest = inputs.ollama-nshell;
           };
           gpg = config.programs.gpg;
           certificates = map (entry: entry.source) gpg.publicKeys;
@@ -71,14 +71,16 @@ nix-darwin.lib.darwinSystem {
           authenticationKey = exportPublicKey "authentication" authenticationFingerprint;
         in
         {
-          home.file.".zlogin".text = ''
-            if [[ -o interactive && -t 0 && -t 1 && -z ''${ZSH_EXECUTION_STRING+x} && -x /run/current-system/sw/bin/nshell ]]; then
-              export NSHELL_VI_MODE=''${NSHELL_VI_MODE:-1}
-              exec /run/current-system/sw/bin/nshell
-            fi
-          '';
+          home.file = nshellModel.files // {
+            ".zlogin".text = ''
+              if [[ -o interactive && -t 0 && -t 1 && -z ''${ZSH_EXECUTION_STRING+x} && -x /run/current-system/sw/bin/nshell ]]; then
+                export NSHELL_VI_MODE=''${NSHELL_VI_MODE:-1}
+                exec /run/current-system/sw/bin/nshell
+              fi
+            '';
+          };
           xdg.configFile."nshell/conf.d/ollama.lisp".text = ''
-            (ai-provider :ollama :model "${qwen.ollamaName}" :host "http://127.0.0.1:${toString config.services.ollama.port}")
+            (ai-provider :ollama :model "${nshellModel.ollamaName}" :host "http://127.0.0.1:${toString config.services.ollama.port}")
           '';
           programs.gpg.package = pkgs.gnupg_25_experimental;
           programs.git.signing.key = lib.mkForce (toString signingKey);

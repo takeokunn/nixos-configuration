@@ -30,7 +30,7 @@ let
   aiPromptsPath = ../ai-prompts;
 
   # The servers Claude Code and Codex get. mcp-servers-nix points mcp-client at store binaries, so no
-  # npx runs; shared.mcpServers adds ast-grep.
+  # npx runs.
   nixMcpServers =
     (mcp-servers-nix.lib.evalModule pkgs {
       imports = [ (shared.browserMcpModule { inherit (config.home) homeDirectory; }) ];
@@ -41,6 +41,7 @@ let
   }
   // shared.mcpServers {
     inherit nurPkgs;
+    nshell = config.programs.nshell or { };
     isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
   };
 

@@ -23,11 +23,11 @@
     "ai-prompts": {
       "flake": false,
       "locked": {
-        "lastModified": 1798654233,
-        "narHash": "sha256-mwFjD7PTg0XQ7/+mQQ8NI7TYsL1FWpB/2xW6XFsmtkg=",
+        "lastModified": 1798803593,
+        "narHash": "sha256-iKKc83Nilh0TvWTaoJofg3uTUe2Ar+r4iggNrl1sdA0=",
         "owner": "takeokunn",
         "repo": "ai-prompts",
-        "rev": "16047eb4416bb4edd8f63a9dcbc372a1eb9b8b6e",
+        "rev": "58b632004b9d6296dc4f3fb16e9c477b4541f824",
         "type": "github"
       },
       "original": {
@@ -5041,6 +5041,18 @@
         "url": "https://registry.ollama.ai/v2/library/bge-m3/manifests/latest"
       }
     },
+    "ollama-nshell": {
+      "flake": false,
+      "locked": {
+        "narHash": "sha256-hozS1W2vFLp9yxC7PoBJgqVVsJIJ33EIAwpQgxC7KuU=",
+        "type": "file",
+        "url": "https://registry.ollama.ai/v2/library/qwen3/manifests/4b-instruct"
+      },
+      "original": {
+        "type": "file",
+        "url": "https://registry.ollama.ai/v2/library/qwen3/manifests/4b-instruct"
+      }
+    },
     "ollama-qwen4": {
       "flake": false,
       "locked": {
@@ -5801,6 +5813,7 @@
         ],
         "nur-packages": "nur-packages",
         "ollama-bge-m3": "ollama-bge-m3",
+        "ollama-nshell": "ollama-nshell",
         "ollama-qwen4": "ollama-qwen4",
         "org-babel": "org-babel",
         "paredit-cli-skills": "paredit-cli-skills",

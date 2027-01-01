@@ -65,10 +65,20 @@ rec {
     }).config.settings.servers;
 
   mcpServers =
-    { nurPkgs, isDarwin }:
+    {
+      nurPkgs,
+      isDarwin,
+      nshell,
+    }:
     {
       ast-grep = {
         command = "${nurPkgs.ast-grep-mcp}/bin/ast-grep-server";
+      };
+    }
+    // lib.optionalAttrs (nshell.enable or false) {
+      nshell = {
+        command = "${nshell.package}/bin/nshell";
+        args = [ "--mcp" ];
       };
     }
     # Open Design runs on Darwin only. `od mcp` proxies to the running daemon rather than starting one.

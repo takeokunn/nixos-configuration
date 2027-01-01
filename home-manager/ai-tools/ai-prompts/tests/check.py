@@ -9,7 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-BASE_STDIO_SERVERS = ("ast-grep", "chrome-devtools", "playwright")
+BASE_STDIO_SERVERS = ("ast-grep", "chrome-devtools", "nshell", "playwright")
 SLITE_URL = "https://api.slite.com/mcp"
 CLICKUP_URL = "https://mcp.clickup.com/mcp"
 GBRAIN_URL = "http://127.0.0.1:3131/mcp"
@@ -121,6 +121,9 @@ def verify_mcp_parity_model(spec: dict) -> dict[str, int]:
                 raise AssertionError(
                     f"{host_name} {agent}: server keys {sorted(mcp.keys())} != {sorted(expected_servers)}"
                 )
+            nshell = mcp["nshell"]
+            if not nshell["command"].endswith("/bin/nshell") or nshell.get("args") != ["--mcp"]:
+                raise AssertionError(f"{host_name} {agent}: expected an isolated nshell MCP session")
             serialized = json.dumps(mcp, sort_keys=True)
             for forbidden in ("Authorization", AUTH_SCHEME + " ", GBRAIN_PREFIX):
                 if forbidden in serialized:
@@ -229,6 +232,7 @@ def synthetic_valid_spec() -> dict:
     def mk_host(is_darwin: bool, home: str) -> dict:
         stdio = {
             "ast-grep": {"command": "/nix/store/x/bin/ast-grep-server"},
+            "nshell": {"command": "/nix/store/x/bin/nshell", "args": ["--mcp"]},
             "chrome-devtools": {"command": "/nix/store/x/bin/chrome-devtools-mcp", "args": ["--autoConnect"]},
             "playwright": {"command": "/nix/store/x/bin/playwright-mcp", "args": ["--isolated"]},
         }
@@ -300,6 +304,11 @@ def verify_p1_broken_variants(base_spec: dict) -> int:
     m = copy.deepcopy(base_spec)
     del m["darwin"]["codex"]["mcpServers"]["slite"]
     variants.append(("p1_missing_server", m))
+
+    m = copy.deepcopy(base_spec)
+    for agent in ("claude", "codex", "antigravity"):
+        m["linux"][agent]["mcpServers"]["nshell"]["args"] = ["--mcp", "--attach"]
+    variants.append(("p1_attached_shell", m))
 
     m = copy.deepcopy(base_spec)
     m["linux"]["antigravity"]["mcpServers"]["open-design"] = {"command": "/nix/store/x/bin/od"}

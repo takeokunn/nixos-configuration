@@ -41,6 +41,7 @@ let
 
   sharedMcpServers = shared.mcpServers {
     inherit nurPkgs;
+    nshell = config.programs.nshell or { };
     isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
   };
 
