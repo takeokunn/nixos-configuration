@@ -50,6 +50,10 @@ nix-darwin.lib.darwinSystem {
       home-manager.users.${username} =
         { config, lib, ... }:
         let
+          qwen = import ../../home-manager/ai-tools/gbrain/ollama-model.nix { inherit lib pkgs; } {
+            name = "qwen4";
+            manifest = inputs.ollama-qwen4;
+          };
           gpg = config.programs.gpg;
           certificates = map (entry: entry.source) gpg.publicKeys;
           authenticationFingerprint = "C848EC0E0A5B9983E0683A994093E9D3DC9F47E6";
@@ -67,6 +71,9 @@ nix-darwin.lib.darwinSystem {
           authenticationKey = exportPublicKey "authentication" authenticationFingerprint;
         in
         {
+          xdg.configFile."nshell/conf.d/ollama.lisp".text = ''
+            (ai-provider :ollama :model "${qwen.ollamaName}" :host "http://127.0.0.1:${toString config.services.ollama.port}")
+          '';
           programs.gpg.package = pkgs.gnupg_25_experimental;
           programs.git.signing.key = lib.mkForce (toString signingKey);
           programs.ssh.settings."Match originalhost github.com host github.com user git" = {
