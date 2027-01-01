@@ -3,17 +3,29 @@ import json
 import sys
 
 def report(x):
-    start, finish = (number(x[k]) for k in ("accepted", "verified"))
-    if start >= finish or not isinstance(x["intervals"], list) or len(x["intervals"]) > 10000:
+    start = number(x["accepted"])
+    verified = x["verified"]
+    unfinished = verified is None
+    finish = number(x["observed"] if unfinished else verified)
+    intervals = x["intervals"]
+    if finish < start or (finish == start and not unfinished):
+        raise ValueError
+    if not isinstance(intervals, list) or len(intervals) > 10000:
         raise ValueError
     phases = ("setup", "queue", "model", "fetch", "build", "test", "review", "rework", "external")
-    events = [(start, 0, "setup"), (finish, 0, "setup")]
-    for phase, left, right in x["intervals"]:
-        if phase not in phases or not start <= number(left) < number(right) <= finish:
-            raise ValueError
-        events.extend([(left, 1, phase), (right, -1, phase)])
-    active = dict.fromkeys(phases, 0)
+    active = dict.fromkeys((*phases, "approval"), 0)
     totals = dict.fromkeys((*phases, "overlap", "unknown"), 0)
+    events = [(start, 0, "setup"), (finish, 0, "setup")]
+    for phase, left, right in intervals:
+        if phase not in active or not start <= number(left) < number(right) <= finish:
+            raise ValueError
+        if phase == "approval":
+            totals.setdefault(phase, 0)
+        events.extend([(left, 1, phase), (right, -1, phase)])
+
+    if unfinished:
+        return dict(unfinished=dict(count=1, ageMs=finish-start))
+
     previous = start
     for at, change, phase in sorted(events):
         live = [k for k, n in active.items() if n > 0]
@@ -30,12 +42,26 @@ def number(x):
     return x
 
 
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError
+        result[key] = value
+    return result
+
+
+def reject_constant(_):
+    raise ValueError
+
+
 if __name__ == "__main__":
     try:
         raw = sys.stdin.buffer.read(16777217)
         if len(raw) > 16777216:
             raise ValueError
-        print(json.dumps(report(json.loads(raw)), allow_nan=False))
+        measurement = json.loads(raw, object_pairs_hook=unique_object, parse_constant=reject_constant)
+        print(json.dumps(report(measurement), allow_nan=False))
     except (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError):
         print("invalid or incomplete measurement", file=sys.stderr)
         sys.exit(2)
