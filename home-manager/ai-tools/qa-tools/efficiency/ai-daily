@@ -17,7 +17,7 @@ def active_ms(ranges):
 def week(days):
     seen, accepted, mix = set(), set(), {}
     ms = 0
-    if len(days) != 7:
+    if not isinstance(days, list) or len(days) != 7:
         raise ValueError
     previous_day = None
     for row in days:
@@ -42,14 +42,20 @@ def week(days):
 
 
 def report(x):
+    if not isinstance(x, dict):
+        raise ValueError
+    evidence_flags = ("evidenceComplete", "matched", "followedSevenDays")
+    if any(type(x[k]) is not bool for k in evidence_flags if k in x):
+        raise ValueError
     quality_checks = tuple(x.get(k) for k in ("quality", "budget", "tail", "rework"))
     if any(value is not None and type(value) is not bool for value in quality_checks):
         raise ValueError
-    if any(x.get(k) is not True for k in ("evidenceComplete", "matched", "followedSevenDays")):
+    weeks = {k: week(x[k]) for k in ("base", "trial") if k in x}
+    if any(x.get(k) is not True for k in evidence_flags):
         return dict(decision="unknown")
     if None in quality_checks:
         return dict(decision="unknown")
-    a, b = week(x["base"]), week(x["trial"])
+    a, b = weeks["base"], weeks["trial"]
     if a[0] & b[0] or a[1] != b[1] or len(a[0]) < 30 or a[2] == 0:
         return dict(decision="unknown")
     adopt = all(quality_checks) and 10 * b[2] >= 11 * a[2] and b[3] <= a[3]
@@ -63,12 +69,26 @@ def number(x):
     return x
 
 
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError
+        result[key] = value
+    return result
+
+
+def reject_constant(_):
+    raise ValueError
+
+
 if __name__ == "__main__":
     try:
         raw = sys.stdin.buffer.read(16777217)
         if len(raw) > 16777216:
             raise ValueError
-        print(json.dumps(report(json.loads(raw)), allow_nan=False))
+        measurement = json.loads(raw, object_pairs_hook=unique_object, parse_constant=reject_constant)
+        print(json.dumps(report(measurement), allow_nan=False))
     except (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError):
         print("invalid or incomplete measurement", file=sys.stderr)
         sys.exit(2)

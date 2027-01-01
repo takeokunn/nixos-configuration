@@ -50,7 +50,16 @@ def number(x):
     return x
 
 
-def reject_json_constant(_constant):
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError
+        result[key] = value
+    return result
+
+
+def reject_constant(_):
     raise ValueError
 
 
@@ -59,7 +68,7 @@ if __name__ == "__main__":
         raw = sys.stdin.buffer.read(16777217)
         if len(raw) > 16777216:
             raise ValueError
-        data = json.loads(raw, parse_constant=reject_json_constant)
+        data = json.loads(raw, object_pairs_hook=unique_object, parse_constant=reject_constant)
         print(json.dumps(report(data), allow_nan=False))
     except (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError):
         print("invalid or incomplete measurement", file=sys.stderr)
