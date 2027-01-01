@@ -4968,16 +4968,16 @@
         "treefmt-nix": "treefmt-nix_60"
       },
       "locked": {
-        "lastModified": 1798795904,
-        "narHash": "sha256-Lye6mgtJ1Loo0aJa45reghixSZRlQSgtJgfJiOtrYhI=",
+        "lastModified": 1798806545,
+        "narHash": "sha256-P6iKjP4gxCpB8uBUjXvFWaCT669E8niq9foKWcrFLGM=",
         "owner": "nerima-lisp",
         "repo": "nshell",
-        "rev": "2c150441e55a4b8dd2b12cb4de1646418260ffdd",
+        "rev": "dcbb5723067a59b2eed23b98bb2b0f8db7389dde",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v0.14.0",
+        "ref": "v0.15.0",
         "repo": "nshell",
         "type": "github"
       }
@@ -5016,11 +5016,11 @@
         "nshell": "nshell"
       },
       "locked": {
-        "lastModified": 1798799565,
-        "narHash": "sha256-rY8QbVE4GIAwgD9GYXl+5Sx2nsQT5rOk6AaKyPcJ61E=",
+        "lastModified": 1798815424,
+        "narHash": "sha256-O++eMQi2Ysge0UlUccMdbZL4MInOgbxTAwd1/rli9ak=",
         "owner": "takeokunn",
         "repo": "nur-packages",
-        "rev": "51a07766d8a8f07420189d6cefe42d576914747f",
+        "rev": "22623d6ffbd436dc935c951c384bd6e0a81850e3",
         "type": "github"
       },
       "original": {
