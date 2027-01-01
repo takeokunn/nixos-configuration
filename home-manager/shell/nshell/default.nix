@@ -55,6 +55,10 @@ in
           ''
           + builtins.readFile ./host-smoke.sh;
         })
+      ]
+      ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+        pkgs.wl-clipboard
+        pkgs.xclip
       ];
       xdg.configFile."nshell/conf.d/gh-environment.lisp" =
         lib.mkIf (config.programs.gh.enable && host != null)

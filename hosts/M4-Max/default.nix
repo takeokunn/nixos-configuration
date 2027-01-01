@@ -71,6 +71,12 @@ nix-darwin.lib.darwinSystem {
           authenticationKey = exportPublicKey "authentication" authenticationFingerprint;
         in
         {
+          home.file.".zlogin".text = ''
+            if [[ -o interactive && -t 0 && -t 1 && -z ''${ZSH_EXECUTION_STRING+x} && -x /run/current-system/sw/bin/nshell ]]; then
+              export NSHELL_VI_MODE=''${NSHELL_VI_MODE:-1}
+              exec /run/current-system/sw/bin/nshell
+            fi
+          '';
           xdg.configFile."nshell/conf.d/ollama.lisp".text = ''
             (ai-provider :ollama :model "${qwen.ollamaName}" :host "http://127.0.0.1:${toString config.services.ollama.port}")
           '';

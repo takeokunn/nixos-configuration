@@ -1,6 +1,5 @@
 { config, username, ... }:
 let
-  loginShell = fishShell;
   nshellShell = config.home-manager.users.${username}.programs.nshell.package;
   fishShell = config.programs.fish.package;
 in
@@ -10,8 +9,7 @@ in
     uid = 501;
     gid = 20;
     home = "/Users/${username}";
-    shell = loginShell;
-    ignoreShellProgramCheck = true;
+    shell = "/bin/zsh";
   };
   environment.shells = [
     nshellShell
