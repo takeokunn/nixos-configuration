@@ -66,6 +66,54 @@ let
     exec ${pkgs.bash}/bin/bash ${aiPromptsPath}/hooks/redact-secrets.sh claude
   '';
 
+  # The Bash hooks do not fire for the nshell MCP tool; the adapter runs the same ones on it.
+  nshellAdapter = "${pkgs.python3}/bin/python3 -I ${aiPromptsPath}/hooks/nshell-adapter.py";
+  nshellDeny = pkgs.writeText "nshell-deny.json" (builtins.toJSON shared.bashDenyPatterns);
+  overNshell = mode: hook: hook // { command = "${nshellAdapter} ${mode} -- ${hook.command}"; };
+
+  nudgeHooks =
+    map
+      (name: {
+        type = "command";
+        command = "${pkgs.bash}/bin/bash ${aiPromptsPath}/hooks/${name}";
+      })
+      [
+        "prose-gate.sh"
+        "require-pr-screenshot.sh"
+      ];
+
+  everyToolGates =
+    map
+      (command: {
+        type = "command";
+        inherit command;
+        onFailure = "block";
+      })
+      [
+        "${guardAndGuideHook}"
+        "${evaluatorGuard}"
+      ];
+
+  # Without the assert, a guardrail renamed or added in the shared catalog would be installed and
+  # never fire.
+  bashHooks =
+    assert
+      claudeBashHookNames == [
+        "block-destructive-git"
+        "aitools-rewrite"
+        "require-pr-skill"
+      ];
+    lib.genAttrs claudeBashHookNames (
+      name:
+      {
+        type = "command";
+        command = "${hooksDir}/${name}" + lib.optionalString (name == "block-destructive-git") " claude";
+      }
+      // lib.optionalAttrs (name == "block-destructive-git") {
+        onFailure = "block";
+      }
+    );
+
   # Derived from the shared catalog rather than restated, so a guardrail added there for Codex
   # cannot silently fail to fire here.
   claudeBashHookNames = shared.guardrailHookNames ++ [
@@ -153,54 +201,32 @@ in
   hooks.PreToolUse = [
     {
       matcher = "Bash";
-      hooks =
-        map
-          (name: {
-            type = "command";
-            command = "${pkgs.bash}/bin/bash ${aiPromptsPath}/hooks/${name}";
-          })
-          [
-            "prose-gate.sh"
-            "require-pr-screenshot.sh"
-          ];
+      hooks = nudgeHooks;
     }
     # Only the empty matcher reaches Read, Write, and Edit; the Bash entry below cannot see them.
     {
       matcher = "";
-      hooks = [
-        {
-          type = "command";
-          command = "${guardAndGuideHook}";
-          onFailure = "block";
-        }
-        {
-          type = "command";
-          command = "${evaluatorGuard}";
-          onFailure = "block";
-        }
-      ];
+      hooks = everyToolGates;
     }
     {
       matcher = "Bash";
-      # Without the assert, a guardrail renamed or added in the shared catalog would be installed
-      # and never fire.
-      hooks =
-        assert
-          claudeBashHookNames == [
-            "block-destructive-git"
-            "aitools-rewrite"
-            "require-pr-skill"
-          ];
-        map (
-          name:
-          {
-            type = "command";
-            command = "${hooksDir}/${name}" + lib.optionalString (name == "block-destructive-git") " claude";
-          }
-          // lib.optionalAttrs (name == "block-destructive-git") {
-            onFailure = "block";
-          }
-        ) claudeBashHookNames;
+      hooks = map (name: bashHooks.${name}) claudeBashHookNames;
+    }
+    # permissions.deny does not match an MCP tool either, hence the `deny` entry. aitools-rewrite is
+    # left out: it changes how a command prints and guards nothing.
+    {
+      matcher = shared.nshellToolMatcher;
+      hooks = [
+        {
+          type = "command";
+          command = "${nshellAdapter} deny ${pkgs.shfmt}/bin/shfmt ${nshellDeny} --claude-settings";
+          onFailure = "block";
+        }
+        (overNshell "gate --nshell-cwd" bashHooks.block-destructive-git)
+        (overNshell "nudge" bashHooks.require-pr-skill)
+      ]
+      ++ map (overNshell "gate") everyToolGates
+      ++ map (overNshell "nudge") nudgeHooks;
     }
   ];
 

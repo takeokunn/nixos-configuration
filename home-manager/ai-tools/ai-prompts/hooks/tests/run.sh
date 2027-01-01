@@ -19,12 +19,19 @@
 #           an unrelated jj operation runs
 #   policy  optional tag of the policy change that set this expectation
 #   why     one-line reason
+#   nshell  expectation in nshell mode, where it differs from expect
+#   nshell_dir  where nshell runs in that mode, if not in cwd: a cwd name, or unknown for no record
 # The repo fixture returns to its previous operation after every race or churn run.
 # Lines starting with # and blank lines are ignored. Push cases build a throwaway jj repository
 # with GitHub-shaped remote URLs; nothing is pushed and no network is used.
 #
 # Environment: HOOK_SCRIPT, RULES_FILE, CASES_FILE (defaults: next to this file), GUARD_BIN
 # (guard-and-guide; required when guard cases exist), GITLEAKS_BIN (default: gitleaks on PATH),
+# NSHELL_ADAPTER selects nshell mode: every Bash case is sent as an nshell `run` call with both tool
+# names, through hooks/nshell-adapter.py at that path, or to the hook as it is when it is `none`.
+# Each run records the directory nshell would run in as the proxy does, so a case gets the same
+# verdict as in Bash. Cases with raw events, other tools, races, or churn are skipped.
+#
 # JOBS (default 1): run the cases in this many workers at the same time. Each worker is started as
 # `--worker <claims> <fixtures>`: it copies the repositories in <fixtures> as its own and takes the next
 # case that no other worker has taken, where creating <claims>/<case number> takes that case.
@@ -40,6 +47,8 @@ cases=${CASES_FILE:-$here/cases.jsonl}
 [[ $cases == /* ]] || cases=$PWD/$cases
 guard=${GUARD_BIN:-}
 claims='' template=''
+nshell=${NSHELL_ADAPTER:-}
+[[ -z $nshell || $nshell == none || $nshell == /* ]] || nshell=$PWD/$nshell
 if [[ ${1:-} == --worker ]]; then claims=$2 template=$3; fi
 
 for tool in jq perl python3 jj git; do
@@ -220,6 +229,7 @@ latest_operation() {
 }
 
 total_cases=0
+skipped=0
 runs=0
 failed=0
 
@@ -245,9 +255,34 @@ run_raced() {
 
 # run_one <hook> <mode> <cwd> <event> -> sets status, out, err
 run_one() {
-        local kind=$1 mode=$2 dir=$3 event=$4
+        local kind=$1 mode=$2 dir=$3 event=$4 name args=() argv=() wrap=()
         status=0
-        if [[ $kind == guard ]]; then
+        if [[ -n $nshell ]]; then
+                name=mcp__nshell__run
+                [[ $mode == claude ]] && name=mcp__plugin_hm_nshell__run && args=(claude)
+                event=$(jq -c --arg name "$name" '.tool_name = $name | .tool_input = {input: .tool_input.command, lang: "sh"}' <<<"$event")
+                case $kind in
+                guard) argv=("$guard" --config "$rules") ;;
+                evaluator) argv=(bash "$evaluator_hook") ;;
+                *) argv=(bash "$hook" ${args[@]+"${args[@]}"}) ;;
+                esac
+                if [[ $nshell != none ]]; then
+                        wrap=(python3 -I "$nshell" gate)
+                        [[ $kind == git ]] && wrap+=(--nshell-cwd)
+                        wrap+=(--)
+                fi
+                # What the proxy records, under this process: an ancestor of the adapter.
+                local record=$HOME/.local/state/nshell-mcp-proxy/$BASHPID.$BASHPID
+                if [[ -n $nshell_dir ]]; then
+                        mkdir -p "${record%/*}"
+                        printf '%s' "$nshell_dir" >"$record"
+                fi
+                (cd "$dir" && printf '%s' "$event" | ${wrap[@]+"${wrap[@]}"} "${argv[@]}") >"$tmp/out" 2>"$tmp/err" || status=$?
+                rm -f "$record"
+                if [[ $kind == guard && $status -eq 0 ]] && grep -q '"permissionDecision":"deny"' "$tmp/out"; then
+                        status=2
+                fi
+        elif [[ $kind == guard ]]; then
                 (cd "$dir" && printf '%s' "$event" | "$guard" --config "$rules") >"$tmp/out" 2>"$tmp/err" || status=$?
                 if [[ $status -eq 0 ]] && grep -q '"permissionDecision":"deny"' "$tmp/out"; then
                         status=2
@@ -279,7 +314,7 @@ fail() {
 
 # Every case is validated and turned into its hook events here, in one jq run. Each case is `width`
 # NUL-terminated fields, in the order the loop below reads them.
-width=13
+width=16
 jq -nR --raw-output0 --arg tmp "$tmp" --arg plain "$plain" --arg repo "$repo" --arg ws "$ws" --arg renamed "$renamed" '
         def chomp: until(endswith("\n") | not; .[:-1]);
         def expand: split("{TMP}") | join($tmp) | split("{PLAIN}") | join($plain)
@@ -292,6 +327,7 @@ jq -nR --raw-output0 --arg tmp "$tmp" --arg plain "$plain" --arg repo "$repo" --
                         and ((.hook // "git") | IN("git", "guard", "evaluator"))
                         and ((.mode // "both") | IN("claude", "codex", "both"))
                         and ((.cwd // "plain") | IN("plain", "tmp", "repo", "ws", "wssub", "renamed"))
+                        and ((.nshell_dir // "unknown") | IN("unknown", "plain", "tmp", "repo", "ws"))
                         and ((.race // "") | type) == "string"
                         and ((.churn // 0) | type) == "number"
                         and (.why | type) == "string"
@@ -308,7 +344,9 @@ jq -nR --raw-output0 --arg tmp "$tmp" --arg plain "$plain" --arg repo "$repo" --
         | (if $given != "" then $given
            elif $hook == "evaluator" then "ALLOW_EVALUATOR_EDIT=1 " + $cmd
            else "ALLOW_DESTRUCTIVE_GIT=1 " + $cmd end) as $override
-        | {plain: $plain, tmp: $tmp, repo: $repo, ws: $ws, wssub: ($ws + "/sub"), renamed: $renamed}[.cwd // "plain"] as $dir
+        | {plain: $plain, tmp: $tmp, repo: $repo, ws: $ws, wssub: ($ws + "/sub"), renamed: $renamed} as $dirs
+        | $dirs[.cwd // "plain"] as $dir
+        | (if .nshell_dir == null then $dir elif .nshell_dir == "unknown" then "" else $dirs[.nshell_dir] end) as $runs_in
         | (if $tool == "" then "Bash" else $tool end) as $name
         | def event($c):
                 if $raw != "" then $raw
@@ -317,7 +355,8 @@ jq -nR --raw-output0 --arg tmp "$tmp" --arg plain "$plain" --arg repo "$repo" --
                         cwd: $dir} | tojson
                 end;
           (.id | chomp), $hook, (.mode // "both"), .expect, $cmd, $override, (.stderr // "" | text), $tool,
-          (.race // "" | chomp | expand | chomp), (.churn // 0 | tostring), $dir, event($cmd), event($override)
+          (.race // "" | chomp | expand | chomp), (.churn // 0 | tostring), $dir, event($cmd), event($override),
+          (if $raw == "" then "" else "raw" end), (.nshell // ""), $runs_in
 ' "$cases" >"$tmp/plan" || {
         echo "run.sh: cannot read the cases: $cases" >&2
         exit 1
@@ -336,6 +375,16 @@ for ((at = 0; at < ${#plan[@]}; at += width)); do
         id=${fields[0]} kind=${fields[1]} modes=${fields[2]} expect=${fields[3]} cmd=${fields[4]}
         override_cmd=${fields[5]} want_err=${fields[6]} event_tool=${fields[7]} race=${fields[8]}
         churn=${fields[9]} dir=${fields[10]} event=${fields[11]} override_event=${fields[12]}
+        raw=${fields[13]} nshell_expect=${fields[14]} nshell_dir=${fields[15]}
+        if [[ -n $nshell ]]; then
+                total_cases=$((total_cases + 1))
+                if [[ -n $race || $churn -gt 0 || -n $raw || $event_tool != Bash ]]; then
+                        skipped=$((skipped + 1))
+                        continue
+                fi
+                total_cases=$((total_cases - 1))
+                [[ -z $nshell_expect ]] || expect=$nshell_expect
+        fi
         if [[ $kind == guard ]]; then
                 [[ -n $guard ]] || {
                         echo "run.sh: case $id needs GUARD_BIN" >&2
@@ -346,6 +395,7 @@ for ((at = 0; at < ${#plan[@]}; at += width)); do
                 modes='claude codex'
         fi
         total_cases=$((total_cases + 1))
+        [[ -n $nshell && $modes == guard ]] && modes='claude codex'
         for mode in $modes; do
                 run_one "$kind" "$mode" "$dir" "$event"
                 got=$(outcome "$status")
@@ -368,7 +418,7 @@ for ((at = 0; at < ${#plan[@]}; at += width)); do
         done
 done
 
-echo "cases: $total_cases, hook runs: $runs, failed: $failed"
+echo "cases: $total_cases, hook runs: $runs, failed: $failed, skipped: $skipped"
 # A worker may find every case taken; the run that started it checks that all of them ran.
 if [[ -z $claims && ($total_cases -eq 0 || $runs -eq 0) ]]; then
         echo 'run.sh: no cases ran' >&2

@@ -43,21 +43,23 @@ let
     defaultStateHome = "fallback-state";
   };
 
-  codexWrapper = "${
-    shared.mkCodexWrapper {
-      inherit pkgs makeWrapper;
-      version = "0.0.0-test";
-      codexPkg =
-        pkgs.runCommand "codex-pkg-stub" { }
-          "mkdir -p $out/bin && ln -s ${codexBinStub} $out/bin/codex";
-      codexGhqTrust = codexTrustPassthrough;
-      codexForcedFlags = [
-        "-c"
-        ''approval_policy="never"''
-      ];
-      codexHome = "/expected/default/codex-home";
-    }
-  }/bin/codex";
+  mkTestCodexWrapper =
+    forwardEnvToNshell:
+    "${
+      shared.mkCodexWrapper {
+        inherit pkgs makeWrapper forwardEnvToNshell;
+        version = "0.0.0-test";
+        codexPkg =
+          pkgs.runCommand "codex-pkg-stub" { }
+            "mkdir -p $out/bin && ln -s ${codexBinStub} $out/bin/codex";
+        codexGhqTrust = codexTrustPassthrough;
+        codexForcedFlags = [
+          "-c"
+          ''approval_policy="never"''
+        ];
+        codexHome = "/expected/default/codex-home";
+      }
+    }/bin/codex";
 in
 runCommand "ai-prompts-invariants" { nativeBuildInputs = [ python3 ]; } ''
   expect() {
@@ -119,7 +121,8 @@ runCommand "ai-prompts-invariants" { nativeBuildInputs = [ python3 ]; } ''
   done
   MCP_SPEC_FILE=${mcpSpecFile} \
   GBRAIN_BRIDGE=${lib.escapeShellArg (toString gbrainBridge)} \
-  CODEX_WRAPPER=${lib.escapeShellArg codexWrapper} \
+  CODEX_WRAPPER=${lib.escapeShellArg (mkTestCodexWrapper false)} \
+  CODEX_NSHELL_WRAPPER=${lib.escapeShellArg (mkTestCodexWrapper true)} \
   SCRUBBED_ENV_JSON='${builtins.toJSON shared.agentScrubbedEnvNames}' \
     python3 -I ${./check.py} --mcp
   touch "$out"

@@ -125,5 +125,9 @@ in
       inherit nurPkgs;
       nshell = config.programs.nshell or { };
       isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+      guardedNshell = {
+        inherit pkgs;
+        agent = "claude";
+      };
     };
 }

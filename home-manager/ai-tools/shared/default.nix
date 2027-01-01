@@ -64,11 +64,58 @@ rec {
       programs.clickup.enable = true;
     }).config.settings.servers;
 
+  # Tool names of nshell's `run`: Codex and a user-configured server, then Claude Code's "hm" plugin.
+  nshellToolMatcher = "^mcp__(plugin_hm_)?nshell__run$";
+
+  # Longest wait of a nshell tool call, above the 20 minutes a run may ask for. Claude Code would
+  # otherwise cut it at MCP_TOOL_TIMEOUT, Codex at its own default.
+  nshellTimeouts = {
+    claude.timeout = 1260000;
+    codex.tool_timeout_sec = 1260;
+  };
+
+  # `nshell --mcp` behind hooks/nshell-mcp-proxy.py, which redacts results and keeps each run on its
+  # own. Only for an agent whose PreToolUse hooks cover nshellToolMatcher.
+  mkNshellMcpProxy =
+    {
+      pkgs,
+      nshellPackage,
+      agent,
+      # Where the system modules put the hooks on `run`. The proxy drops --approve without them.
+      policy ?
+        {
+          claude =
+            if pkgs.stdenv.hostPlatform.isDarwin then
+              "/Library/Application Support/ClaudeCode/managed-settings.json"
+            else
+              "/etc/claude-code/managed-settings.json";
+          codex = "/etc/codex/requirements.toml";
+        }
+        .${agent},
+    }:
+    let
+      redactor = pkgs.writeShellScript "nshell-redact" ''
+        PATH=${pkgs.jq}/bin:$PATH exec ${pkgs.bash}/bin/bash ${../ai-prompts/hooks/redact-secrets.sh} filter
+      '';
+    in
+    pkgs.writeShellScriptBin "nshell-mcp-proxy" ''
+      exec ${pkgs.python3}/bin/python3 -I ${../ai-prompts/hooks/nshell-mcp-proxy.py} \
+        --agent ${lib.escapeShellArg agent} --redactor ${redactor} \
+        --policy ${lib.escapeShellArg (toString policy)} --matcher ${lib.escapeShellArg nshellToolMatcher} \
+        ${
+          lib.concatMapStringsSep " " (name: "--scrub ${lib.escapeShellArg name}") agentScrubbedEnvNames
+        } \
+        -- ${nshellPackage}/bin/nshell "$@"
+    '';
+
   mcpServers =
     {
       nurPkgs,
       isDarwin,
       nshell,
+      # `{ pkgs, agent }` for Claude Code and Codex, which run nshell's sh input without asking.
+      # Other agents have no hooks on it, so their server keeps asking.
+      guardedNshell ? null,
     }:
     {
       ast-grep = {
@@ -76,10 +123,27 @@ rec {
       };
     }
     // lib.optionalAttrs (nshell.enable or false) {
-      nshell = {
-        command = "${nshell.package}/bin/nshell";
-        args = [ "--mcp" ];
-      };
+      nshell =
+        if guardedNshell == null then
+          {
+            command = "${nshell.package}/bin/nshell";
+            args = [ "--mcp" ];
+          }
+        else
+          {
+            command = "${
+              mkNshellMcpProxy {
+                inherit (guardedNshell) pkgs agent;
+                nshellPackage = nshell.package;
+              }
+            }/bin/nshell-mcp-proxy";
+            args = [
+              "--mcp"
+              "--approve"
+              "confirm"
+            ];
+          }
+          // nshellTimeouts.${guardedNshell.agent};
     }
     # Open Design runs on Darwin only. `od mcp` proxies to the running daemon rather than starting one.
     // lib.optionalAttrs isDarwin {
@@ -142,6 +206,13 @@ rec {
     "neriba-works"
     "miseura"
     "takeokunn-private"
+  ];
+
+  # Codex's shell_environment_policy.exclude, also applied to the variables forwarded to nshell.
+  codexEnvExclude = [
+    "NIX_CONFIG"
+    "GH_*"
+    "GITHUB_*"
   ];
 
   agentScrubbedEnvNames = [
@@ -457,6 +528,11 @@ rec {
       codexGhqTrust,
       codexForcedFlags,
       codexHome,
+      # Codex starts an MCP server with only HOME, PATH, SHELL, and TMPDIR. With this, the nshell
+      # server gets the names of the variables its shell commands get. The names go on the command
+      # line only where config.toml declares the server: `env_vars` alone is an invalid transport
+      # and stops Codex from starting.
+      forwardEnvToNshell ? false,
     }:
     pkgs.symlinkJoin {
       name = "codex-${version}";
@@ -471,7 +547,17 @@ rec {
             fi''} \
           --add-flags ${lib.escapeShellArg "${codexPkg}/bin/codex ${lib.escapeShellArgs codexForcedFlags}"} ${
             lib.concatMapStringsSep " " (name: "--unset ${lib.escapeShellArg name}") agentScrubbedEnvNames
-          }
+          } ${lib.optionalString forwardEnvToNshell "--run ${lib.escapeShellArg ''
+            if [[ " $* " != *" --ignore-user-config "* ]] &&
+              ${pkgs.gnugrep}/bin/grep -qsxF '[mcp_servers.nshell]' "$CODEX_HOME/config.toml"; then
+              nshell_env=
+              while IFS= read -r -d ''' entry; do
+                name=''${entry%%=*}
+                case ''${name^^} in ${lib.concatStringsSep " | " codexEnvExclude}) continue ;; esac
+                if [[ $name =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then nshell_env+="\"$name\","; fi
+              done < <(${pkgs.coreutils}/bin/env -0)
+              set -- -c "mcp_servers.nshell.env_vars=[$nshell_env]" "$@"
+            fi''}"}
       '';
     };
 

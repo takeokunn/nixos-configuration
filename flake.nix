@@ -238,6 +238,7 @@
         {
           checks.ai-hooks = pkgs.callPackage ./home-manager/ai-tools/ai-prompts/hooks/tests {
             guardAndGuide = inputs'.guard-and-guide.packages.default;
+            nshell = inputs'.nshell.packages.default;
           };
           checks.gh-secret-guard = pkgs.callPackage ./home-manager/vcs/gh/tests { };
           checks.ai-prompts =

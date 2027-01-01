@@ -1,0 +1,14 @@
+# Cases that only apply to nshell mode (NSHELL_ADAPTER): where nshell runs, and whether the git guard
+# is told. Format as in cases.jsonl; run by run.sh.
+{"id": "nshell-ls", "cmd": "ls -la", "expect": "allow", "why": "a read-only command needs no directory"}
+{"id": "nshell-git-status", "cmd": "git status", "expect": "allow", "why": "read-only git passes"}
+{"id": "nshell-jj-status-unknown", "cwd": "repo", "cmd": "jj status", "expect": "allow", "nshell_dir": "unknown", "why": "read-only jj passes in any directory"}
+{"id": "nshell-jj-new-unknown", "cwd": "ws", "cmd": "jj new feature", "expect": "allow", "nshell": "override", "nshell_dir": "unknown", "why": "the workspace that allows it in Bash is not known to be the one nshell is in"}
+{"id": "nshell-jj-new-elsewhere", "cwd": "ws", "cmd": "jj new feature", "expect": "allow", "nshell": "override", "nshell_dir": "repo", "why": "judged where nshell runs, not where the event says"}
+{"id": "nshell-jj-new-cd", "cwd": "ws", "cmd": "cd {WS} && jj new feature", "expect": "allow", "nshell_dir": "unknown", "why": "a leading cd names the workspace"}
+{"id": "nshell-jj-new-cd-primary", "cwd": "ws", "cmd": "cd {REPO} && jj new feature", "expect": "override", "nshell_dir": "unknown", "why": "a cd into the primary checkout is judged there"}
+{"id": "nshell-jj-new-cd-relative", "cwd": "ws", "cmd": "cd sub && jj new feature", "expect": "allow", "nshell": "override", "nshell_dir": "unknown", "why": "a relative cd starts from a directory the hook does not know"}
+{"id": "nshell-jj-new-cd-semicolon", "cwd": "ws", "cmd": "cd {WS}; jj new feature", "expect": "override", "nshell_dir": "unknown", "why": "only one leading cd with && names the directory"}
+{"id": "nshell-push-unknown", "cwd": "repo", "cmd": "jj git push --remote trusted -b main", "expect": "allow", "nshell": "block", "nshell_dir": "unknown", "why": "the push scan must not scan a guessed repository"}
+{"id": "nshell-push-cd", "cwd": "repo", "cmd": "cd {REPO} && jj git push --remote trusted -b main", "expect": "allow", "nshell_dir": "unknown", "why": "a leading cd names the repository to scan"}
+{"id": "nshell-git-commit", "cwd": "plain", "cmd": "cd {REPO} && git commit -m x", "expect": "block", "why": "git writes block after cd"}

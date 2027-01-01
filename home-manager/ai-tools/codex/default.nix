@@ -46,6 +46,10 @@ let
     inherit nurPkgs;
     nshell = config.programs.nshell or { };
     isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+    guardedNshell = {
+      inherit pkgs;
+      agent = "codex";
+    };
   };
 
   # disabled_tools is Codex-only, so it is added here rather than in shared.mcpServers, which Claude
@@ -87,11 +91,7 @@ let
     };
     # A second layer behind the wrapper's unsets, for launches that bypass the wrapper. It covers
     # only this CODEX_HOME's config.toml, which Codex can rewrite. Patterns are wildcards, not regexes.
-    shell_environment_policy.exclude = [
-      "NIX_CONFIG"
-      "GH_*"
-      "GITHUB_*"
-    ];
+    shell_environment_policy.exclude = shared.codexEnvExclude;
     mcp_servers = lib.mapAttrs (
       _: server: lib.filterAttrs (_: v: v != null && v != [ ] && v != { }) server
     ) codexMcpServers;
@@ -140,6 +140,7 @@ let
     inherit (pkgs) makeWrapper;
     inherit (llmAgentsPkgs.codex) version;
     codexPkg = llmAgentsPkgs.codex;
+    forwardEnvToNshell = sharedMcpServers ? nshell;
   };
 
   useDarwinLaunchdEnv = pkgs.stdenv.hostPlatform.isDarwin && config.home.preferXdgDirectories;

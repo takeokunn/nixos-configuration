@@ -7,9 +7,21 @@ import stat
 import subprocess
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
 BASE_STDIO_SERVERS = ("ast-grep", "chrome-devtools", "nshell", "playwright")
+# Only agents whose hooks cover nshell run get the server that runs sh input without asking, and it
+# sits behind the proxy. Antigravity has no such hooks.
+NSHELL_GUARDED = {
+    "command": "nshell-mcp-proxy",
+    "args": ["--mcp", "--approve", "confirm"],
+}
+NSHELL_SERVERS = {
+    "claude": {**NSHELL_GUARDED, "timeout": 1260000},
+    "codex": {**NSHELL_GUARDED, "tool_timeout_sec": 1260},
+    "antigravity": {"command": "nshell", "args": ["--mcp"]},
+}
 SLITE_URL = "https://api.slite.com/mcp"
 CLICKUP_URL = "https://mcp.clickup.com/mcp"
 GBRAIN_URL = "http://127.0.0.1:3131/mcp"
@@ -121,15 +133,17 @@ def verify_mcp_parity_model(spec: dict) -> dict[str, int]:
                 raise AssertionError(
                     f"{host_name} {agent}: server keys {sorted(mcp.keys())} != {sorted(expected_servers)}"
                 )
-            nshell = mcp["nshell"]
-            if not nshell["command"].endswith("/bin/nshell") or nshell.get("args") != ["--mcp"]:
-                raise AssertionError(f"{host_name} {agent}: expected an isolated nshell MCP session")
+            nshell = dict(mcp["nshell"])
+            directory, _, nshell["command"] = nshell["command"].rpartition("/")
+            if not directory.endswith("/bin") or nshell != NSHELL_SERVERS[agent]:
+                raise AssertionError(f"{host_name} {agent}: nshell server {nshell} != {NSHELL_SERVERS[agent]}")
             serialized = json.dumps(mcp, sort_keys=True)
             for forbidden in ("Authorization", AUTH_SCHEME + " ", GBRAIN_PREFIX):
                 if forbidden in serialized:
                     raise AssertionError(f"{host_name} {agent}: secret indicator {forbidden!r} in static mcpServers")
 
-        for srv in sorted(stdio_servers):
+        # nshell differs by agent on purpose and is compared with NSHELL_SERVERS above.
+        for srv in sorted(stdio_servers - {"nshell"}):
             cmds = {
                 agent: Path(host[agent]["mcpServers"][srv]["command"]).name
                 for agent in ("claude", "codex", "antigravity")
@@ -232,7 +246,6 @@ def synthetic_valid_spec() -> dict:
     def mk_host(is_darwin: bool, home: str) -> dict:
         stdio = {
             "ast-grep": {"command": "/nix/store/x/bin/ast-grep-server"},
-            "nshell": {"command": "/nix/store/x/bin/nshell", "args": ["--mcp"]},
             "chrome-devtools": {"command": "/nix/store/x/bin/chrome-devtools-mcp", "args": ["--autoConnect"]},
             "playwright": {"command": "/nix/store/x/bin/playwright-mcp", "args": ["--isolated"]},
         }
@@ -256,6 +269,9 @@ def synthetic_valid_spec() -> dict:
             "clickup": {"serverUrl": CLICKUP_URL, "disabledTools": list(CLICKUP_DESTRUCTIVE)},
             "gbrain": {"command": "/nix/store/x-gbrain-mcp-stdio"},
         }
+        for agent, mcp in (("claude", claude_mcp), ("codex", codex_mcp), ("antigravity", agy_mcp)):
+            server = copy.deepcopy(NSHELL_SERVERS[agent])
+            mcp["nshell"] = {**server, "command": f"/nix/store/x/bin/{server['command']}"}
         if is_darwin:
             codex_mcp["open-design"]["disabled_tools"] = list(OPEN_DESIGN_DESTRUCTIVE)
             agy_mcp["open-design"]["disabledTools"] = list(OPEN_DESIGN_DESTRUCTIVE)
@@ -356,6 +372,23 @@ def verify_p1_broken_variants(base_spec: dict) -> int:
     m = copy.deepcopy(base_spec)
     m["darwin"]["activationNames"] = ["codexMutableSettings"]
     variants.append(("p1_missing_activation_entry", m))
+
+    m = copy.deepcopy(base_spec)
+    m["linux"]["antigravity"]["mcpServers"]["nshell"]["args"] = ["--mcp", "--approve", "confirm"]
+    variants.append(("p1_unguarded_agent_auto_approves", m))
+
+    for agent in ("claude", "codex"):
+        m = copy.deepcopy(base_spec)
+        m["linux"][agent]["mcpServers"]["nshell"]["command"] = "/nix/store/x/bin/nshell"
+        variants.append((f"p1_{agent}_auto_approves_without_proxy", m))
+
+    m = copy.deepcopy(base_spec)
+    del m["darwin"]["codex"]["mcpServers"]["nshell"]["tool_timeout_sec"]
+    variants.append(("p1_codex_cuts_long_runs", m))
+
+    m = copy.deepcopy(base_spec)
+    m["darwin"]["claude"]["mcpServers"]["nshell"]["timeout"] = 120000
+    variants.append(("p1_claude_cuts_long_runs", m))
 
     for name, broken in variants:
         try:
@@ -603,6 +636,51 @@ def run_codex_wrapper_property(wrapper_path: str, scrubbed_names: list[str]) -> 
     return counts
 
 
+def run_codex_env_forward_property(wrapper_path: str, scrubbed_names: list[str]) -> int:
+    """The nshell server gets the names of the variables shell commands get, and no value. Nothing is
+    added where config.toml declares no nshell server, because Codex then fails to start."""
+    withheld = [*scrubbed_names, "GH_HOST", "GITHUB_RUN_ID", "gh_lower_case"]
+    forwarded = ["KEEP_VAR", "REINLOOM_FIXTURE", "SSH_AUTH_SOCK"]
+    prefix = "mcp_servers.nshell.env_vars="
+    with tempfile.TemporaryDirectory() as d:
+        record_file = os.path.join(d, "codex-record.json")
+        env = {"PATH": os.environ.get("PATH", ""), "STUB_RECORD_FILE": record_file, "CODEX_HOME": d}
+        for var in [*withheld, *forwarded]:
+            env[var] = f"testval-{var}\nSECOND_LINE_{var}=x"
+
+        def argv_for(config: str | None, *args: str) -> list[str]:
+            path = Path(d, "config.toml")
+            path.unlink(missing_ok=True)
+            if config is not None:
+                path.write_text(config, encoding="utf-8")
+            res = subprocess.run([wrapper_path, *args], env=env, capture_output=True, text=True)
+            if res.returncode != 0:
+                raise AssertionError(f"P4 wrapper failed: rc={res.returncode} err={res.stderr!r}")
+            return json.loads(Path(record_file).read_text(encoding="utf-8"))["argv"]
+
+        declared = 'model = "m"\n[mcp_servers.nshell]\ncommand = "x"\n'
+        argv = argv_for(declared, "mcp", "list")
+        values = [a for a in argv if a.startswith(prefix)]
+        if len(values) != 1 or argv[argv.index(values[0]) - 1] != "-c" or argv[-2:] != ["mcp", "list"]:
+            raise AssertionError(f"P4 argv lacks one env_vars override before the caller's arguments: {argv}")
+        for label, config, args in (
+            ("no config", None, ("mcp", "list")),
+            ("no nshell server", "[mcp_servers.other]\n", ("mcp", "list")),
+            ("commented out", "# [mcp_servers.nshell]\n", ("mcp", "list")),
+            ("ignored config", declared, ("exec", "--ignore-user-config", "x")),
+        ):
+            if any(a.startswith(prefix) for a in argv_for(config, *args)):
+                raise AssertionError(f"P4 adds env_vars without a declared server: {label}")
+    names = tomllib.loads(f"v = {values[0][len(prefix):]}")["v"]
+    if set(withheld) & set(names):
+        raise AssertionError(f"P4 forwards withheld variables: {sorted(set(withheld) & set(names))}")
+    if not set([*forwarded, "CODEX_HOME"]) <= set(names):
+        raise AssertionError(f"P4 drops variables: {sorted(set(forwarded) - set(names))}")
+    if any(name.startswith("SECOND_LINE_") for name in names) or "testval-" in values[0]:
+        raise AssertionError("P4 took part of a value for a name")
+    return len(names)
+
+
 def verify_p3_broken_variants(wrapper_path: str, scrubbed_names: list[str]) -> int:
     src = Path(wrapper_path).read_text(encoding="utf-8")
     replacements = [
@@ -661,6 +739,15 @@ def run_mcp_suite() -> None:
             raise AssertionError(f"P3 state class {cls} reached 0 times")
     p3_killed = verify_p3_broken_variants(wrapper, scrubbed)
 
+    p4_names = run_codex_env_forward_property(os.environ["CODEX_NSHELL_WRAPPER"], scrubbed)
+    try:
+        run_codex_env_forward_property(wrapper, scrubbed)
+    except AssertionError:
+        pass
+    else:
+        raise RuntimeError("P4 holds for a wrapper that forwards nothing")
+
+    print(f"P4 codex-nshell-env: names={p4_names}")
     print(f"P1 mcp-parity: counts={p1_counts} mutants_killed={p1_killed_synth}+{p1_killed_real}")
     print(f"P2 gbrain-bridge: counts={p2_counts} mutants_killed={p2_killed}")
     print(f"P3 codex-wrapper: counts={p3_counts} mutants_killed={p3_killed}")

@@ -11,7 +11,10 @@
 #   codex             {"decision":"block","reason":<redacted body>}: Codex hands the model only the
 #                     reason. The body is tool_response itself when it is a string, else compact JSON.
 #
-# No match prints nothing. Any failure of the hook itself (unreadable JSON, jq missing) also prints
+# `filter` is not a hook: it prints any one JSON value with every string redacted, and exits non-zero
+# when it cannot, so that its caller (nshell-mcp-proxy.py) can withhold the value.
+#
+# As a hook, no match prints nothing. Any failure of the hook itself (unreadable JSON, jq missing) also prints
 # nothing and exits 0: stdout is recorded in the transcript and stderr may be shown, so neither may
 # carry the input (jq's parse errors quote it), and an exit status other than 0 does not stop the
 # output in either agent.
@@ -38,7 +41,7 @@ set -uo pipefail
 
 mode="${1:-claude}"
 case "$mode" in
-claude | codex) ;;
+claude | codex | filter) ;;
 *) exit 0 ;;
 esac
 
@@ -77,11 +80,22 @@ def main:
     end;
 JQ
 
+program=main
+failed=0
+if [[ $mode == filter ]]; then
+        program='(.. | strings) |= redact'
+        failed=1
+fi
+
 # `read -d ''` stops at end of input (status 1) or at a NUL byte, which JSON text cannot contain.
 IFS= read -r -d '' input
-out=$(printf '%s' "$input" | jq -c --arg mode "$mode" "$defs main" 2>/dev/null) ||
-        out=$(printf '%s' "$input" | jq -c -R -s --arg mode "$mode" "$defs fix_surrogates | fromjson | main" 2>/dev/null) ||
-        exit 0
+out=$(printf '%s' "$input" | jq -c --arg mode "$mode" "$defs $program" 2>/dev/null) ||
+        out=$(printf '%s' "$input" | jq -c -R -s --arg mode "$mode" "$defs fix_surrogates | fromjson | $program" 2>/dev/null) ||
+        exit "$failed"
 
-[[ -n $out ]] && printf '%s\n' "$out"
+if [[ -n $out ]]; then
+        printf '%s\n' "$out"
+elif [[ $mode == filter ]]; then
+        exit 1
+fi
 exit 0

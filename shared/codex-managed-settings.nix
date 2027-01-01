@@ -106,6 +106,25 @@ let
       '"$0" session-end --harness codex <"$1"; ${pkgs.coreutils}/bin/rm -f "$1"' \
       ${lib.escapeShellArg gbrainHook} "$payload" >/dev/null 2>&1 &
   '';
+  # The `^Bash$` matchers and prefix rules do not reach the nshell MCP tool; the adapter runs the same
+  # hooks and deny rules on it. aitools-rewrite is left out: it changes how a command prints and
+  # guards nothing. nshell output is redacted by hooks/nshell-mcp-proxy.py, which also sees failed
+  # runs that PostToolUse does not.
+  overNshell =
+    name: arguments:
+    pkgs.writeShellScript "nshell-${name}" ''
+      exec ${pkgs.python3}/bin/python3 -I ${aiPromptsPath}/hooks/nshell-adapter.py ${arguments}
+    '';
+  nshellDeny = pkgs.writeText "nshell-deny.json" (
+    builtins.toJSON (map (tokens: "${lib.concatStringsSep " " tokens} *") denyTokens)
+  );
+  nshellHooks = {
+    nshell-deny = overNshell "deny" "deny ${pkgs.shfmt}/bin/shfmt ${nshellDeny}";
+    nshell-guard-and-guide = overNshell "guard-and-guide" "gate -- ${guard}";
+    nshell-block-destructive-git = overNshell "block-destructive-git" "gate --nshell-cwd -- ${destructiveGit}";
+    nshell-guard-evaluator = overNshell "guard-evaluator" "gate -- ${evaluatorGuard}";
+    nshell-require-pr-skill = overNshell "require-pr-skill" "nudge -- ${requirePrSkill}";
+  };
   hooksDir = pkgs.runCommand "codex-managed-hooks" { } ''
     mkdir -p "$out"
     cp ${guard} "$out/guard-and-guide"
@@ -115,6 +134,11 @@ let
     cp ${redact} "$out/redact-secrets-codex"
     cp ${requirePrSkill} "$out/require-pr-skill"
     cp ${gbrainSessionEnd} "$out/gbrain-session-end-codex"
+    ${lib.concatStrings (
+      lib.mapAttrsToList (name: script: ''
+        cp ${script} "$out/${name}"
+      '') nshellHooks
+    )}
   '';
 in
 {
@@ -141,6 +165,13 @@ in
               "aitools-rewrite-codex"
               "require-pr-skill"
             ];
+      }
+      {
+        matcher = shared.nshellToolMatcher;
+        hooks = map (name: {
+          type = "command";
+          command = "${hooksDir}/${name}";
+        }) (lib.attrNames nshellHooks);
       }
     ];
     # Last layer, fail-open like every Codex hook: a failure leaves the output as it was.
