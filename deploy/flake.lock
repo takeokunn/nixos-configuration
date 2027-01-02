@@ -3910,11 +3910,11 @@
         "nshell": "nshell"
       },
       "locked": {
-        "lastModified": 1798815424,
-        "narHash": "sha256-O++eMQi2Ysge0UlUccMdbZL4MInOgbxTAwd1/rli9ak=",
+        "lastModified": 1798862553,
+        "narHash": "sha256-XWLKUamqQ1spfiPZIe3F2MvJTCrLS5sPbx4WWNDLwtg=",
         "owner": "takeokunn",
         "repo": "nur-packages",
-        "rev": "22623d6ffbd436dc935c951c384bd6e0a81850e3",
+        "rev": "46e0ca7a5bc969cbfce92e345ff12d696206deff",
         "type": "github"
       },
       "original": {
